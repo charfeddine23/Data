@@ -1080,27 +1080,12 @@ fun SettingsScreen(
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(dimensions.headerIconBoxSize + 6.dp)
-                            .iosLiquidGlassSurface(
-                                shape = CircleShape,
-                                tintColor = glassStyle.accentPrimary,
-                                isFilledAccent = false,
-                                elevation = 2.dp
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_brand_logo),
-                            contentDescription = "HyperNet",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(1.5.dp)
-                                .clip(CircleShape)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_brand_logo),
+                        contentDescription = "HyperNet",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(dimensions.headerIconBoxSize)
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(

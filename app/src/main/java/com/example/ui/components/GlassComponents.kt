@@ -370,28 +370,12 @@ fun DashboardHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f, fill = false)
         ) {
-            // Optical Liquid Glass Medallion matching the external HyperNet icon
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .iosLiquidGlassSurface(
-                        shape = CircleShape,
-                        tintColor = glassStyle.accentPrimary,
-                        isFilledAccent = false,
-                        elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_brand_logo),
-                    contentDescription = "HyperNet",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(1.2.dp)
-                        .clip(CircleShape)
-                )
-            }
+            Image(
+                painter = painterResource(id = R.drawable.ic_brand_logo),
+                contentDescription = "HyperNet",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(36.dp)
+            )
 
             Spacer(modifier = Modifier.width(10.dp))
 

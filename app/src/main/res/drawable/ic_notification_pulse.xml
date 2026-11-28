@@ -2,23 +2,32 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="64"
-    android:viewportHeight="64">
+    android:viewportWidth="100"
+    android:viewportHeight="100">
 
-    <!-- Minimalist luxury HyperNet 'H' ribbon silhouette matching the external launcher emblem -->
-    <group
-        android:translateX="-2.24"
-        android:translateY="-1.28"
-        android:scaleX="1.08"
-        android:scaleY="1.08">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M 16,16 C 16,12.5 18.8,10.5 22,10.5 L 22,52.5 C 18.8,52.5 16,50.5 16,47 Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M 41,10.5 C 44.2,10.5 47,12.5 47,16 L 47,47 C 47,50.5 44.2,52.5 41,52.5 Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M 16,38 C 22,30 30,28 38,24 C 44,21 48,14 40,10 C 33,7 27,13 28,22 L 33,22 C 33,16 36,14 39,15 C 42,16 41,20 35,23 C 27,27 20,29 16,34 Z" />
-    </group>
+    <!-- Monochrome notification & Quick Settings silhouette matching the globe + orbital ring emblem -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 50,14 A 36,36 0 1,0 50,86 A 36,36 0 1,0 50,14 Z"
+        android:strokeWidth="6.0"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 50,14 L 50,86 M 50,14 C 33,24 33,76 50,86 M 50,14 C 67,24 67,76 50,86"
+        android:strokeWidth="5.0"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 14,50 L 86,50 M 20,31 Q 50,40 80,31 M 20,69 Q 50,60 80,69"
+        android:strokeWidth="5.0"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 6,71 C 18,80 54,67 78,43 C 96,25 97,12 81,14"
+        android:strokeWidth="6.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 80,29 A 7,7 0 1,0 80,43 A 7,7 0 1,0 80,29 Z" />
 </vector>
