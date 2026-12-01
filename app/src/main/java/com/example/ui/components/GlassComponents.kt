@@ -1083,6 +1083,8 @@ fun CircularQuotaProgressGauge(
     appLanguage: AppLanguage,
     onConfigureClick: () -> Unit,
     isInternetConnected: Boolean = true,
+    dailyBurnRateFormatted: String? = null,
+    forecastDaysRemaining: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
@@ -1344,6 +1346,40 @@ fun CircularQuotaProgressGauge(
                     tint = glassStyle.accentPrimary,
                     modifier = Modifier.weight(0.9f)
                 )
+            }
+
+            if (!dailyBurnRateFormatted.isNullOrBlank() && forecastDaysRemaining != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .iosLiquidGlassSurface(
+                            shape = RoundedCornerShape(14.dp),
+                            tintColor = animatedEngineColor,
+                            isFilledAccent = false,
+                            elevation = 0.dp
+                        )
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isArabic) "الحرق: $dailyBurnRateFormatted" else "Pace: $dailyBurnRateFormatted",
+                        fontFamily = HyperMonoFontFamily,
+                        color = glassStyle.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isArabic) "النفاد: $forecastDaysRemaining يوم" else "Runway: ${forecastDaysRemaining}d",
+                        fontFamily = HyperMonoFontFamily,
+                        color = animatedEngineColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
 
             // Warning Banner if >= 80% or >= 95%

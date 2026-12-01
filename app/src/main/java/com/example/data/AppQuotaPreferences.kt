@@ -91,10 +91,20 @@ class AppQuotaPreferences(private val context: Context) {
      * Persistently saves customized daily limit and alert toggle for an application.
      */
     suspend fun saveAppCustomLimit(packageName: String, dailyLimitGB: Float, alertEnabled: Boolean) {
-        val clampedLimit = dailyLimitGB.coerceIn(0.2f, 100.0f)
+        val clampedLimit = dailyLimitGB.coerceIn(0.05f, 100.0f)
         context.appQuotaDataStore.edit { preferences ->
             preferences[limitKey(packageName)] = clampedLimit
             preferences[alertKey(packageName)] = alertEnabled
+        }
+    }
+
+    /**
+     * Removes any customized daily limit and alert override for an application, reverting to global default.
+     */
+    suspend fun removeAppCustomLimit(packageName: String) {
+        context.appQuotaDataStore.edit { preferences ->
+            preferences.remove(limitKey(packageName))
+            preferences.remove(alertKey(packageName))
         }
     }
 }

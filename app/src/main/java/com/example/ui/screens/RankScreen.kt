@@ -24,18 +24,23 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,21 +57,26 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AppCustomLimitConfig
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
 import com.example.model.AppUsageItem
 import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
+import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.ElasticFlamePullToRefreshBox
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassIconButton
 import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.iosLiquidGlassSurface
+import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.tactileSpringPress
 import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import kotlin.math.roundToInt
 
 private val GoldDark = Color(0xFFFFD700)
 private val GoldLight = Color(0xFFD97706)
@@ -89,10 +99,15 @@ fun RankScreen(
     val isRefreshing by viewModel.isRankRefreshing.collectAsStateWithLifecycle()
     val hasUsagePerm by viewModel.hasUsagePermission.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val customAppLimits by viewModel.customAppLimits.collectAsStateWithLifecycle()
+    val dailyAppQuotaGB by viewModel.dailyAppQuotaGB.collectAsStateWithLifecycle()
 
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
     val chromePadding = LocalFloatingChromePadding.current
+    val haptics = rememberAppHaptics()
+
+    var inspectedApp by remember { mutableStateOf<AppUsageItem?>(null) }
 
     ElasticFlamePullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -169,7 +184,11 @@ fun RankScreen(
                 item {
                     TopChampionsPodium(
                         apps = rankedApps.take(3),
-                        appLanguage = appLanguage
+                        appLanguage = appLanguage,
+                        onAppClick = { tappedApp ->
+                            haptics.performConfirm()
+                            inspectedApp = tappedApp
+                        }
                     )
                 }
 
@@ -228,12 +247,39 @@ fun RankScreen(
                             rank = rankPosition,
                             item = item,
                             leaderBytes = leaderBytes,
-                            appLanguage = appLanguage
+                            appLanguage = appLanguage,
+                            customConfig = customAppLimits[item.packageName],
+                            onClick = {
+                                haptics.performConfirm()
+                                inspectedApp = item
+                            }
                         )
                     }
                 }
             }
         }
+    }
+
+    inspectedApp?.let { targetApp ->
+        val existingConfig = customAppLimits[targetApp.packageName]
+        AppInspectorBottomSheet(
+            appItem = targetApp,
+            initialDailyLimitGB = existingConfig?.dailyLimitGB ?: dailyAppQuotaGB,
+            initialAlertEnabled = existingConfig?.alertEnabled ?: false,
+            hasCustomLimit = (existingConfig != null),
+            appLanguage = appLanguage,
+            onDismiss = { inspectedApp = null },
+            onSave = { limitGB, alertEnabled ->
+                viewModel.saveAppCustomLimit(targetApp.packageName, limitGB, alertEnabled)
+                inspectedApp = null
+            },
+            onRemoveCustomLimit = if (existingConfig != null) {
+                {
+                    viewModel.removeAppCustomLimit(targetApp.packageName)
+                    inspectedApp = null
+                }
+            } else null
+        )
     }
 }
 
@@ -362,7 +408,8 @@ fun RankHeader(
 @Composable
 fun TopChampionsPodium(
     apps: List<AppUsageItem>,
-    appLanguage: AppLanguage
+    appLanguage: AppLanguage,
+    onAppClick: (AppUsageItem) -> Unit = {}
 ) {
     if (apps.isEmpty()) return
     val glassStyle = LocalLiquidGlass.current
@@ -416,6 +463,7 @@ fun TopChampionsPodium(
                         accentColor = silverColor,
                         gradientColor = SilverAccent,
                         rankLabel = AppStrings.rankSecond(appLanguage),
+                        onClick = { onAppClick(apps[1]) },
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -430,6 +478,7 @@ fun TopChampionsPodium(
                         accentColor = goldColor,
                         gradientColor = GoldAccent,
                         rankLabel = AppStrings.rankFirst(appLanguage),
+                        onClick = { onAppClick(apps[0]) },
                         modifier = Modifier.weight(1.16f)
                     )
                 }
@@ -442,6 +491,7 @@ fun TopChampionsPodium(
                         accentColor = bronzeColor,
                         gradientColor = BronzeAccent,
                         rankLabel = AppStrings.rankThird(appLanguage),
+                        onClick = { onAppClick(apps[2]) },
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -460,12 +510,13 @@ fun PodiumPillar(
     accentColor: Color,
     gradientColor: Color,
     rankLabel: String,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
 
     Column(
-        modifier = modifier,
+        modifier = modifier.tactileSpringPress(pressedScale = 0.96f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // App Icon with Optical Champion Halo
@@ -595,13 +646,18 @@ fun RankedAppRow(
     rank: Int,
     item: AppUsageItem,
     leaderBytes: Long,
-    appLanguage: AppLanguage
+    appLanguage: AppLanguage,
+    customConfig: AppCustomLimitConfig? = null,
+    onClick: () -> Unit = {}
 ) {
     val glassStyle = LocalLiquidGlass.current
 
     GlassContainer(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tactileSpringPress(pressedScale = 0.97f, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
+        borderColor = if (customConfig != null) glassStyle.accentPrimary.copy(alpha = 0.55f) else glassStyle.borderColor,
         contentPadding = PaddingValues(14.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -658,18 +714,59 @@ fun RankedAppRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (customConfig != null) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(glassStyle.accentPrimary.copy(alpha = 0.16f))
+                                .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (customConfig.alertEnabled) Icons.Default.NotificationsActive else Icons.Default.Speed,
+                                contentDescription = null,
+                                tint = glassStyle.accentPrimary,
+                                modifier = Modifier.size(10.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            val limitStr = if (customConfig.dailyLimitGB < 1f) {
+                                "${(customConfig.dailyLimitGB * 1024f).roundToInt()} MB"
+                            } else if (customConfig.dailyLimitGB % 1f == 0f) {
+                                "${customConfig.dailyLimitGB.toInt()} GB"
+                            } else {
+                                "%.1f GB".format(customConfig.dailyLimitGB)
+                            }
+                            Text(
+                                text = limitStr,
+                                fontFamily = HyperMonoFontFamily,
+                                color = glassStyle.accentPrimary,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = FormatUtils.formatBytes(item.totalBytes),
-                        fontFamily = HyperMonoFontFamily,
-                        color = glassStyle.accentPrimary,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Black
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = FormatUtils.formatBytes(item.totalBytes),
+                            fontFamily = HyperMonoFontFamily,
+                            color = glassStyle.accentPrimary,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = glassStyle.textTertiary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                     Text(
                         text = "%.1f%%".format(item.percentageOfTotal * 100f),
                         fontFamily = HyperMonoFontFamily,

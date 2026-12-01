@@ -276,6 +276,39 @@ object AppStrings {
     fun dnsPingLatencyBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "فحص السرعة" else "Ping"
     fun dnsSystemDotTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "المزامنة مع DNS الخاص بالنظام (DoT)" else "System Private DNS (DoT) Sync"
     fun dnsOpenDedicatedPage(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "فتح صفحة DNS" else "Open DNS Page"
+
+    // Unified Plan Config & Dashboard Enhancements
+    fun planConfigSheetTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ضبط الباقة والدورة الذكية" else "Plan & Cycle Config"
+    fun planConfigLivePreview(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "معاينة فورية" else "LIVE PREVIEW"
+    fun billingCycleDayShort(day: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "يوم التجديد: $day من الشهر" else "Resets day $day monthly"
+    fun saveConfigBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حفظ الإعدادات" else "Save Plan Config"
+    fun topAppsTodayTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أبرز التطبيقات اليوم" else "TOP APPS TODAY"
+    fun viewAll(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الكل" else "View All"
+
+    // App Inspector Sheet & Usage Analytics
+    fun appInspectorTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تفاصيل وحدود التطبيق" else "App Inspector & Limits"
+    fun unitMB(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "م.ب MB" else "MB"
+    fun unitGB(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "غ.ب GB" else "GB"
+    fun removeCustomLimit(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إزالة الحد المخصص" else "Remove Custom Limit"
+    fun quickFilterAll(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الكل" else "All"
+    fun quickFilterMobileHeavy(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ثقيلة الجوال" else "Mobile Heavy"
+    fun quickFilterLimited(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "بحد مخصص" else "Limited"
+    fun stackedDistributionTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "توزيع الحصة لأعلى التطبيقات" else "Top Apps Share Distribution"
+    fun othersLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أخرى" else "Others"
+
+    // Speed Meter, Diagnostics & DNS Comparison
+    fun copiedShort(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم النسخ ✓" else "Copied ✓"
+    fun tapToCopyHint(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اضغط لنسخ العنوان" else "Tap to copy"
+    fun dnsFastestBadge(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "⚡ الأسرع" else "⚡ FASTEST"
+    fun pasteBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لصق" else "Paste"
+
+    // Forecast What-If Simulator & Appearance Studio
+    fun whatIfTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محاكي السيناريو (ماذا لو؟)" else "What-If Runway Simulator"
+    fun whatIfSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حرّك المؤشر لاختبار عمر الباقة بمعدل استهلاك مختلف" else "Adjust daily budget to simulate remaining runway"
+    fun whatIfTargetBudget(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "المعدل اليومي المفترض" else "Hypothetical Daily Pace"
+    fun appearanceStudioTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استوديو المظهر والزجاج السائل" else "Appearance & Liquid Glass Studio"
+    fun quotasAlertsGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الباقة والدورة والتنبيهات" else "PLAN, CYCLE & ALERTS"
+    fun systemBatteryGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "البطارية والأذونات" else "BATTERY & PERMISSIONS"
 }
 
 

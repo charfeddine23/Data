@@ -60,8 +60,8 @@ class DataPulseUnitTest {
     fun testSmartDataForecastSustainable() {
         val gb = 1024L * 1024L * 1024L
         val planLimitGB = 120.0f
-        // Used 20 GB out of 120 GB, with only 1 GB today and 10 days remaining
-        val usedBytes = 20L * gb
+        // Used 5 GB out of 120 GB, with 1 GB today and 10 days remaining (sustainable even on day 1 of cycle)
+        val usedBytes = 5L * gb
         val todayBytes = 1L * gb
 
         val forecast = com.example.model.DataForecastCalculator.calculate(
@@ -72,7 +72,7 @@ class DataPulseUnitTest {
             mobileTodayBytes = todayBytes
         )
 
-        // With 100 GB remaining and 10 days left in cycle, pace is sustainable
+        // With 115 GB remaining and 10 days left in cycle, pace is sustainable
         assertEquals(com.example.model.ForecastStatus.SUSTAINABLE, forecast.status)
         org.junit.Assert.assertFalse(forecast.willDepleteBeforeCycleEnd)
         org.junit.Assert.assertTrue(forecast.isSurplus)

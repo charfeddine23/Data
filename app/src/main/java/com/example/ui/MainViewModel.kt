@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.DataPlanPreferences
 import com.example.data.NetworkStatsRepository
+import com.example.model.AppQuickFilter
 import com.example.model.AppUsageItem
 import com.example.model.DataPlanQuota
 import com.example.model.InterfaceFilter
@@ -43,6 +44,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val speedSample: StateFlow<LiveSpeedSample> = speedMonitor.speedSample
     val speedHistory: StateFlow<List<Float>> = speedMonitor.speedHistory
+    val uploadSpeedHistory: StateFlow<List<Float>> = speedMonitor.uploadSpeedHistory
 
     // Observable map of per-app custom limits backed by DataStore
     val customAppLimits: StateFlow<Map<String, com.example.data.AppCustomLimitConfig>> =
@@ -68,6 +70,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedInterface = MutableStateFlow(InterfaceFilter.ALL)
     val selectedInterface: StateFlow<InterfaceFilter> = _selectedInterface.asStateFlow()
 
+    private val _appQuickFilter = MutableStateFlow(AppQuickFilter.ALL)
+    val appQuickFilter: StateFlow<AppQuickFilter> = _appQuickFilter.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -83,6 +88,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var cachedSim2Quota = DataPlanQuota()
     private var cachedSim1Forecast = com.example.model.SmartDataForecast()
     private var cachedSim2Forecast = com.example.model.SmartDataForecast()
+
+    private val _simQuotas = MutableStateFlow<Map<Int, DataPlanQuota>>(emptyMap())
+    val simQuotas: StateFlow<Map<Int, DataPlanQuota>> = _simQuotas.asStateFlow()
 
     private val _dataPlanQuota = MutableStateFlow(DataPlanQuota())
     val dataPlanQuota: StateFlow<DataPlanQuota> = _dataPlanQuota.asStateFlow()
@@ -157,12 +165,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _privateDnsCustomHostname = MutableStateFlow(preferences.privateDnsCustomHostname)
     val privateDnsCustomHostname: StateFlow<String> = _privateDnsCustomHostname.asStateFlow()
 
-    // Filtered app usage list based on interface & search
+    // Top apps list (sorted by total consumption) for quick dashboard preview
+    val topConsumingApps: StateFlow<List<AppUsageItem>> = combine(_rawAppUsageList) { arr ->
+        arr[0].sortedByDescending { it.totalBytes }.take(3)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Filtered app usage list based on interface, quick filter & search
     val filteredAppUsage: StateFlow<List<AppUsageItem>> = combine(
         _rawAppUsageList,
         _selectedInterface,
-        _searchQuery
-    ) { apps, iface, query ->
+        _searchQuery,
+        _appQuickFilter,
+        customAppLimits
+    ) { apps, iface, query, quickFilter, customConfigs ->
         apps.filter { app ->
             val matchesQuery = query.isBlank() ||
                     app.appName.contains(query, ignoreCase = true) ||
@@ -173,7 +188,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 InterfaceFilter.MOBILE -> app.mobileBytes > 0
                 InterfaceFilter.WIFI -> app.wifiBytes > 0
             }
-            matchesQuery && matchesInterface
+
+            val matchesQuick = when (quickFilter) {
+                AppQuickFilter.ALL -> true
+                AppQuickFilter.MOBILE_HEAVY -> app.mobileBytes > app.wifiBytes && app.mobileBytes > 0L
+                AppQuickFilter.CUSTOM_LIMITED -> customConfigs.containsKey(app.packageName.replace('.', '_'))
+            }
+
+            matchesQuery && matchesInterface && matchesQuick
         }.sortedByDescending { app ->
             when (iface) {
                 InterfaceFilter.ALL -> app.totalBytes
@@ -236,7 +258,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     mobileTodayBytes = summary2.mobileTodayBytes
                 )
 
-                // 3. Apply active SIM data to public StateFlows
+                // 3. Apply active SIM data to public StateFlows & map of both slots
+                _simQuotas.value = mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
                 applyActiveSimStats(_selectedSimIndex.value)
 
                 loadAppUsage()
@@ -261,6 +284,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setInterfaceFilter(filter: InterfaceFilter) {
         _selectedInterface.value = filter
+    }
+
+    fun setAppQuickFilter(filter: AppQuickFilter) {
+        _appQuickFilter.value = filter
     }
 
     fun setSearchQuery(query: String) {
@@ -391,6 +418,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun removeAppCustomLimit(packageName: String) {
+        viewModelScope.launch {
+            appQuotaPreferences.removeAppCustomLimit(packageName)
+            notifiedAppsToday.removeIf { it.startsWith(packageName) }
+            loadAppUsage()
+        }
+    }
+
     private fun computeQuotaForSim(slotIndex: Int, usedMobileBytes: Long, mobileTodayBytes: Long): DataPlanQuota {
         val limitGB = preferences.getPlanLimitGB(slotIndex)
         val limitBytes = (limitGB * 1024L * 1024L * 1024L).toLong()
@@ -455,8 +490,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             cachedSim1Quota = updatedQuota
             cachedSim1Forecast = updatedForecast
         }
+        _simQuotas.value = mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
         _dataPlanQuota.value = updatedQuota
         _dataForecast.value = updatedForecast
+    }
+
+    fun saveUnifiedPlanConfig(
+        limitGB: Float,
+        billingCycleDay: Int,
+        alert80: Boolean,
+        alert95: Boolean
+    ) {
+        val activeSlot = _selectedSimIndex.value
+        val clampedLimit = limitGB.coerceIn(0.1f, 10000f)
+        val clampedDay = billingCycleDay.coerceIn(1, 31)
+        val dayChanged = (preferences.billingCycleStartDay != clampedDay)
+
+        preferences.setPlanLimitGB(activeSlot, clampedLimit)
+        preferences.billingCycleStartDay = clampedDay
+        preferences.alert80Enabled = alert80
+        preferences.alert95Enabled = alert95
+
+        if (dayChanged) {
+            refreshAll()
+        } else {
+            updatePlanLimit(clampedLimit)
+        }
     }
 
     private var lastDarkThemeEngine = com.example.model.AppThemeMode.LIQUID_GLASS_DEFAULT

@@ -80,11 +80,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
+import com.example.model.AppUsageItem
+import com.example.model.DataPlanQuota
 import com.example.model.FormatUtils
 import com.example.model.NetworkType
 import com.example.model.NetworkUsageSummary
 import com.example.model.SimCardInfo
 import com.example.ui.MainViewModel
+import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.CircularQuotaProgressGauge
 import com.example.ui.components.ElasticFlamePullToRefreshBox
 import com.example.ui.components.GlassContainer
@@ -92,9 +95,11 @@ import com.example.ui.components.IosLiquidGlassButton
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassIconButton
 import com.example.ui.components.IosLiquidGlassSectionHeader
+import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.tactileSpringPress
 import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
@@ -115,26 +120,57 @@ fun DashboardScreen(
     val speedSample by viewModel.speedSample.collectAsStateWithLifecycle()
     val usageSummary by viewModel.usageSummary.collectAsStateWithLifecycle()
     val quota by viewModel.dataPlanQuota.collectAsStateWithLifecycle()
+    val dataForecast by viewModel.dataForecast.collectAsStateWithLifecycle()
     val simCards by viewModel.simCards.collectAsStateWithLifecycle()
+    val simQuotas by viewModel.simQuotas.collectAsStateWithLifecycle()
     val selectedSimIndex by viewModel.selectedSimIndex.collectAsStateWithLifecycle()
     val hasUsagePerm by viewModel.hasUsagePermission.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isDashboardRefreshing.collectAsStateWithLifecycle()
+    val topApps by viewModel.topConsumingApps.collectAsStateWithLifecycle()
+    val customAppLimits by viewModel.customAppLimits.collectAsStateWithLifecycle()
+    val dailyAppQuotaGB by viewModel.dailyAppQuotaGB.collectAsStateWithLifecycle()
+
     var showEditCapDialog by remember { mutableStateOf(false) }
+    var inspectedApp by remember { mutableStateOf<AppUsageItem?>(null) }
 
     val dimensions = LocalAppDimensions.current
     val glassStyle = LocalLiquidGlass.current
     val chromePadding = LocalFloatingChromePadding.current
 
     if (showEditCapDialog) {
-        EditDataCapDialog(
-            currentLimitGB = quota.planLimitGB,
-            usedBytes = quota.usedBytes,
+        UnifiedPlanConfigSheet(
+            quota = quota,
+            mobileTodayBytes = usageSummary.mobileTodayBytes,
             appLanguage = appLanguage,
             onDismiss = { showEditCapDialog = false },
-            onSaveLimit = { newLimit ->
-                viewModel.updatePlanLimit(newLimit)
+            onSave = { limitGB, cycleDay, alert80, alert95 ->
+                viewModel.saveUnifiedPlanConfig(
+                    limitGB = limitGB,
+                    billingCycleDay = cycleDay,
+                    alert80 = alert80,
+                    alert95 = alert95
+                )
                 showEditCapDialog = false
+            }
+        )
+    }
+
+    inspectedApp?.let { targetApp ->
+        val sanitizedPkg = targetApp.packageName.replace('.', '_')
+        val existingConfig = customAppLimits[sanitizedPkg]
+        AppInspectorBottomSheet(
+            appItem = targetApp,
+            initialDailyLimitGB = existingConfig?.dailyLimitGB ?: dailyAppQuotaGB,
+            initialAlertEnabled = existingConfig?.alertEnabled ?: true,
+            hasCustomLimit = (existingConfig != null),
+            appLanguage = appLanguage,
+            onDismiss = { inspectedApp = null },
+            onSave = { limit, alertEnabled ->
+                viewModel.saveAppCustomLimit(targetApp.packageName, limit, alertEnabled)
+            },
+            onRemoveCustomLimit = {
+                viewModel.removeAppCustomLimit(targetApp.packageName)
             }
         )
     }
@@ -185,6 +221,8 @@ fun DashboardScreen(
                                 daysRemaining = quota.daysRemaining,
                                 appLanguage = appLanguage,
                                 isInternetConnected = isInternetConnected,
+                                dailyBurnRateFormatted = FormatUtils.formatBytes(dataForecast.dailyBurnRateBytes),
+                                forecastDaysRemaining = dataForecast.predictedDaysRemaining,
                                 onConfigureClick = { showEditCapDialog = true }
                             )
 
@@ -192,7 +230,8 @@ fun DashboardScreen(
                                 DualSimSelector(
                                     simCards = simCards,
                                     selectedIndex = selectedSimIndex,
-                                    onSelect = { viewModel.setSimIndex(it) }
+                                    onSelect = { viewModel.setSimIndex(it) },
+                                    simQuotas = simQuotas
                                 )
                             }
                         }
@@ -208,6 +247,14 @@ fun DashboardScreen(
                                 usageSummary = usageSummary,
                                 appLanguage = appLanguage
                             )
+                            if (topApps.isNotEmpty()) {
+                                TopConsumingAppsBentoCard(
+                                    apps = topApps,
+                                    appLanguage = appLanguage,
+                                    onAppClick = { inspectedApp = it },
+                                    onViewAllClick = onNavigateToAnalytics
+                                )
+                            }
                             QuickDashboardActionsRow(
                                 appLanguage = appLanguage,
                                 onNavigateToAnalytics = onNavigateToAnalytics,
@@ -222,7 +269,8 @@ fun DashboardScreen(
                         DualSimSelector(
                             simCards = simCards,
                             selectedIndex = selectedSimIndex,
-                            onSelect = { viewModel.setSimIndex(it) }
+                            onSelect = { viewModel.setSimIndex(it) },
+                            simQuotas = simQuotas
                         )
                     }
                 }
@@ -238,6 +286,8 @@ fun DashboardScreen(
                         daysRemaining = quota.daysRemaining,
                         appLanguage = appLanguage,
                         isInternetConnected = isInternetConnected,
+                        dailyBurnRateFormatted = FormatUtils.formatBytes(dataForecast.dailyBurnRateBytes),
+                        forecastDaysRemaining = dataForecast.predictedDaysRemaining,
                         onConfigureClick = { showEditCapDialog = true }
                     )
                 }
@@ -253,12 +303,139 @@ fun DashboardScreen(
                     )
                 }
 
+                if (topApps.isNotEmpty()) {
+                    item {
+                        TopConsumingAppsBentoCard(
+                            apps = topApps,
+                            appLanguage = appLanguage,
+                            onAppClick = { inspectedApp = it },
+                            onViewAllClick = onNavigateToAnalytics
+                        )
+                    }
+                }
+
                 item {
                     QuickDashboardActionsRow(
                         appLanguage = appLanguage,
                         onNavigateToAnalytics = onNavigateToAnalytics,
                         onNavigateToSettings = onNavigateToSettings
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopConsumingAppsBentoCard(
+    apps: List<AppUsageItem>,
+    appLanguage: AppLanguage,
+    onAppClick: (AppUsageItem) -> Unit,
+    onViewAllClick: () -> Unit
+) {
+    val glassStyle = LocalLiquidGlass.current
+    val haptics = rememberAppHaptics()
+    val maxBytes = (apps.maxOfOrNull { it.totalBytes } ?: 1L).coerceAtLeast(1L)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        IosLiquidGlassSectionHeader(
+            title = AppStrings.topAppsTodayTitle(appLanguage),
+            trailing = {
+                Text(
+                    text = "${AppStrings.viewAll(appLanguage)} →",
+                    color = glassStyle.accentPrimary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            haptics.performSegmentSwitch()
+                            onViewAllClick()
+                        }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        GlassContainer(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            contentPadding = PaddingValues(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                apps.forEach { app ->
+                    val shareFraction = (app.totalBytes.toFloat() / maxBytes.toFloat()).coerceIn(0.04f, 1f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .tactileSpringPress(
+                                pressedScale = 0.97f,
+                                onClick = {
+                                    haptics.performConfirm()
+                                    onAppClick(app)
+                                }
+                            )
+                            .background(glassStyle.cardSubtleBg)
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(glassStyle.surfaceColor.copy(alpha = 0.5f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AppIconImage(drawable = app.icon, appName = app.appName)
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = app.appName,
+                                    color = glassStyle.textPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = FormatUtils.formatBytes(app.totalBytes),
+                                    fontFamily = HyperMonoFontFamily,
+                                    color = glassStyle.accentPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(5.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(glassStyle.progressTrackBg)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(shareFraction)
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(glassStyle.accentSecondary, glassStyle.accentPrimary)
+                                            )
+                                        )
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -363,7 +540,8 @@ fun LiquidGlassDualSimSlider(
     simCards: List<SimCardInfo>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    simQuotas: Map<Int, DataPlanQuota> = emptyMap()
 ) {
     val glassStyle = LocalLiquidGlass.current
     val density = LocalDensity.current
@@ -425,7 +603,7 @@ fun LiquidGlassDualSimSlider(
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(72.dp)
                 .iosLiquidGlassSurface(
                     shape = railShape,
                     tintColor = glassStyle.accentPrimary,
@@ -543,11 +721,13 @@ fun LiquidGlassDualSimSlider(
                 SimSlotItem(
                     sim = sim1,
                     proximity = (1f - currentProgress).coerceIn(0f, 1f),
+                    simQuota = simQuotas[0],
                     modifier = Modifier.weight(1f)
                 )
                 SimSlotItem(
                     sim = sim2,
                     proximity = currentProgress.coerceIn(0f, 1f),
+                    simQuota = simQuotas[1],
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -559,6 +739,7 @@ fun LiquidGlassDualSimSlider(
 private fun SimSlotItem(
     sim: SimCardInfo,
     proximity: Float,
+    simQuota: DataPlanQuota? = null,
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
@@ -583,20 +764,34 @@ private fun SimSlotItem(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        Column(verticalArrangement = Arrangement.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.weight(1f, fill = false),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 Text(
                     text = sim.displayName,
                     color = if (isActive) glassStyle.textPrimary else glassStyle.textSecondary,
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
                     maxLines = 1
                 )
+                if (simQuota != null) {
+                    Text(
+                        text = "${simQuota.usagePercent.roundToInt()}%",
+                        fontFamily = HyperMonoFontFamily,
+                        color = if (isActive) activeColor else glassStyle.textTertiary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 if (isActive) {
-                    Spacer(modifier = Modifier.width(5.dp))
                     Box(
                         modifier = Modifier
-                            .size(6.dp)
+                            .size(5.dp)
                             .clip(CircleShape)
                             .background(activeColor)
                     )
@@ -606,11 +801,32 @@ private fun SimSlotItem(
             Text(
                 text = sim.carrierName,
                 color = if (isActive) activeColor else glassStyle.textTertiary,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
+            if (simQuota != null) {
+                Spacer(modifier = Modifier.height(3.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(glassStyle.progressTrackBg)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((simQuota.usagePercent / 100f).coerceIn(0.03f, 1f))
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isActive) activeColor else glassStyle.textTertiary.copy(alpha = 0.55f)
+                            )
+                    )
+                }
+            }
         }
     }
 }
@@ -620,12 +836,14 @@ fun DualSimSelector(
     simCards: List<SimCardInfo>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    simQuotas: Map<Int, DataPlanQuota> = emptyMap()
 ) {
     LiquidGlassDualSimSlider(
         simCards = simCards,
         selectedIndex = selectedIndex,
         onSelect = onSelect,
+        simQuotas = simQuotas,
         modifier = modifier
     )
 }

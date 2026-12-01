@@ -42,11 +42,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PowerSettingsNew
@@ -347,6 +352,13 @@ fun DnsControlScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // 5 Integrated DNS Server Cards: AdGuard, Cloudflare, Google, Quad9, Cisco OpenDNS
+                val validLatencies = dnsLatencies.values.filterNotNull()
+                val minLatencyMs = validLatencies.minOrNull()
+                val fastestPreset = if (minLatencyMs != null) {
+                    PrivateDnsPreset.integratedServers.firstOrNull { dnsLatencies[it] == minLatencyMs }
+                } else null
+                val latencyScaleMaxMs = (validLatencies.maxOrNull() ?: 120).coerceAtLeast(100)
+
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PrivateDnsPreset.integratedServers.forEach { preset ->
                         val isSelected = (privateDnsPreset == preset)
@@ -370,6 +382,9 @@ fun DnsControlScreen(
                             isSelected = isSelected,
                             isRecommended = preset.isRecommended,
                             recommendedLabel = AppStrings.privateDnsAdGuardBadge(appLanguage),
+                            isFastest = (preset == fastestPreset),
+                            fastestBadgeLabel = AppStrings.dnsFastestBadge(appLanguage),
+                            latencyScaleMaxMs = latencyScaleMaxMs,
                             accentColor = cardAccent,
                             icon = providerIcon,
                             onClick = {
@@ -430,7 +445,7 @@ fun DnsControlScreen(
                     )
                 }
 
-                // Expandable Custom Hostname Input
+                // Expandable Custom Hostname Input with Clipboard Paste & 1-Tap DoT Presets
                 AnimatedVisibility(
                     visible = (privateDnsPreset == PrivateDnsPreset.CUSTOM),
                     enter = fadeIn() + expandVertically(),
@@ -482,6 +497,34 @@ fun DnsControlScreen(
                                 shape = RoundedCornerShape(14.dp)
                             )
 
+                            // Clipboard Paste button
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .iosLiquidGlassSurface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        tintColor = glassStyle.accentSecondary,
+                                        isFilledAccent = false,
+                                        elevation = 0.dp
+                                    )
+                                    .clickable {
+                                        haptics.performSegmentSwitch()
+                                        clipboardManager.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { pasted ->
+                                            customDnsInput = pasted
+                                            viewModel.setPrivateDnsCustomHostname(pasted)
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentPaste,
+                                    contentDescription = AppStrings.pasteBtn(appLanguage),
+                                    tint = glassStyle.accentSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
                             IosLiquidGlassButton(
                                 onClick = {
                                     focusManager.clearFocus()
@@ -497,7 +540,7 @@ fun DnsControlScreen(
                                 contentColor = contrastOnColor(electricCyan),
                                 isFilledAccent = true,
                                 shape = RoundedCornerShape(14.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                             ) {
                                 Text(
                                     text = AppStrings.privateDnsApplyBtn(appLanguage),
@@ -505,6 +548,45 @@ fun DnsControlScreen(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Quick 1-Tap DoT Presets
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("dns.adguard-dns.com", "one.one.one.one", "dns.quad9.net").forEach { presetHost ->
+                                val isPresetActive = customDnsInput.equals(presetHost, ignoreCase = true)
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .iosLiquidGlassSurface(
+                                            shape = CircleShape,
+                                            tintColor = if (isPresetActive) electricCyan else glassStyle.textTertiary,
+                                            isFilledAccent = isPresetActive,
+                                            elevation = 0.dp
+                                        )
+                                        .clickable {
+                                            haptics.performSegmentSwitch()
+                                            customDnsInput = presetHost
+                                            viewModel.setPrivateDnsCustomHostname(presetHost)
+                                        }
+                                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = presetHost,
+                                        fontFamily = HyperMonoFontFamily,
+                                        color = if (isPresetActive) contrastOnColor(electricCyan) else glassStyle.textSecondary,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (isPresetActive) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
                             }
                         }
                     }
@@ -1089,6 +1171,9 @@ private fun DnsServerProviderCard(
     isSelected: Boolean,
     isRecommended: Boolean,
     recommendedLabel: String,
+    isFastest: Boolean = false,
+    fastestBadgeLabel: String = "⚡ FASTEST",
+    latencyScaleMaxMs: Int = 120,
     accentColor: Color,
     icon: ImageVector,
     onClick: () -> Unit,
@@ -1097,6 +1182,12 @@ private fun DnsServerProviderCard(
     val glassStyle = LocalLiquidGlass.current
     val goldBorder = glassStyle.statusWarning
     val goldBright = if (glassStyle.isDark) Color(0xFFFFD54F) else glassStyle.statusWarning
+    val latencyColor = when {
+        latencyMs == null -> goldBright
+        latencyMs < 45 -> glassStyle.statusSafe
+        latencyMs <= 90 -> glassStyle.statusWarning
+        else -> glassStyle.statusDanger
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "dns_card_glow")
     val glowPulse by infiniteTransition.animateFloat(
@@ -1124,121 +1215,174 @@ private fun DnsServerProviderCard(
         glowColor = accentColor,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IosLiquidGlassIconBadge(
-                    icon = icon,
-                    contentDescription = name,
-                    size = 42.dp,
-                    iconSize = 20.dp,
-                    tintColor = accentColor,
-                    shape = RoundedCornerShape(13.dp),
-                    isFilled = isSelected
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IosLiquidGlassIconBadge(
+                        icon = icon,
+                        contentDescription = name,
+                        size = 42.dp,
+                        iconSize = 20.dp,
+                        tintColor = accentColor,
+                        shape = RoundedCornerShape(13.dp),
+                        isFilled = isSelected
+                    )
 
-                Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = name,
-                            color = glassStyle.textPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Selected",
-                                tint = accentColor,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                    }
-
-                    if (isRecommended) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(accentColor.copy(alpha = if (glassStyle.isDark) 0.20f else 0.14f))
-                                .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = recommendedLabel,
-                                color = accentColor,
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1
+                                text = name,
+                                color = glassStyle.textPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = "Selected",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
                         }
+
+                        if (isRecommended || (isFastest && !isPinging)) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isRecommended) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(accentColor.copy(alpha = if (glassStyle.isDark) 0.20f else 0.14f))
+                                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                    ) {
+                                        Text(
+                                            text = recommendedLabel,
+                                            color = accentColor,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                if (isFastest && !isPinging) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(glassStyle.statusSafe.copy(alpha = if (glassStyle.isDark) 0.22f else 0.14f))
+                                            .border(0.7.dp, glassStyle.statusSafe.copy(alpha = 0.45f), CircleShape)
+                                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                    ) {
+                                        Text(
+                                            text = fastestBadgeLabel,
+                                            color = glassStyle.statusSafe,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = "$primaryIp  •  $secondaryIp",
+                            color = glassStyle.textSecondary,
+                            fontSize = 11.sp,
+                            fontFamily = HyperMonoFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
+                val latencyText = when {
+                    isPinging -> "... ms"
+                    latencyMs != null -> "$latencyMs ms"
+                    else -> "-- ms"
+                }
+
+                val pillTint = if (latencyMs != null && !isPinging) latencyColor else goldBorder
+                Box(
+                    modifier = Modifier
+                        .iosLiquidGlassSurface(
+                            shape = CircleShape,
+                            tintColor = pillTint,
+                            isFilledAccent = false,
+                            elevation = 2.dp
+                        )
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    latencyColor.copy(alpha = 0.85f * glowPulse),
+                                    pillTint.copy(alpha = 0.55f),
+                                    latencyColor.copy(alpha = 0.80f)
+                                )
+                            ),
+                            shape = CircleShape
+                        )
+                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "$primaryIp  •  $secondaryIp",
-                        color = glassStyle.textSecondary,
+                        text = latencyText,
+                        color = latencyColor,
                         fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = HyperMonoFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
-
-            val latencyText = when {
-                isPinging -> "... ms"
-                latencyMs != null -> "$latencyMs ms"
-                else -> "-- ms"
-            }
-
-            Box(
-                modifier = Modifier
-                    .iosLiquidGlassSurface(
-                        shape = CircleShape,
-                        tintColor = goldBorder,
-                        isFilledAccent = false,
-                        elevation = 2.dp
-                    )
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                goldBright.copy(alpha = 0.85f * glowPulse),
-                                goldBorder.copy(alpha = 0.55f),
-                                goldBright.copy(alpha = 0.80f)
+            if (latencyMs != null && !isPinging) {
+                Spacer(modifier = Modifier.height(8.dp))
+                val maxScale = latencyScaleMaxMs.coerceAtLeast(100).toFloat()
+                // Shorter latency = fuller speed comparison bar
+                val speedBarFraction = (1f - (latencyMs.toFloat() / maxScale) * 0.78f).coerceIn(0.18f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(glassStyle.progressTrackBg)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(speedBarFraction)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(latencyColor.copy(alpha = 0.72f), latencyColor)
+                                )
                             )
-                        ),
-                        shape = CircleShape
                     )
-                    .padding(horizontal = 11.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = latencyText,
-                    color = goldBright,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = HyperMonoFontFamily,
-                    maxLines = 1
-                )
+                }
             }
         }
     }

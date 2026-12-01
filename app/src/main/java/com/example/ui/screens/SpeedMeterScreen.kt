@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Router
@@ -35,9 +36,14 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -45,13 +51,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
@@ -81,6 +90,7 @@ fun SpeedMeterScreen(
 ) {
     val speedSample by viewModel.speedSample.collectAsStateWithLifecycle()
     val speedHistory by viewModel.speedHistory.collectAsStateWithLifecycle()
+    val uploadSpeedHistory by viewModel.uploadSpeedHistory.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
 
     val scrollState = rememberScrollState()
@@ -253,10 +263,12 @@ fun SpeedMeterScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Continuous Throughput Wave Graph
+        // Continuous Throughput Wave Graph (Dual Download + Upload)
         ContinuousThroughputGraph(
             dataPoints = speedHistory,
             currentSpeedBps = speedSample.downloadBps,
+            uploadDataPoints = uploadSpeedHistory,
+            currentUploadBps = speedSample.uploadBps,
             isOffline = isOffline,
             appLanguage = appLanguage,
             modifier = Modifier.fillMaxWidth()
@@ -309,7 +321,21 @@ fun NetworkDiagnosticsCard(
     val unknownLabel = if (appLanguage == AppLanguage.ARABIC) "غير متوفر" else "Unavailable"
     val latencyUnit = if (appLanguage == AppLanguage.ARABIC) "مللي ثانية" else "ms"
 
-    // Apple Settings-style grouped inset panel
+    val clipboardManager = LocalClipboardManager.current
+    val haptics = rememberAppHaptics()
+    var copiedKey by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(copiedKey) {
+        if (copiedKey != null) {
+            delay(1800L)
+            copiedKey = null
+        }
+    }
+
+    val interfaceDisplay = if (speedSample.connectionName == "Disconnected") disconnectedLabel else speedSample.connectionName
+    val ipDisplay = if (speedSample.ipAddress == "Unknown") unknownLabel else speedSample.ipAddress
+
+    // Apple Settings-style grouped inset panel with interactive copy rows
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -320,16 +346,28 @@ fun NetworkDiagnosticsCard(
                 icon = Icons.Default.Router,
                 tint = glassStyle.accentPrimary,
                 label = AppStrings.activeInterface(appLanguage),
-                value = if (speedSample.connectionName == "Disconnected") disconnectedLabel else speedSample.connectionName,
-                useMono = false
+                value = interfaceDisplay,
+                useMono = false,
+                copiedBadgeText = if (copiedKey == "iface") AppStrings.copiedShort(appLanguage) else null,
+                onCopyClick = {
+                    haptics.performConfirm()
+                    clipboardManager.setText(AnnotatedString(interfaceDisplay))
+                    copiedKey = "iface"
+                }
             )
             IosLiquidGlassInsetDivider()
             DiagnosticRow(
                 icon = Icons.Default.Public,
                 tint = glassStyle.accentSecondary,
                 label = AppStrings.localIp(appLanguage),
-                value = if (speedSample.ipAddress == "Unknown") unknownLabel else speedSample.ipAddress,
-                useMono = true
+                value = ipDisplay,
+                useMono = true,
+                copiedBadgeText = if (copiedKey == "ip") AppStrings.copiedShort(appLanguage) else null,
+                onCopyClick = {
+                    haptics.performConfirm()
+                    clipboardManager.setText(AnnotatedString(ipDisplay))
+                    copiedKey = "ip"
+                }
             )
             IosLiquidGlassInsetDivider()
             DiagnosticRow(
@@ -574,13 +612,20 @@ fun DiagnosticRow(
     tint: Color,
     label: String,
     value: String,
-    useMono: Boolean = false
+    useMono: Boolean = false,
+    copiedBadgeText: String? = null,
+    onCopyClick: (() -> Unit)? = null
 ) {
     val glassStyle = LocalLiquidGlass.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (onCopyClick != null) {
+                    Modifier.clickable(onClick = onCopyClick)
+                } else Modifier
+            )
             .padding(horizontal = 14.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -607,12 +652,39 @@ fun DiagnosticRow(
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = value,
-            fontFamily = if (useMono) HyperMonoFontFamily else com.example.ui.theme.HyperDisplayFontFamily,
-            color = glassStyle.textPrimary,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (copiedBadgeText != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(glassStyle.statusSafe.copy(alpha = 0.16f))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = copiedBadgeText,
+                        color = glassStyle.statusSafe,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            } else {
+                Text(
+                    text = value,
+                    fontFamily = if (useMono) HyperMonoFontFamily else com.example.ui.theme.HyperDisplayFontFamily,
+                    color = glassStyle.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (onCopyClick != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = "Copy",
+                        tint = glassStyle.textTertiary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+            }
+        }
     }
 }

@@ -38,6 +38,12 @@ enum class InterfaceFilter(val displayName: String) {
     WIFI("واي فاي")
 }
 
+enum class AppQuickFilter {
+    ALL,
+    MOBILE_HEAVY,
+    CUSTOM_LIMITED
+}
+
 data class NetworkUsageSummary(
     val mobileTodayBytes: Long = 0L,
     val mobileMonthBytes: Long = 0L,

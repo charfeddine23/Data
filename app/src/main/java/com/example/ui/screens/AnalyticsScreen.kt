@@ -33,11 +33,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SwapVert
@@ -65,16 +69,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AppCustomLimitConfig
 import com.example.model.AppLanguage
+import com.example.model.AppQuickFilter
 import com.example.model.AppStrings
 import com.example.model.AppUsageItem
 import com.example.model.FormatUtils
 import com.example.model.InterfaceFilter
 import com.example.model.TimeRange
 import com.example.ui.MainViewModel
+import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassSearchBar
-import com.example.ui.components.PerAppCustomLimitDialog
 import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.rememberAppHaptics
@@ -83,6 +88,7 @@ import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -96,6 +102,7 @@ fun AnalyticsScreen(
     val isRefreshing by viewModel.isRefreshingApps.collectAsStateWithLifecycle()
     val timeRange by viewModel.selectedTimeRange.collectAsStateWithLifecycle()
     val interfaceFilter by viewModel.selectedInterface.collectAsStateWithLifecycle()
+    val quickFilter by viewModel.appQuickFilter.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val hasUsagePerm by viewModel.hasUsagePermission.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
@@ -175,9 +182,54 @@ fun AnalyticsScreen(
             textFieldModifier = Modifier.testTag("app_search_field")
         )
 
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Quick Filter Chips (All / Mobile Heavy / Limited)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                AppQuickFilter.ALL to AppStrings.quickFilterAll(appLanguage),
+                AppQuickFilter.MOBILE_HEAVY to AppStrings.quickFilterMobileHeavy(appLanguage),
+                AppQuickFilter.CUSTOM_LIMITED to AppStrings.quickFilterLimited(appLanguage)
+            ).forEach { (filterOption, label) ->
+                val isSelected = (quickFilter == filterOption)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 36.dp)
+                        .tactileSpringPress(
+                            pressedScale = 0.95f,
+                            onClick = {
+                                haptics.performSegmentSwitch()
+                                viewModel.setAppQuickFilter(filterOption)
+                            }
+                        )
+                        .iosLiquidGlassSurface(
+                            shape = CircleShape,
+                            tintColor = if (isSelected) glassStyle.accentPrimary else glassStyle.textTertiary,
+                            isFilledAccent = isSelected,
+                            elevation = if (isSelected && glassStyle.iosLiquidGlassEnabled) 3.dp else 0.dp
+                        )
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = if (isSelected) glassStyle.onAccentPrimary else glassStyle.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Live Summary Strip: Count + Filtered Total + Long-press Hint
+        // Live Summary Strip: Count + Filtered Total + Tap Hint
         if (!isRefreshing && apps.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -188,9 +240,9 @@ fun AnalyticsScreen(
             ) {
                 Text(
                     text = if (appLanguage == AppLanguage.ARABIC) {
-                        "${apps.size} تطبيق • اضغط مطولاً للتخصيص"
+                        "${apps.size} تطبيق • اضغط للتفاصيل وتخصيص الحد"
                     } else {
-                        "${apps.size} apps • Long-press to limit"
+                        "${apps.size} apps • Tap to inspect & limit"
                     },
                     color = glassStyle.textTertiary,
                     fontSize = 11.sp,
@@ -269,7 +321,11 @@ fun AnalyticsScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = if (searchQuery.isNotEmpty()) AppStrings.noMatchingApps(appLanguage) else AppStrings.noAppTraffic(appLanguage),
+                        text = if (searchQuery.isNotEmpty() || quickFilter != AppQuickFilter.ALL) {
+                            AppStrings.noMatchingApps(appLanguage)
+                        } else {
+                            AppStrings.noAppTraffic(appLanguage)
+                        },
                         color = glassStyle.textSecondary,
                         fontSize = dimensions.textBodyLarge
                     )
@@ -281,6 +337,17 @@ fun AnalyticsScreen(
                 contentPadding = PaddingValues(bottom = chromePadding.calculateBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
             ) {
+                if (apps.size >= 2 && totalFilteredBytes > 0L) {
+                    item(key = "stacked_share_distribution") {
+                        TopUsageStackedDistributionCard(
+                            apps = apps,
+                            filter = interfaceFilter,
+                            totalFilteredBytes = totalFilteredBytes,
+                            appLanguage = appLanguage
+                        )
+                    }
+                }
+
                 if (dimensions.isTablet) {
                     items(apps.chunked(2), key = { chunk -> chunk.first().packageName }) { rowApps ->
                         Row(
@@ -328,16 +395,154 @@ fun AnalyticsScreen(
         val initialLimit = existingConfig?.dailyLimitGB ?: dailyAppQuotaGB
         val initialAlert = existingConfig?.alertEnabled ?: true
 
-        PerAppCustomLimitDialog(
+        AppInspectorBottomSheet(
             appItem = targetApp,
             initialDailyLimitGB = initialLimit,
             initialAlertEnabled = initialAlert,
+            hasCustomLimit = (existingConfig != null),
             appLanguage = appLanguage,
             onDismiss = { selectedAppForCustomization = null },
             onSave = { limit, alertEnabled ->
                 viewModel.saveAppCustomLimit(targetApp.packageName, limit, alertEnabled)
+            },
+            onRemoveCustomLimit = {
+                viewModel.removeAppCustomLimit(targetApp.packageName)
             }
         )
+    }
+}
+
+@Composable
+private fun TopUsageStackedDistributionCard(
+    apps: List<AppUsageItem>,
+    filter: InterfaceFilter,
+    totalFilteredBytes: Long,
+    appLanguage: AppLanguage
+) {
+    val glassStyle = LocalLiquidGlass.current
+    val segmentColors = listOf(
+        glassStyle.accentPrimary,
+        glassStyle.accentSecondary,
+        glassStyle.statusWarning,
+        glassStyle.statusSafe,
+        glassStyle.textTertiary.copy(alpha = 0.55f)
+    )
+
+    val valueFor: (AppUsageItem) -> Long = { item ->
+        when (filter) {
+            InterfaceFilter.ALL -> item.totalBytes
+            InterfaceFilter.MOBILE -> item.mobileBytes
+            InterfaceFilter.WIFI -> item.wifiBytes
+        }
+    }
+
+    val topFour = apps.take(4)
+    val topFourSum = topFour.sumOf(valueFor)
+    val othersBytes = (totalFilteredBytes - topFourSum).coerceAtLeast(0L)
+
+    val segments = buildList {
+        topFour.forEachIndexed { idx, app ->
+            val v = valueFor(app)
+            if (v > 0L) {
+                add(Triple(app.appName, v.toFloat() / totalFilteredBytes.toFloat(), segmentColors[idx]))
+            }
+        }
+        if (othersBytes > 0L) {
+            add(Triple(AppStrings.othersLabel(appLanguage), othersBytes.toFloat() / totalFilteredBytes.toFloat(), segmentColors[4]))
+        }
+    }
+
+    if (segments.isEmpty()) return
+
+    GlassContainer(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(14.dp)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IosLiquidGlassIconBadge(
+                        icon = Icons.Default.PieChart,
+                        contentDescription = null,
+                        size = 26.dp,
+                        iconSize = 14.dp,
+                        tintColor = glassStyle.accentPrimary,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = AppStrings.stackedDistributionTitle(appLanguage),
+                        color = glassStyle.textPrimary,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = FormatUtils.formatBytes(totalFilteredBytes),
+                    fontFamily = HyperMonoFontFamily,
+                    color = glassStyle.textSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Proportional Stacked Segmented Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(glassStyle.progressTrackBg),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                segments.forEach { (_, frac, color) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(frac.coerceAtLeast(0.03f))
+                            .height(10.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Compact Color Legend Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                segments.take(3).forEach { (name, frac, color) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "$name ${(frac * 100f).roundToInt()}%",
+                            color = glassStyle.textSecondary,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -576,7 +781,10 @@ fun AppUsageCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .combinedClickable(
-                onClick = { },
+                onClick = {
+                    haptics.performConfirm()
+                    onLongClick()
+                },
                 onLongClick = {
                     haptics.performConfirm()
                     onLongClick()
@@ -638,7 +846,13 @@ fun AppUsageCard(
                                 modifier = Modifier.size(10.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
-                            val limitStr = if (customConfig.dailyLimitGB % 1f == 0f) "${customConfig.dailyLimitGB.toInt()} GB" else "%.1f GB".format(customConfig.dailyLimitGB)
+                            val limitStr = if (customConfig.dailyLimitGB < 1f) {
+                                "${(customConfig.dailyLimitGB * 1024f).roundToInt()} MB"
+                            } else if (customConfig.dailyLimitGB % 1f == 0f) {
+                                "${customConfig.dailyLimitGB.toInt()} GB"
+                            } else {
+                                "%.1f GB".format(customConfig.dailyLimitGB)
+                            }
                             Text(
                                 text = if (appLanguage == AppLanguage.ARABIC) "مخصص: $limitStr / يوم" else "Custom: $limitStr / day",
                                 color = glassStyle.accentPrimary,
@@ -658,13 +872,22 @@ fun AppUsageCard(
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = FormatUtils.formatBytes(primaryBytes),
-                        fontFamily = HyperMonoFontFamily,
-                        color = glassStyle.accentPrimary,
-                        fontSize = dimensions.textMetricValue,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = FormatUtils.formatBytes(primaryBytes),
+                            fontFamily = HyperMonoFontFamily,
+                            color = glassStyle.accentPrimary,
+                            fontSize = dimensions.textMetricValue,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = glassStyle.textTertiary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                     if (item.percentageOfTotal > 0f) {
                         val pctText = if (appLanguage == AppLanguage.ARABIC) {
                             "%.1f%% من الإجمالي".format(item.percentageOfTotal * 100f)

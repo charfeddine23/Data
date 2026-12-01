@@ -34,6 +34,9 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     private val _speedHistory = MutableStateFlow<List<Float>>(List(16) { 0f })
     val speedHistory: StateFlow<List<Float>> = _speedHistory.asStateFlow()
 
+    private val _uploadSpeedHistory = MutableStateFlow<List<Float>>(List(16) { 0f })
+    val uploadSpeedHistory: StateFlow<List<Float>> = _uploadSpeedHistory.asStateFlow()
+
     private var monitoringJob: Job? = null
 
     private var lastRxBytes = TrafficStats.getTotalRxBytes()
@@ -180,7 +183,7 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
 
         _speedSample.value = sample
 
-        // Update history queue for waveform pulse
+        // Update history queues for dual waveform pulse (download & upload)
         val currentHistory = _speedHistory.value.toMutableList()
         if (currentHistory.size >= 16) {
             currentHistory.removeAt(0)
@@ -188,6 +191,14 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
         val speedMagnitudeMbps = (downloadBps / 1_000_000.0).toFloat().coerceIn(0f, 100f)
         currentHistory.add(speedMagnitudeMbps)
         _speedHistory.value = currentHistory
+
+        val currentUpHistory = _uploadSpeedHistory.value.toMutableList()
+        if (currentUpHistory.size >= 16) {
+            currentUpHistory.removeAt(0)
+        }
+        val uploadMagnitudeMbps = (uploadBps / 1_000_000.0).toFloat().coerceIn(0f, 100f)
+        currentUpHistory.add(uploadMagnitudeMbps)
+        _uploadSpeedHistory.value = currentUpHistory
     }
 
     private fun getLocalIpAddress(): String {

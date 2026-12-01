@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,7 +79,9 @@ fun ContinuousThroughputGraph(
     currentSpeedBps: Double,
     isOffline: Boolean,
     appLanguage: AppLanguage,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    uploadDataPoints: List<Float> = emptyList(),
+    currentUploadBps: Double = 0.0
 ) {
     val glassStyle = LocalLiquidGlass.current
 
@@ -221,29 +224,56 @@ fun ContinuousThroughputGraph(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Real-time speed capsule badge
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = animatedPrimaryColor,
-                            isFilledAccent = false,
-                            elevation = if (glassStyle.iosLiquidGlassEnabled) 2.dp else 0.dp
-                        )
-                        .padding(horizontal = 11.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center
+                // Real-time dual speed capsule badge (Download + Upload)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = if (isOffline) {
-                            if (appLanguage == AppLanguage.ARABIC) "مجمد" else "Frozen"
-                        } else {
-                            FormatUtils.formatSpeed(currentSpeedBps)
-                        },
-                        fontFamily = HyperMonoFontFamily,
-                        color = animatedPrimaryColor,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    if (!isOffline && uploadDataPoints.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .iosLiquidGlassSurface(
+                                    shape = CircleShape,
+                                    tintColor = glassStyle.accentSecondary,
+                                    isFilledAccent = false,
+                                    elevation = 0.dp
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "↑ ${FormatUtils.formatSpeed(currentUploadBps)}",
+                                fontFamily = HyperMonoFontFamily,
+                                color = glassStyle.accentSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .iosLiquidGlassSurface(
+                                shape = CircleShape,
+                                tintColor = animatedPrimaryColor,
+                                isFilledAccent = false,
+                                elevation = if (glassStyle.iosLiquidGlassEnabled) 2.dp else 0.dp
+                            )
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isOffline) {
+                                if (appLanguage == AppLanguage.ARABIC) "مجمد" else "Frozen"
+                            } else {
+                                "↓ ${FormatUtils.formatSpeed(currentSpeedBps)}"
+                            },
+                            fontFamily = HyperMonoFontFamily,
+                            color = animatedPrimaryColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
             }
 
@@ -332,7 +362,11 @@ fun ContinuousThroughputGraph(
                             )
                         }
                     } else if (dataPoints.isNotEmpty()) {
-                        val maxVal = (dataPoints.maxOrNull() ?: 1f).coerceAtLeast(1f)
+                        val combinedMax = maxOf(
+                            dataPoints.maxOrNull() ?: 1f,
+                            uploadDataPoints.maxOrNull() ?: 0f,
+                            1f
+                        )
                         val wavePath = Path()
                         val fillPath = Path()
 
@@ -341,8 +375,8 @@ fun ContinuousThroughputGraph(
 
                         val points = dataPoints.mapIndexed { i, value ->
                             val x = i * stepX
-                            val norm = (value / maxVal).coerceIn(0f, 1f)
-                            val harmonic = sin((wavePhase + (i * 0.45f)).toDouble()).toFloat() * 3.dp.toPx()
+                            val norm = (value / combinedMax).coerceIn(0f, 1f)
+                            val harmonic = sin((wavePhase + (i * 0.45f)).toDouble()).toFloat() * 2.5.dp.toPx()
                             val y = (canvasHeight - (norm * (canvasHeight * 0.72f)) - (canvasHeight * 0.12f) + harmonic)
                                 .coerceIn(6.dp.toPx(), canvasHeight - 6.dp.toPx())
                             Offset(x, y)
@@ -367,12 +401,49 @@ fun ContinuousThroughputGraph(
                             path = fillPath,
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    animatedPrimaryColor.copy(alpha = 0.34f),
-                                    animatedSecondaryColor.copy(alpha = 0.08f),
+                                    animatedPrimaryColor.copy(alpha = 0.30f),
+                                    animatedSecondaryColor.copy(alpha = 0.06f),
                                     Color.Transparent
                                 )
                             )
                         )
+
+                        // Upload secondary wave (drawn underneath download stroke for clean hierarchy)
+                        if (uploadDataPoints.size >= 2) {
+                            val upStepX = canvasWidth / (uploadDataPoints.size - 1).coerceAtLeast(1)
+                            val upPoints = uploadDataPoints.mapIndexed { i, value ->
+                                val x = i * upStepX
+                                val norm = (value / combinedMax).coerceIn(0f, 1f)
+                                val harmonic = sin((wavePhase * 1.1f + (i * 0.55f)).toDouble()).toFloat() * 1.8.dp.toPx()
+                                val y = (canvasHeight - (norm * (canvasHeight * 0.72f)) - (canvasHeight * 0.10f) + harmonic)
+                                    .coerceIn(6.dp.toPx(), canvasHeight - 6.dp.toPx())
+                                Offset(x, y)
+                            }
+                            val upPath = Path().apply {
+                                moveTo(upPoints.first().x, upPoints.first().y)
+                                for (i in 0 until upPoints.size - 1) {
+                                    val p0 = upPoints[i]
+                                    val p1 = upPoints[i + 1]
+                                    val cx = (p0.x + p1.x) / 2f
+                                    cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+                                }
+                            }
+                            drawPath(
+                                path = upPath,
+                                color = glassStyle.accentSecondary.copy(alpha = 0.80f),
+                                style = Stroke(
+                                    width = 2.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
+                                )
+                            )
+                            val lastUp = upPoints.last()
+                            drawCircle(
+                                color = glassStyle.accentSecondary,
+                                radius = 3.dp.toPx(),
+                                center = lastUp
+                            )
+                        }
 
                         drawPath(
                             path = wavePath,

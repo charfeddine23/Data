@@ -21,33 +21,49 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
 import com.example.model.ForecastStatus
+import com.example.model.FormatUtils
 import com.example.model.SmartDataForecast
 import com.example.ui.MainViewModel
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
+import com.example.ui.components.IosLiquidGlassIconButton
 import com.example.ui.components.SmartDataForecastingCard
+import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.iosLiquidGlassSurface
+import com.example.ui.components.rememberAppHaptics
 import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
@@ -67,10 +83,15 @@ fun SmartForecastScreen(
         BackHandler { onNavigateBack() }
     }
     val dataForecast by viewModel.dataForecast.collectAsStateWithLifecycle()
+    val quota by viewModel.dataPlanQuota.collectAsStateWithLifecycle()
+    val usageSummary by viewModel.usageSummary.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
     val chromePadding = LocalFloatingChromePadding.current
+    val haptics = rememberAppHaptics()
+
+    var showPlanConfigSheet by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -125,7 +146,16 @@ fun SmartForecastScreen(
                         SmartDataForecastingCard(
                             forecast = dataForecast,
                             appLanguage = appLanguage,
-                            onConfigurePlanClick = onNavigateToSettings
+                            onConfigurePlanClick = {
+                                haptics.performConfirm()
+                                showPlanConfigSheet = true
+                            }
+                        )
+
+                        WhatIfRunwaySimulatorCard(
+                            forecast = dataForecast,
+                            remainingBytes = quota.remainingBytes,
+                            appLanguage = appLanguage
                         )
                     }
 
@@ -150,7 +180,18 @@ fun SmartForecastScreen(
                 SmartDataForecastingCard(
                     forecast = dataForecast,
                     appLanguage = appLanguage,
-                    onConfigurePlanClick = onNavigateToSettings
+                    onConfigurePlanClick = {
+                        haptics.performConfirm()
+                        showPlanConfigSheet = true
+                    }
+                )
+            }
+
+            item {
+                WhatIfRunwaySimulatorCard(
+                    forecast = dataForecast,
+                    remainingBytes = quota.remainingBytes,
+                    appLanguage = appLanguage
                 )
             }
 
@@ -168,6 +209,18 @@ fun SmartForecastScreen(
                 )
             }
         }
+    }
+
+    if (showPlanConfigSheet) {
+        UnifiedPlanConfigSheet(
+            quota = quota,
+            mobileTodayBytes = usageSummary.mobileTodayBytes,
+            appLanguage = appLanguage,
+            onDismiss = { showPlanConfigSheet = false },
+            onSave = { limitGB, billingDay, alert80, alert95 ->
+                viewModel.saveUnifiedPlanConfig(limitGB, billingDay, alert80, alert95)
+            }
+        )
     }
 }
 
@@ -323,6 +376,251 @@ private fun CycleRunwayCard(
                     subtext = burnSubtext,
                     accentColor = if (forecast.willDepleteBeforeCycleEnd) glassStyle.statusWarning else glassStyle.accentPrimary,
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Visual Burn Rate vs Safe Budget Comparison Bar
+            val burnRatio = (forecast.dailyBurnRateBytes.toFloat() / forecast.recommendedSafeDailyBytes.coerceAtLeast(1L).toFloat())
+            val clampedRatio = burnRatio.coerceIn(0f, 1.5f) / 1.5f
+            val safeMarkerFrac = (1f / 1.5f)
+            val burnBarColor = when {
+                burnRatio > 1.25f -> glassStyle.statusDanger
+                burnRatio > 1.0f -> glassStyle.statusWarning
+                else -> glassStyle.statusSafe
+            }
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (appLanguage == AppLanguage.ARABIC) "مقارنة الحرق بالميزانية الآمنة" else "Burn vs Safe Daily Budget",
+                        color = glassStyle.textSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "${"%.0f".format(burnRatio * 100f)}%",
+                        fontFamily = HyperMonoFontFamily,
+                        color = burnBarColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(CircleShape)
+                        .background(glassStyle.progressTrackBg)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(clampedRatio.coerceAtLeast(0.03f))
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(glassStyle.accentSecondary, burnBarColor)
+                                )
+                            )
+                    )
+                    // 100% Safe Budget Reference Line
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(safeMarkerFrac)
+                            .height(8.dp),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(8.dp)
+                                .background(glassStyle.textPrimary.copy(alpha = 0.75f))
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhatIfRunwaySimulatorCard(
+    forecast: SmartDataForecast,
+    remainingBytes: Long,
+    appLanguage: AppLanguage,
+    modifier: Modifier = Modifier
+) {
+    val glassStyle = LocalLiquidGlass.current
+    val haptics = rememberAppHaptics()
+
+    val bytesPerGb = 1024f * 1024f * 1024f
+    val actualDailyGb = (forecast.dailyBurnRateBytes.toFloat() / bytesPerGb).coerceIn(0.25f, 15.0f)
+    var simulatedDailyGb by remember(forecast.dailyBurnRateBytes) {
+        mutableFloatStateOf(actualDailyGb)
+    }
+
+    val simulatedBytesPerDay = (simulatedDailyGb * bytesPerGb).toLong().coerceAtLeast(1L)
+    val simulatedDays = if (remainingBytes <= 0L) 0 else (remainingBytes / simulatedBytesPerDay).toInt().coerceIn(0, 999)
+    val cycleDaysLeft = forecast.daysRemainingInCycle.coerceAtLeast(1)
+    val deltaDays = simulatedDays - cycleDaysLeft
+    val projectedEndBytes = remainingBytes - (simulatedBytesPerDay * cycleDaysLeft)
+
+    val simColor = when {
+        remainingBytes <= 0L || simulatedDays <= 2 -> glassStyle.statusDanger
+        simulatedDays < cycleDaysLeft -> glassStyle.statusWarning
+        else -> glassStyle.statusSafe
+    }
+
+    GlassContainer(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        borderColor = simColor.copy(alpha = if (glassStyle.isDark) 0.42f else 0.25f),
+        contentPadding = PaddingValues(18.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IosLiquidGlassIconBadge(
+                        icon = Icons.Default.Tune,
+                        contentDescription = null,
+                        size = 32.dp,
+                        iconSize = 16.dp,
+                        tintColor = simColor,
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = AppStrings.whatIfTitle(appLanguage),
+                            color = glassStyle.textPrimary,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = AppStrings.whatIfSubtitle(appLanguage),
+                            color = glassStyle.textSecondary,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                IosLiquidGlassIconButton(
+                    onClick = {
+                        haptics.performSegmentSwitch()
+                        simulatedDailyGb = actualDailyGb
+                    },
+                    icon = Icons.Default.Refresh,
+                    contentDescription = "Reset Pace",
+                    visualSize = 36.dp,
+                    iconSize = 16.dp,
+                    tintColor = glassStyle.accentPrimary,
+                    shape = CircleShape
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = AppStrings.whatIfTargetBudget(appLanguage),
+                        color = glassStyle.textTertiary,
+                        fontSize = 10.5.sp
+                    )
+                    Text(
+                        text = "%.2f GB / %s".format(simulatedDailyGb, if (appLanguage == AppLanguage.ARABIC) "يوم" else "day"),
+                        fontFamily = HyperMonoFontFamily,
+                        color = glassStyle.accentPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .iosLiquidGlassSurface(
+                            shape = CircleShape,
+                            tintColor = simColor,
+                            isFilledAccent = false,
+                            elevation = 0.dp
+                        )
+                        .padding(horizontal = 11.dp, vertical = 5.dp)
+                ) {
+                    val outcomeLabel = if (deltaDays >= 0) {
+                        "${AppStrings.forecastSurplus(appLanguage)} • ${FormatUtils.formatBytes(projectedEndBytes.coerceAtLeast(0L))}"
+                    } else {
+                        "${AppStrings.forecastDeficit(appLanguage)} (${deltaDays}d)"
+                    }
+                    Text(
+                        text = outcomeLabel,
+                        fontFamily = HyperMonoFontFamily,
+                        color = simColor,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Slider(
+                value = simulatedDailyGb,
+                onValueChange = { simulatedDailyGb = it },
+                valueRange = 0.25f..15.0f,
+                colors = SliderDefaults.colors(
+                    thumbColor = simColor,
+                    activeTrackColor = simColor,
+                    inactiveTrackColor = glassStyle.progressTrackBg
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(glassStyle.cardSubtleBg)
+                    .border(0.8.dp, glassStyle.borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = AppStrings.forecastDaysToDeplete(appLanguage),
+                    color = glassStyle.textSecondary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = AppStrings.forecastDays(simulatedDays, appLanguage),
+                    fontFamily = HyperMonoFontFamily,
+                    color = simColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
         }
