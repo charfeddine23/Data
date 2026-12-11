@@ -46,10 +46,10 @@ class ThemePreferences(private val context: Context) {
                 if (themeString != null) {
                     AppThemeMode.valueOf(themeString)
                 } else {
-                    AppThemeMode.LIQUID_GLASS_DEFAULT
+                    AppThemeMode.LIGHT_MODE
                 }
             } catch (_: IllegalArgumentException) {
-                AppThemeMode.LIQUID_GLASS_DEFAULT
+                AppThemeMode.LIGHT_MODE
             }
         }
 

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -60,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
@@ -72,14 +73,24 @@ import com.example.ui.components.ContinuousThroughputGraph
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassInsetDivider
-import com.example.ui.components.IosLiquidGlassSectionHeader
-import com.example.ui.components.iosLiquidGlassSurface
+import com.example.ui.components.RoyalBlueHeroHeader
+import com.example.ui.components.RoyalTopBarRow
+import com.example.ui.components.TelecomBadgePill
+import com.example.ui.components.TelecomCard
+import com.example.ui.components.TelecomSectionTitleRow
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.components.telecomCardBackground
+import com.example.ui.components.telecomHairlineBorder
 import com.example.ui.navigation.LocalFloatingChromePadding
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueDeep
+import com.example.ui.theme.RoyalBlueLightPill
+import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -120,167 +131,118 @@ fun SpeedMeterScreen(
 
     val isOffline = (speedSample.connectionType == NetworkType.OFFLINE)
     val peakPrefix = if (appLanguage == AppLanguage.ARABIC) "الذروة: " else "Peak: "
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = dimensions.screenPaddingHorizontal),
+            .verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(chromePadding.calculateTopPadding() + 6.dp))
-
-        // Editorial Screen Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IosLiquidGlassIconBadge(
-                icon = Icons.Default.Speed,
-                contentDescription = null,
-                size = dimensions.headerIconBoxSize,
-                iconSize = dimensions.headerIconSize * 0.56f,
-                tintColor = glassStyle.accentPrimary,
-                shape = RoundedCornerShape(14.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = AppStrings.speedMeterTitle(appLanguage),
-                    color = glassStyle.textPrimary,
-                    fontSize = dimensions.textTitleLarge,
-                    fontWeight = FontWeight.Bold
+        // 1. Royal Cobalt Hero Header + Overlapping Pure-White Speedometer Dial Card
+        RoyalBlueHeroHeader(
+            overlapDp = 52.dp,
+            bottomPaddingAfterHero = 12.dp,
+            headerContent = {
+                RoyalTopBarRow(
+                    title = AppStrings.speedMeterTitle(appLanguage),
+                    subtitle = "${speedSample.connectionName} • ${speedSample.pingMs} ${AppStrings.ms(appLanguage)}",
+                    appLanguage = appLanguage
                 )
-                Text(
-                    text = AppStrings.speedMeterSubtitle(appLanguage),
-                    color = glassStyle.textSecondary,
-                    fontSize = dimensions.textCaption,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (dimensions.isTablet) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
+            },
+            heroCardContent = {
+                TelecomCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 24.dp,
+                    elevation = 6.dp,
+                    contentPadding = PaddingValues(vertical = 18.dp, horizontal = 14.dp)
                 ) {
-                    SpeedometerDial(
-                        currentSpeedBps = speedSample.downloadBps,
-                        formattedSpeed = speedSample.downloadFormatted,
-                        appLanguage = appLanguage,
-                        onOpenSpeedTest = openSpeedTest,
-                        modifier = Modifier.size(dimensions.speedometerDialSize)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
-                ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        SpeedTelemetryCard(
-                            title = AppStrings.currentDownload(appLanguage),
-                            speed = speedSample.downloadFormatted,
-                            peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakDownloadBps)}",
-                            icon = Icons.Default.ArrowDownward,
-                            accentColor = glassStyle.accentPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        SpeedTelemetryCard(
-                            title = AppStrings.currentUpload(appLanguage),
-                            speed = speedSample.uploadFormatted,
-                            peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
-                            icon = Icons.Default.ArrowUpward,
-                            accentColor = glassStyle.accentSecondary,
-                            modifier = Modifier.weight(1f)
+                        SpeedometerDial(
+                            currentSpeedBps = speedSample.downloadBps,
+                            formattedSpeed = speedSample.downloadFormatted,
+                            appLanguage = appLanguage,
+                            onOpenSpeedTest = openSpeedTest,
+                            modifier = Modifier.size(dimensions.speedometerDialSize)
                         )
                     }
-
-                    NetworkDiagnosticsCard(speedSample = speedSample, appLanguage = appLanguage)
                 }
             }
-        } else {
-            // Optical Glass Hero Stage wrapping Speedometer Dial
-            GlassContainer(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(30.dp),
-                borderColor = glassStyle.accentPrimary.copy(alpha = 0.30f),
-                contentPadding = PaddingValues(vertical = 18.dp, horizontal = 14.dp)
-            ) {
-                Column(
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimensions.screenPaddingHorizontal),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (dimensions.isTablet) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
                 ) {
-                    SpeedometerDial(
-                        currentSpeedBps = speedSample.downloadBps,
-                        formattedSpeed = speedSample.downloadFormatted,
-                        appLanguage = appLanguage,
-                        onOpenSpeedTest = openSpeedTest,
-                        modifier = Modifier.size(dimensions.speedometerDialSize)
+                    SpeedTelemetryCard(
+                        title = AppStrings.currentDownload(appLanguage),
+                        speed = speedSample.downloadFormatted,
+                        peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakDownloadBps)}",
+                        icon = Icons.Default.ArrowDownward,
+                        accentColor = primaryBlue,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SpeedTelemetryCard(
+                        title = AppStrings.currentUpload(appLanguage),
+                        speed = speedSample.uploadFormatted,
+                        peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
+                        icon = Icons.Default.ArrowUpward,
+                        accentColor = CyanTelecom,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SpeedTelemetryCard(
+                        title = AppStrings.currentDownload(appLanguage),
+                        speed = speedSample.downloadFormatted,
+                        peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakDownloadBps)}",
+                        icon = Icons.Default.ArrowDownward,
+                        accentColor = primaryBlue,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SpeedTelemetryCard(
+                        title = AppStrings.currentUpload(appLanguage),
+                        speed = speedSample.uploadFormatted,
+                        peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
+                        icon = Icons.Default.ArrowUpward,
+                        accentColor = CyanTelecom,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            ContinuousThroughputGraph(
+                dataPoints = speedHistory,
+                currentSpeedBps = speedSample.downloadBps,
+                uploadDataPoints = uploadSpeedHistory,
+                currentUploadBps = speedSample.uploadBps,
+                isOffline = isOffline,
+                appLanguage = appLanguage,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-            // Real-time Download & Upload Bento Tiles
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                SpeedTelemetryCard(
-                    title = AppStrings.currentDownload(appLanguage),
-                    speed = speedSample.downloadFormatted,
-                    peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakDownloadBps)}",
-                    icon = Icons.Default.ArrowDownward,
-                    accentColor = glassStyle.accentPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-
-                SpeedTelemetryCard(
-                    title = AppStrings.currentUpload(appLanguage),
-                    speed = speedSample.uploadFormatted,
-                    peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
-                    icon = Icons.Default.ArrowUpward,
-                    accentColor = glassStyle.accentSecondary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Continuous Throughput Wave Graph (Dual Download + Upload)
-        ContinuousThroughputGraph(
-            dataPoints = speedHistory,
-            currentSpeedBps = speedSample.downloadBps,
-            uploadDataPoints = uploadSpeedHistory,
-            currentUploadBps = speedSample.uploadBps,
-            isOffline = isOffline,
-            appLanguage = appLanguage,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (!dimensions.isTablet) {
-            Spacer(modifier = Modifier.height(16.dp))
-            IosLiquidGlassSectionHeader(
+            TelecomSectionTitleRow(
                 title = AppStrings.networkDiagnostics(appLanguage)
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            NetworkDiagnosticsCard(speedSample = speedSample, appLanguage = appLanguage)
+
+            NetworkDiagnosticsCard(
+                speedSample = speedSample,
+                appLanguage = appLanguage
+            )
         }
 
         Spacer(modifier = Modifier.height(chromePadding.calculateBottomPadding()))
@@ -294,6 +256,7 @@ fun NetworkDiagnosticsCard(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     val connectionNameTranslated = if (appLanguage == AppLanguage.ARABIC) {
         when (speedSample.connectionType) {
@@ -335,16 +298,15 @@ fun NetworkDiagnosticsCard(
     val interfaceDisplay = if (speedSample.connectionName == "Disconnected") disconnectedLabel else speedSample.connectionName
     val ipDisplay = if (speedSample.ipAddress == "Unknown") unknownLabel else speedSample.ipAddress
 
-    // Apple Settings-style grouped inset panel with interactive copy rows
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(vertical = 6.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             DiagnosticRow(
                 icon = Icons.Default.Router,
-                tint = glassStyle.accentPrimary,
+                tint = primaryBlue,
                 label = AppStrings.activeInterface(appLanguage),
                 value = interfaceDisplay,
                 useMono = false,
@@ -358,7 +320,7 @@ fun NetworkDiagnosticsCard(
             IosLiquidGlassInsetDivider()
             DiagnosticRow(
                 icon = Icons.Default.Public,
-                tint = glassStyle.accentSecondary,
+                tint = CyanTelecom,
                 label = AppStrings.localIp(appLanguage),
                 value = ipDisplay,
                 useMono = true,
@@ -399,6 +361,8 @@ fun SpeedometerDial(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueDeep
+    val trackColor = if (glassStyle.isDark) glassStyle.progressTrackBg else Color(0xFFE2E8F0)
 
     val currentMbps = (currentSpeedBps / 1_000_000.0).toFloat().coerceIn(0f, 100f)
     val sweepFraction = (currentMbps / 100f).coerceIn(0.02f, 1f)
@@ -418,7 +382,6 @@ fun SpeedometerDial(
             val topLeft = Offset(arcMargin, arcMargin)
             val center = Offset(size.width / 2f, size.height / 2f)
 
-            // Calibrated outer tick ring (37 ticks over 240 deg)
             val tickOuterR = size.width / 2f - 2.dp.toPx()
             val totalTicks = 36
             for (i in 0..totalTicks) {
@@ -429,7 +392,7 @@ fun SpeedometerDial(
                 val innerR = tickOuterR - (if (isMajor) 7.dp.toPx() else 4.dp.toPx())
                 val isLit = frac <= animatedSweep
                 drawLine(
-                    color = if (isLit) glassStyle.accentPrimary.copy(alpha = 0.85f) else glassStyle.textTertiary.copy(alpha = 0.25f),
+                    color = if (isLit) primaryBlue else glassStyle.textTertiary.copy(alpha = 0.25f),
                     start = Offset(
                         center.x + innerR * cos(rad).toFloat(),
                         center.y + innerR * sin(rad).toFloat()
@@ -443,9 +406,8 @@ fun SpeedometerDial(
                 )
             }
 
-            // Track arc (240 deg)
             drawArc(
-                color = glassStyle.progressTrackBg,
+                color = trackColor,
                 startAngle = 150f,
                 sweepAngle = 240f,
                 useCenter = false,
@@ -454,13 +416,12 @@ fun SpeedometerDial(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
 
-            // Active luminous refractive arc
             val activeSweep = 240f * animatedSweep
             drawArc(
                 brush = Brush.sweepGradient(
-                    0.4f to glassStyle.accentPrimary,
-                    0.8f to glassStyle.accentSecondary,
-                    1.0f to glassStyle.accentPrimary
+                    0.4f to primaryBlue,
+                    0.8f to CyanTelecom,
+                    1.0f to primaryBlue
                 ),
                 startAngle = 150f,
                 sweepAngle = activeSweep,
@@ -470,20 +431,19 @@ fun SpeedometerDial(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
 
-            // Specular tip pearl dot
             val angleRad = Math.toRadians((150f + activeSweep).toDouble())
             val radius = arcSize / 2f
             val cx = center.x + radius * cos(angleRad).toFloat()
             val cy = center.y + radius * sin(angleRad).toFloat()
 
             drawCircle(
-                color = glassStyle.accentPrimary.copy(alpha = 0.35f),
-                radius = 9.dp.toPx(),
+                color = primaryBlue,
+                radius = 7.dp.toPx(),
                 center = Offset(cx, cy)
             )
             drawCircle(
                 color = Color.White,
-                radius = 5.5.dp.toPx(),
+                radius = 4.dp.toPx(),
                 center = Offset(cx, cy)
             )
         }
@@ -493,12 +453,10 @@ fun SpeedometerDial(
             modifier = Modifier
                 .size(dimensions.speedometerInnerWell)
                 .tactileSpringPress(pressedScale = 0.94f, onClick = onOpenSpeedTest)
-                .iosLiquidGlassSurface(
-                    shape = CircleShape,
-                    tintColor = glassStyle.accentPrimary,
-                    isFilledAccent = false,
-                    elevation = if (glassStyle.iosLiquidGlassEnabled) 8.dp else 2.dp
-                )
+                .shadow(elevation = 4.dp, shape = CircleShape, spotColor = Color(0x180F172A))
+                .clip(CircleShape)
+                .background(telecomCardBackground(glassStyle))
+                .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = speedTestLabel,
@@ -514,7 +472,7 @@ fun SpeedometerDial(
                 Icon(
                     imageVector = Icons.Default.Speed,
                     contentDescription = speedTestLabel,
-                    tint = glassStyle.accentPrimary,
+                    tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.height(3.dp))
@@ -532,14 +490,14 @@ fun SpeedometerDial(
                 ) {
                     Text(
                         text = AppStrings.liveBandwidth(appLanguage),
-                        color = glassStyle.textTertiary,
+                        color = glassStyle.textSecondary,
                         fontSize = 10.sp
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = speedTestLabel,
-                        tint = glassStyle.accentPrimary,
+                        tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                         modifier = Modifier.size(10.dp)
                     )
                 }
@@ -562,7 +520,6 @@ fun SpeedTelemetryCard(
     GlassContainer(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
-        borderColor = accentColor.copy(alpha = 0.35f),
         contentPadding = PaddingValues(15.dp)
     ) {
         Column {
@@ -626,7 +583,7 @@ fun DiagnosticRow(
                     Modifier.clickable(onClick = onCopyClick)
                 } else Modifier
             )
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -637,10 +594,10 @@ fun DiagnosticRow(
             IosLiquidGlassIconBadge(
                 icon = icon,
                 contentDescription = null,
-                size = 28.dp,
+                size = 30.dp,
                 iconSize = 15.dp,
                 tintColor = tint,
-                shape = RoundedCornerShape(8.dp)
+                shape = CircleShape
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
@@ -654,19 +611,11 @@ fun DiagnosticRow(
         Spacer(modifier = Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (copiedBadgeText != null) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(glassStyle.statusSafe.copy(alpha = 0.16f))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = copiedBadgeText,
-                        color = glassStyle.statusSafe,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
+                TelecomBadgePill(
+                    text = copiedBadgeText,
+                    containerColor = glassStyle.statusSafe.copy(alpha = 0.14f),
+                    contentColor = glassStyle.statusSafe
+                )
             } else {
                 Text(
                     text = value,

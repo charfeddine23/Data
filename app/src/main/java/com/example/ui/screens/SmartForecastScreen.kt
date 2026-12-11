@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timeline
@@ -44,8 +43,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
+import com.example.model.DataPlanQuota
 import com.example.model.ForecastStatus
 import com.example.model.FormatUtils
 import com.example.model.SmartDataForecast
@@ -60,17 +66,26 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassIconButton
+import com.example.ui.components.RoyalBlueHeroHeader
+import com.example.ui.components.RoyalTopBarRow
 import com.example.ui.components.SmartDataForecastingCard
+import com.example.ui.components.TelecomBadgePill
+import com.example.ui.components.TelecomCard
 import com.example.ui.components.UnifiedPlanConfigSheet
-import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.rememberAppHaptics
+import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
+import kotlin.math.roundToInt
 
 /**
- * Dedicated "Smart Analytics & Forecast" screen for HyperNet in Apple iOS 26 Liquid Glass styling.
+ * Dedicated Smart Analytics & Forecast screen in the Royal Cobalt + Crisp White Fintech aesthetic.
  */
 @Composable
 fun SmartForecastScreen(
@@ -94,54 +109,48 @@ fun SmartForecastScreen(
     var showPlanConfigSheet by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = dimensions.screenPaddingHorizontal),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = chromePadding.calculateTopPadding() + 6.dp,
+            top = 0.dp,
             bottom = chromePadding.calculateBottomPadding()
         ),
-        verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IosLiquidGlassIconBadge(
-                        icon = Icons.Default.Insights,
-                        contentDescription = null,
-                        size = dimensions.headerIconBoxSize,
-                        iconSize = dimensions.headerIconSize * 0.55f,
-                        tintColor = glassStyle.accentPrimary,
-                        shape = RoundedCornerShape(14.dp)
+        // 1. Royal Cobalt Hero Header + Overlapping White Insight Summary & Runway Curve Card
+        item(key = "insight_royal_hero") {
+            RoyalBlueHeroHeader(
+                overlapDp = 44.dp,
+                bottomPaddingAfterHero = 4.dp,
+                headerContent = {
+                    RoyalTopBarRow(
+                        title = AppStrings.smartAnalyticsTitle(appLanguage),
+                        subtitle = AppStrings.smartAnalyticsSubtitle(appLanguage),
+                        appLanguage = appLanguage,
+                        showBackButton = (onNavigateBack != null),
+                        onBackClick = onNavigateBack
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = AppStrings.smartAnalyticsTitle(appLanguage),
-                            color = glassStyle.textPrimary,
-                            fontSize = dimensions.textTitleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = AppStrings.smartAnalyticsSubtitle(appLanguage),
-                            color = glassStyle.textSecondary,
-                            fontSize = dimensions.textCaption,
-                            lineHeight = 16.sp
-                        )
-                    }
+                },
+                heroCardContent = {
+                    InsightHeroCurveCard(
+                        quota = quota,
+                        forecast = dataForecast,
+                        appLanguage = appLanguage
+                    )
                 }
-            }
+            )
         }
 
         if (dimensions.isTablet) {
-            item {
+            item(key = "forecast_tablet_grid") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = dimensions.screenPaddingHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         SmartDataForecastingCard(
                             forecast = dataForecast,
@@ -151,23 +160,20 @@ fun SmartForecastScreen(
                                 showPlanConfigSheet = true
                             }
                         )
-
                         WhatIfRunwaySimulatorCard(
                             forecast = dataForecast,
                             remainingBytes = quota.remainingBytes,
                             appLanguage = appLanguage
                         )
                     }
-
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         CycleRunwayCard(
                             forecast = dataForecast,
                             appLanguage = appLanguage
                         )
-
                         SmartRunwayTipsCard(
                             forecast = dataForecast,
                             appLanguage = appLanguage
@@ -176,37 +182,45 @@ fun SmartForecastScreen(
                 }
             }
         } else {
-            item {
-                SmartDataForecastingCard(
-                    forecast = dataForecast,
-                    appLanguage = appLanguage,
-                    onConfigurePlanClick = {
-                        haptics.performConfirm()
-                        showPlanConfigSheet = true
-                    }
-                )
+            item(key = "forecast_main_card") {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    SmartDataForecastingCard(
+                        forecast = dataForecast,
+                        appLanguage = appLanguage,
+                        onConfigurePlanClick = {
+                            haptics.performConfirm()
+                            showPlanConfigSheet = true
+                        }
+                    )
+                }
             }
 
-            item {
-                WhatIfRunwaySimulatorCard(
-                    forecast = dataForecast,
-                    remainingBytes = quota.remainingBytes,
-                    appLanguage = appLanguage
-                )
+            item(key = "forecast_what_if") {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    WhatIfRunwaySimulatorCard(
+                        forecast = dataForecast,
+                        remainingBytes = quota.remainingBytes,
+                        appLanguage = appLanguage
+                    )
+                }
             }
 
-            item {
-                CycleRunwayCard(
-                    forecast = dataForecast,
-                    appLanguage = appLanguage
-                )
+            item(key = "forecast_cycle_runway") {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    CycleRunwayCard(
+                        forecast = dataForecast,
+                        appLanguage = appLanguage
+                    )
+                }
             }
 
-            item {
-                SmartRunwayTipsCard(
-                    forecast = dataForecast,
-                    appLanguage = appLanguage
-                )
+            item(key = "forecast_tips") {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    SmartRunwayTipsCard(
+                        forecast = dataForecast,
+                        appLanguage = appLanguage
+                    )
+                }
             }
         }
     }
@@ -224,6 +238,213 @@ fun SmartForecastScreen(
     }
 }
 
+/**
+ * Hero Insight Card matching Screenshot 1 (Bottom Right "125 GB Used" multi-line curve)
+ * & Screenshot 2 (Right screen crisp headline + circular % mini gauge).
+ */
+@Composable
+private fun InsightHeroCurveCard(
+    quota: DataPlanQuota,
+    forecast: SmartDataForecast,
+    appLanguage: AppLanguage
+) {
+    val glassStyle = LocalLiquidGlass.current
+    val isArabic = (appLanguage == AppLanguage.ARABIC)
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val pctClamped = (quota.usagePercent / 100f).coerceIn(0f, 1f)
+
+    TelecomCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 22.dp,
+        elevation = 6.dp,
+        contentPadding = PaddingValues(18.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isArabic) "إجمالي استهلاك الدورة" else "Cycle Data Used",
+                        color = glassStyle.textSecondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = FormatUtils.formatBytes(quota.usedBytes),
+                            fontFamily = HyperMonoFontFamily,
+                            color = glassStyle.textPrimary,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isArabic) "مستخدم" else "Used",
+                            color = glassStyle.textSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(bottom = 3.dp)
+                        )
+                    }
+                }
+
+                // Mini Circular % Ring Badge (Screenshot 2 right top gauge)
+                Box(
+                    modifier = Modifier.size(56.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val sw = 5.dp.toPx()
+                        val pad = sw
+                        val sz = size.minDimension - pad * 2f
+                        drawArc(
+                            color = if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = Offset(pad, pad),
+                            size = Size(sz, sz),
+                            style = Stroke(width = sw)
+                        )
+                        drawArc(
+                            color = CyanTelecom,
+                            startAngle = -90f,
+                            sweepAngle = 360f * pctClamped.coerceAtLeast(0.03f),
+                            useCenter = false,
+                            topLeft = Offset(pad, pad),
+                            size = Size(sz, sz),
+                            style = Stroke(width = sw, cap = StrokeCap.Round)
+                        )
+                    }
+                    Text(
+                        text = "${quota.usagePercent.roundToInt()}%",
+                        fontFamily = HyperMonoFontFamily,
+                        color = glassStyle.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Multi-point Pace vs Ideal Safe Runway Curve (Screenshot 1 Insight Line Chart)
+            val currentFrac = (forecast.usedBytes.toFloat() / forecast.planLimitBytes.coerceAtLeast(1L).toFloat()).coerceIn(0.05f, 1f)
+            val projectedFrac = (forecast.projectedEndOfCycleUsageBytes.toFloat() / forecast.planLimitBytes.coerceAtLeast(1L).toFloat()).coerceIn(0.05f, 1.15f)
+            val cycleFrac = forecast.cycleProgressPercent.coerceIn(0.1f, 1f)
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+            ) {
+                val w = size.width
+                val h = size.height
+                val gridColor = glassStyle.textTertiary.copy(alpha = 0.16f)
+
+                // Horizontal guide rules
+                for (i in 1..3) {
+                    val gy = h * (i / 4f)
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(0f, gy),
+                        end = Offset(w, gy),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+
+                // Ideal linear runway (0 -> 100% cap at cycle end)
+                val idealPath = Path().apply {
+                    moveTo(0f, h * 0.90f)
+                    lineTo(w * 0.5f, h * 0.52f)
+                    lineTo(w, h * 0.14f)
+                }
+                drawPath(
+                    path = idealPath,
+                    color = CyanTelecom,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+
+                // Actual + Projected consumption path
+                val midX = w * cycleFrac
+                val midY = h * (0.90f - currentFrac * 0.76f)
+                val endY = h * (0.90f - projectedFrac.coerceAtMost(1.05f) * 0.76f)
+
+                val actualFill = Path().apply {
+                    moveTo(0f, h * 0.90f)
+                    lineTo(midX * 0.55f, (h * 0.90f + midY) * 0.52f)
+                    lineTo(midX, midY)
+                    lineTo(w, endY)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(
+                    path = actualFill,
+                    brush = Brush.verticalGradient(
+                        listOf(primaryBlue.copy(alpha = 0.16f), Color.Transparent)
+                    )
+                )
+
+                val actualLine = Path().apply {
+                    moveTo(0f, h * 0.90f)
+                    lineTo(midX * 0.55f, (h * 0.90f + midY) * 0.52f)
+                    lineTo(midX, midY)
+                    lineTo(w, endY)
+                }
+                drawPath(
+                    path = actualLine,
+                    color = primaryBlue,
+                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+
+                // Today intersection marker dot
+                drawCircle(color = primaryBlue, radius = 5.5.dp.toPx(), center = Offset(midX, midY))
+                drawCircle(color = Color.White, radius = 2.5.dp.toPx(), center = Offset(midX, midY))
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(primaryBlue)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isArabic) "الاستهلاك الفعلي" else "ACTUAL PACE",
+                    color = glassStyle.textSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(CyanTelecom)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isArabic) "المسار الآمن" else "SAFE RUNWAY",
+                    color = glassStyle.textSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun CycleRunwayCard(
     forecast: SmartDataForecast,
@@ -231,6 +452,7 @@ private fun CycleRunwayCard(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     val velocityColor = when {
         forecast.status == ForecastStatus.CRITICAL_DEPLETION || forecast.status == ForecastStatus.EXHAUSTED -> glassStyle.statusDanger
@@ -246,7 +468,7 @@ private fun CycleRunwayCard(
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(18.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -262,10 +484,10 @@ private fun CycleRunwayCard(
                     IosLiquidGlassIconBadge(
                         icon = Icons.Default.Timeline,
                         contentDescription = null,
-                        size = 32.dp,
+                        size = 34.dp,
                         iconSize = 17.dp,
-                        tintColor = glassStyle.accentPrimary,
-                        shape = RoundedCornerShape(10.dp)
+                        tintColor = primaryBlue,
+                        shape = CircleShape
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
@@ -278,23 +500,11 @@ private fun CycleRunwayCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = velocityColor,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = velocityText,
-                        color = velocityColor,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                TelecomBadgePill(
+                    text = velocityText,
+                    containerColor = velocityColor.copy(alpha = 0.14f),
+                    contentColor = velocityColor
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -323,7 +533,7 @@ private fun CycleRunwayCard(
                 Text(
                     text = "${forecast.daysRemainingInCycle} ${AppStrings.forecastDays(forecast.daysRemainingInCycle, appLanguage).split(" ").last()}",
                     fontFamily = HyperMonoFontFamily,
-                    color = glassStyle.accentPrimary,
+                    color = primaryBlue,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -334,18 +544,18 @@ private fun CycleRunwayCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(9.dp)
+                    .height(8.dp)
                     .clip(CircleShape)
-                    .background(glassStyle.progressTrackBg)
+                    .background(if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progressAnimated)
-                        .height(9.dp)
+                        .height(8.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(glassStyle.accentSecondary, glassStyle.accentPrimary)
+                                colors = listOf(CyanTelecom, primaryBlue)
                             )
                         )
                 )
@@ -374,14 +584,13 @@ private fun CycleRunwayCard(
                     label = AppStrings.forecastBurnRate(appLanguage),
                     value = forecast.dailyBurnRateFormatted,
                     subtext = burnSubtext,
-                    accentColor = if (forecast.willDepleteBeforeCycleEnd) glassStyle.statusWarning else glassStyle.accentPrimary,
+                    accentColor = if (forecast.willDepleteBeforeCycleEnd) glassStyle.statusWarning else primaryBlue,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Visual Burn Rate vs Safe Budget Comparison Bar
             val burnRatio = (forecast.dailyBurnRateBytes.toFloat() / forecast.recommendedSafeDailyBytes.coerceAtLeast(1L).toFloat())
             val clampedRatio = burnRatio.coerceIn(0f, 1.5f) / 1.5f
             val safeMarkerFrac = (1f / 1.5f)
@@ -400,7 +609,7 @@ private fun CycleRunwayCard(
                     Text(
                         text = if (appLanguage == AppLanguage.ARABIC) "مقارنة الحرق بالميزانية الآمنة" else "Burn vs Safe Daily Budget",
                         color = glassStyle.textSecondary,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
@@ -428,11 +637,10 @@ private fun CycleRunwayCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(glassStyle.accentSecondary, burnBarColor)
+                                    listOf(CyanTelecom, burnBarColor)
                                 )
                             )
                     )
-                    // 100% Safe Budget Reference Line
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(safeMarkerFrac)
@@ -477,13 +685,12 @@ private fun WhatIfRunwaySimulatorCard(
     val simColor = when {
         remainingBytes <= 0L || simulatedDays <= 2 -> glassStyle.statusDanger
         simulatedDays < cycleDaysLeft -> glassStyle.statusWarning
-        else -> glassStyle.statusSafe
+        else -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
     }
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        borderColor = simColor.copy(alpha = if (glassStyle.isDark) 0.42f else 0.25f),
+        shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(18.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -499,10 +706,10 @@ private fun WhatIfRunwaySimulatorCard(
                     IosLiquidGlassIconBadge(
                         icon = Icons.Default.Tune,
                         contentDescription = null,
-                        size = 32.dp,
-                        iconSize = 16.dp,
+                        size = 34.dp,
+                        iconSize = 17.dp,
                         tintColor = simColor,
-                        shape = RoundedCornerShape(10.dp)
+                        shape = CircleShape
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -533,7 +740,7 @@ private fun WhatIfRunwaySimulatorCard(
                     contentDescription = "Reset Pace",
                     visualSize = 36.dp,
                     iconSize = 16.dp,
-                    tintColor = glassStyle.accentPrimary,
+                    tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                     shape = CircleShape
                 )
             }
@@ -554,35 +761,22 @@ private fun WhatIfRunwaySimulatorCard(
                     Text(
                         text = "%.2f GB / %s".format(simulatedDailyGb, if (appLanguage == AppLanguage.ARABIC) "يوم" else "day"),
                         fontFamily = HyperMonoFontFamily,
-                        color = glassStyle.accentPrimary,
+                        color = simColor,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = simColor,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 11.dp, vertical = 5.dp)
-                ) {
-                    val outcomeLabel = if (deltaDays >= 0) {
-                        "${AppStrings.forecastSurplus(appLanguage)} • ${FormatUtils.formatBytes(projectedEndBytes.coerceAtLeast(0L))}"
-                    } else {
-                        "${AppStrings.forecastDeficit(appLanguage)} (${deltaDays}d)"
-                    }
-                    Text(
-                        text = outcomeLabel,
-                        fontFamily = HyperMonoFontFamily,
-                        color = simColor,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                val outcomeLabel = if (deltaDays >= 0) {
+                    "${AppStrings.forecastSurplus(appLanguage)} • ${FormatUtils.formatBytes(projectedEndBytes.coerceAtLeast(0L))}"
+                } else {
+                    "${AppStrings.forecastDeficit(appLanguage)} (${deltaDays}d)"
                 }
+                TelecomBadgePill(
+                    text = outcomeLabel,
+                    containerColor = simColor.copy(alpha = 0.14f),
+                    contentColor = simColor
+                )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -603,9 +797,9 @@ private fun WhatIfRunwaySimulatorCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(glassStyle.cardSubtleBg)
-                    .border(0.8.dp, glassStyle.borderColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .background(telecomWellBackground(glassStyle))
+                    .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -640,9 +834,9 @@ private fun RunwaySubMetricBox(
     Box(
         modifier = modifier
             .heightIn(min = 82.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(glassStyle.cardSubtleBg)
-            .border(0.9.dp, glassStyle.borderColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(14.dp))
             .padding(12.dp)
     ) {
         Column(
@@ -690,14 +884,13 @@ private fun SmartRunwayTipsCard(
         ForecastStatus.EARLY_DEPLETION ->
             Triple(AppStrings.recWarning(appLanguage), glassStyle.statusWarning, Icons.Default.Speed)
         ForecastStatus.SUSTAINABLE ->
-            Triple(AppStrings.recSafe(appLanguage), glassStyle.statusSafe, Icons.Default.AutoAwesome)
+            Triple(AppStrings.recSafe(appLanguage), if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive, Icons.Default.AutoAwesome)
     }
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        backgroundColor = if (!glassStyle.isNeumorphic) tipColor.copy(alpha = if (glassStyle.isDark) 0.10f else 0.08f) else null,
-        borderColor = tipColor.copy(alpha = 0.40f),
+        shape = RoundedCornerShape(22.dp),
+        borderColor = tipColor.copy(alpha = 0.35f),
         contentPadding = PaddingValues(16.dp)
     ) {
         Row(
@@ -707,8 +900,8 @@ private fun SmartRunwayTipsCard(
             IosLiquidGlassIconBadge(
                 icon = tipIcon,
                 contentDescription = null,
-                size = 42.dp,
-                iconSize = 20.dp,
+                size = 40.dp,
+                iconSize = 19.dp,
                 tintColor = tipColor,
                 shape = CircleShape
             )

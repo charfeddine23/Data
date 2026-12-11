@@ -1,12 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +26,6 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,12 +42,14 @@ import com.example.model.AppStrings
 import com.example.model.ForecastStatus
 import com.example.model.FormatUtils
 import com.example.model.SmartDataForecast
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
 
 /**
- * Harmonized Apple Health / iOS 26 Liquid Glass "Smart Data Forecasting" card.
- * Uses optical glass containers, crisp monospace telemetry pills, and spring-animated controls.
+ * Clean Crisp Pure-White Telecom Fintech "Smart Data Forecasting" Card.
  */
 @Composable
 fun SmartDataForecastingCard(
@@ -69,37 +63,19 @@ fun SmartDataForecastingCard(
     val statusColor = when (forecast.status) {
         ForecastStatus.CRITICAL_DEPLETION, ForecastStatus.EXHAUSTED -> glassStyle.statusDanger
         ForecastStatus.EARLY_DEPLETION -> glassStyle.statusWarning
-        ForecastStatus.SUSTAINABLE -> glassStyle.accentPrimary
+        ForecastStatus.SUSTAINABLE -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
     }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "forecast_glow")
-    val glowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = if (forecast.status == ForecastStatus.CRITICAL_DEPLETION) 0.85f else 0.55f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "glow_alpha"
-    )
-
-    val animatedBorderColor by animateColorAsState(
-        targetValue = statusColor.copy(alpha = glowAlpha),
-        label = "border_color"
-    )
 
     GlassContainer(
         modifier = modifier
             .fillMaxWidth()
             .testTag("smart_data_forecasting_card"),
-        shape = RoundedCornerShape(26.dp),
-        borderColor = animatedBorderColor,
-        enableBreathingGlow = (forecast.status != ForecastStatus.SUSTAINABLE),
-        glowColor = statusColor,
+        shape = RoundedCornerShape(22.dp),
+        borderColor = if (forecast.status == ForecastStatus.SUSTAINABLE) null else statusColor.copy(alpha = 0.45f),
         contentPadding = PaddingValues(18.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 1. Header: Optical Icon Badge + Title + Status Pill
+            // 1. Header Row + Status Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -112,8 +88,8 @@ fun SmartDataForecastingCard(
                     IosLiquidGlassIconBadge(
                         icon = Icons.Default.AutoAwesome,
                         contentDescription = AppStrings.smartForecastTitle(appLanguage),
-                        size = 42.dp,
-                        iconSize = 20.dp,
+                        size = 40.dp,
+                        iconSize = 19.dp,
                         tintColor = statusColor,
                         shape = CircleShape
                     )
@@ -124,13 +100,13 @@ fun SmartDataForecastingCard(
                         Text(
                             text = AppStrings.smartForecastTitle(appLanguage),
                             color = glassStyle.textPrimary,
-                            fontSize = 15.5.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 20.sp
                         )
                         Text(
                             text = AppStrings.smartForecastSubtitle(appLanguage),
-                            color = glassStyle.textTertiary,
+                            color = glassStyle.textSecondary,
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -147,30 +123,22 @@ fun SmartDataForecastingCard(
                     ForecastStatus.EXHAUSTED -> AppStrings.statusExhausted(appLanguage)
                 }
 
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = statusColor,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 11.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = statusLabel,
-                        color = statusColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
+                TelecomBadgePill(
+                    text = statusLabel,
+                    containerColor = if (forecast.status == ForecastStatus.SUSTAINABLE && !glassStyle.isDark) {
+                        RoyalBlueLightPill
+                    } else {
+                        statusColor.copy(alpha = 0.14f)
+                    },
+                    contentColor = statusColor
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 2. Frosted Warning / Status Callout Well
-            val bannerBg = statusColor.copy(alpha = if (glassStyle.isDark) 0.13f else 0.10f)
-            val bannerBorder = statusColor.copy(alpha = 0.42f)
+            // 2. Callout Status Banner
+            val bannerBg = statusColor.copy(alpha = if (glassStyle.isDark) 0.12f else 0.08f)
+            val bannerBorder = statusColor.copy(alpha = 0.30f)
 
             val bannerText = when (forecast.status) {
                 ForecastStatus.EXHAUSTED -> AppStrings.exhaustedBanner(appLanguage)
@@ -197,10 +165,10 @@ fun SmartDataForecastingCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(bannerBg)
-                    .border(0.9.dp, bannerBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 11.dp)
+                    .border(1.dp, bannerBorder, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,7 +178,7 @@ fun SmartDataForecastingCard(
                         imageVector = if (forecast.status == ForecastStatus.SUSTAINABLE) Icons.Default.AutoAwesome else Icons.Default.WarningAmber,
                         contentDescription = null,
                         tint = statusColor,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
@@ -225,7 +193,7 @@ fun SmartDataForecastingCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 3. Three Symmetrical Bento Metric Pills
+            // 3. Three Symmetrical Fintech Metric Wells
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -266,7 +234,7 @@ fun SmartDataForecastingCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4. Layered Projected Consumption Progress Track
+            // 4. Clean Consumption Runway Bar
             val limit = forecast.planLimitBytes.toFloat().coerceAtLeast(1f)
             val currentUsedFraction = (forecast.usedBytes.toFloat() / limit).coerceIn(0f, 1f)
             val projectedFraction = (forecast.projectedEndOfCycleUsageBytes.toFloat() / limit).coerceIn(0f, 1.25f)
@@ -314,9 +282,7 @@ fun SmartDataForecastingCard(
                                 .fillMaxWidth(projectedFraction.coerceAtMost(1f))
                                 .height(9.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    statusColor.copy(alpha = if (glassStyle.isDark) 0.34f else 0.24f)
-                                )
+                                .background(statusColor.copy(alpha = 0.25f))
                         )
                     }
 
@@ -328,7 +294,7 @@ fun SmartDataForecastingCard(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        glassStyle.accentSecondary,
+                                        CyanTelecom,
                                         statusColor
                                     )
                                 )
@@ -339,7 +305,6 @@ fun SmartDataForecastingCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Footer CTA Capsule to adjust monthly plan cap
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -347,16 +312,16 @@ fun SmartDataForecastingCard(
             ) {
                 IosLiquidGlassButton(
                     onClick = onConfigurePlanClick,
-                    containerColor = glassStyle.accentPrimary,
-                    contentColor = glassStyle.accentPrimary,
+                    containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                    contentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                     isFilledAccent = false,
                     shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = "${AppStrings.editCap(appLanguage)} (${forecast.planLimitGB.toInt()} GB) →",
-                        color = glassStyle.accentPrimary,
-                        fontSize = 11.5.sp,
+                        text = "${AppStrings.editCap(appLanguage)} (${forecast.planLimitGB.toInt()} GB)",
+                        color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -365,9 +330,6 @@ fun SmartDataForecastingCard(
     }
 }
 
-/**
- * Harmonized optical metric chip with tabular monospace numerals & soft frosted bezel.
- */
 @Composable
 private fun ForecastMetricChip(
     title: String,
@@ -381,10 +343,10 @@ private fun ForecastMetricChip(
 
     Box(
         modifier = modifier
-            .heightIn(min = 78.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(glassStyle.cardSubtleBg)
-            .border(0.9.dp, glassStyle.borderColor.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .heightIn(min = 76.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 10.dp)
     ) {
         Column(

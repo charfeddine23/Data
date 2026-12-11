@@ -119,10 +119,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
-            initialValue = com.example.model.AppThemeMode.LIQUID_GLASS_DEFAULT
+            initialValue = com.example.model.AppThemeMode.LIGHT_MODE
         )
 
-    // Observable Apple iOS Liquid Glass styling toggle for buttons & icons
+    // Observable styling toggle (kept for compatibility; clean crisp cards are used by default)
     val iosLiquidGlassEnabled: StateFlow<Boolean> = themePreferences.iosLiquidGlassEnabledFlow
         .stateIn(
             scope = viewModelScope,
@@ -134,7 +134,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
             com.example.model.ThemeMode.valueOf(preferences.themeMode)
         } catch (_: Exception) {
-            com.example.model.ThemeMode.DARK
+            com.example.model.ThemeMode.LIGHT
         }
     )
     val themeMode: StateFlow<com.example.model.ThemeMode> = _themeMode.asStateFlow()

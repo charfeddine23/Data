@@ -1,12 +1,10 @@
 package com.example.ui.components
 
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -50,6 +48,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -67,11 +66,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -80,6 +76,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -97,26 +94,32 @@ import com.example.model.FormatUtils
 import com.example.model.LiveSpeedSample
 import com.example.model.NetworkType
 import com.example.model.QuotaStatus
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueDeep
+import com.example.ui.theme.RoyalBlueLightPill
+import com.example.ui.theme.TelecomBorder
+import com.example.ui.theme.TelecomCardWhite
+import com.example.ui.theme.TelecomWellBg
 import com.example.ui.theme.contrastOnColor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Apple iOS 26 Liquid Glass & Neumorphic Depth Container with multi-layered refractive translucency,
- * curved specular top meniscus glint, luminous chromatic rims, optional 60/120fps breathing glow,
- * and optional GPU-accelerated tactile spring press physics.
+ * Crisp Pure-White / Clean Dark Elevated Fintech Card Container.
+ * Zero blur, zero translucent glass smears, clean 1dp hairline border (#E2E8F0) & soft elevation.
  */
 @Composable
 fun GlassContainer(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(24.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(22.dp),
     backgroundColor: Color? = null,
     borderColor: Color? = null,
-    enableBlur: Boolean = true,
+    enableBlur: Boolean = false,
     enableBreathingGlow: Boolean = false,
     glowColor: Color? = null,
     onClick: (() -> Unit)? = null,
@@ -124,28 +127,11 @@ fun GlassContainer(
     content: @Composable () -> Unit
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val effectiveBg = backgroundColor ?: glassStyle.surfaceColor
-    val effectiveBorder = borderColor ?: glassStyle.borderColor
-    val effectiveGlow = glowColor ?: effectiveBorder
-    val useIosOpticalGlass = glassStyle.iosLiquidGlassEnabled && !glassStyle.isNeumorphic
-
-    val breathingAlphaState = if (enableBreathingGlow) {
-        val infiniteTransition = rememberInfiniteTransition(label = "glass_breathing_glow")
-        infiniteTransition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 0.92f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "glass_glow_alpha"
-        )
-    } else {
-        null
-    }
+    val effectiveBg = backgroundColor ?: if (glassStyle.isDark) glassStyle.surfaceColor else TelecomCardWhite
+    val effectiveBorder = borderColor ?: if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
 
     val interactiveModifier = if (onClick != null) {
-        modifier.tactileSpringPress(pressedScale = 0.975f, onClick = onClick)
+        modifier.tactileSpringPress(pressedScale = 0.98f, onClick = onClick)
     } else {
         modifier
     }
@@ -153,152 +139,35 @@ fun GlassContainer(
     Box(
         modifier = interactiveModifier
             .then(
-                when {
-                    glassStyle.isNeumorphic -> Modifier.neumorphicDepth(
+                if (glassStyle.isNeumorphic) {
+                    Modifier.neumorphicDepth(
                         shape = shape,
                         lightColor = glassStyle.neumorphicHighlight,
                         darkColor = glassStyle.neumorphicShadow,
-                        offsetDp = 6.dp,
+                        offsetDp = 5.dp,
                         surfaceColor = effectiveBg,
-                        blurDp = 12.dp
+                        blurDp = 10.dp
                     )
-                    glassStyle.isDark -> Modifier.shadow(
-                        elevation = if (useIosOpticalGlass) 10.dp else 4.dp,
+                } else {
+                    Modifier.shadow(
+                        elevation = 3.dp,
                         shape = shape,
-                        spotColor = effectiveGlow.copy(alpha = 0.24f),
-                        ambientColor = glassStyle.neumorphicShadow.copy(alpha = 0.45f)
-                    )
-                    else -> Modifier.shadow(
-                        elevation = if (useIosOpticalGlass) 10.dp else 4.dp,
-                        shape = shape,
-                        spotColor = Color(0x160F172A),
+                        spotColor = Color(0x140F172A),
                         ambientColor = Color(0x0A0F172A)
                     )
                 }
             )
             .clip(shape)
+            .background(effectiveBg, shape)
+            .border(width = 1.dp, color = effectiveBorder, shape = shape)
+            .padding(contentPadding)
     ) {
-        // Frosted Blur Layer (Android 12+)
-        if (!glassStyle.isNeumorphic && enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .blur(glassStyle.blurRadius)
-                    .background(if (glassStyle.isDark) Color(0x52090C12) else Color(0x28FFFFFF))
-            )
-        }
-
-        // Optical Translucent Body + Specular Rim + iOS 26 Curved Catchlight
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    brush = when {
-                        glassStyle.isNeumorphic -> Brush.verticalGradient(
-                            colors = listOf(effectiveBg, glassStyle.neumorphicBase)
-                        )
-                        glassStyle.isDark -> Brush.verticalGradient(
-                            colors = listOf(
-                                effectiveBg.copy(alpha = if (useIosOpticalGlass) 0.78f else 0.94f),
-                                glassStyle.cardSubtleBg.copy(alpha = if (useIosOpticalGlass) 0.68f else 0.90f)
-                            )
-                        )
-                        else -> Brush.verticalGradient(
-                            colors = listOf(
-                                effectiveBg.copy(alpha = if (useIosOpticalGlass) 0.84f else 0.96f),
-                                glassStyle.cardSubtleBg.copy(alpha = if (useIosOpticalGlass) 0.72f else 0.92f)
-                            )
-                        )
-                    }
-                )
-                .then(
-                    if (useIosOpticalGlass) {
-                        Modifier.drawBehind {
-                            // Crisp top edge optical shimmer strictly along the 1dp rim
-                            drawLine(
-                                brush = Brush.horizontalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = if (glassStyle.isDark) 0.34f else 0.72f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                start = Offset(size.width * 0.10f, 1.dp.toPx()),
-                                end = Offset(size.width * 0.90f, 1.dp.toPx()),
-                                strokeWidth = 0.9.dp.toPx()
-                            )
-                        }
-                    } else Modifier
-                )
-                .border(
-                    width = if (useIosOpticalGlass) 1.05.dp else 1.dp,
-                    brush = when {
-                        glassStyle.isNeumorphic -> Brush.linearGradient(
-                            colors = listOf(
-                                glassStyle.neumorphicBorderLight,
-                                if (borderColor != null) effectiveBorder.copy(alpha = 0.55f) else glassStyle.neumorphicBorderDark
-                            )
-                        )
-                        glassStyle.isDark -> Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (useIosOpticalGlass) 0.34f else 0.16f),
-                                effectiveBorder.copy(alpha = 0.52f),
-                                glassStyle.accentSecondary.copy(alpha = if (useIosOpticalGlass) 0.24f else 0.12f),
-                                Color.White.copy(alpha = if (useIosOpticalGlass) 0.18f else 0.08f)
-                            )
-                        )
-                        else -> Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xD9FFFFFF),
-                                effectiveBorder.copy(alpha = 0.55f),
-                                Color(0x73FFFFFF)
-                            )
-                        )
-                    },
-                    shape = shape
-                )
-                .then(
-                    if (breathingAlphaState != null) {
-                        Modifier.drawBehindCompat(
-                            shape = shape,
-                            glowColor = effectiveGlow,
-                            alphaProvider = { breathingAlphaState.value }
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-        )
-
-        // Card Content
-        Box(modifier = Modifier.padding(contentPadding)) {
-            content()
-        }
+        content()
     }
 }
 
-private fun Modifier.drawBehindCompat(
-    shape: RoundedCornerShape,
-    glowColor: Color,
-    alphaProvider: () -> Float
-): Modifier = this.drawBehind {
-    val a = alphaProvider()
-    val cornerPx = shape.topStart.toPx(size, this)
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(
-                glowColor.copy(alpha = 0.52f * a),
-                Color.White.copy(alpha = 0.18f * a),
-                glowColor.copy(alpha = 0.42f * a)
-            )
-        ),
-        cornerRadius = CornerRadius(cornerPx, cornerPx),
-        style = Stroke(width = 1.4.dp.toPx())
-    )
-}
-
 /**
- * Floating Translucent Apple iOS 26 Top App Bar anchored over scrolling content.
+ * Royal Blue Header Top App Bar kept compatible if called directly.
  */
 @Composable
 fun PersistentTopAppBar(
@@ -312,17 +181,19 @@ fun PersistentTopAppBar(
     onUsageTipClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
 
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(brush = royalHeaderBrush(glassStyle))
             .statusBarsPadding()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 6.dp),
+                .padding(bottom = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             DashboardHeader(
@@ -355,7 +226,6 @@ fun DashboardHeader(
     onUsageTipClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
     val haptics = rememberAppHaptics()
 
@@ -374,7 +244,7 @@ fun DashboardHeader(
                 painter = painterResource(id = R.drawable.ic_brand_logo),
                 contentDescription = "HyperNet",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -382,7 +252,7 @@ fun DashboardHeader(
             Crossfade(targetState = title, label = "top_bar_title_crossfade") { displayTitle ->
                 Text(
                     text = displayTitle,
-                    color = glassStyle.textPrimary,
+                    color = Color.White,
                     fontSize = dimensions.textTitleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.2).sp,
@@ -394,16 +264,15 @@ fun DashboardHeader(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // Right Dynamic Island-Inspired Controls Slot
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             AnimatedContent(
                 targetState = onUsageTipClick != null,
                 transitionSpec = {
-                    (fadeIn(tween(200)) + scaleIn(initialScale = 0.85f, animationSpec = tween(200))) togetherWith
-                        (fadeOut(tween(150)) + scaleOut(targetScale = 0.85f, animationSpec = tween(150)))
+                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.88f, animationSpec = tween(180))) togetherWith
+                        (fadeOut(tween(140)) + scaleOut(targetScale = 0.88f, animationSpec = tween(140)))
                 },
                 contentAlignment = Alignment.CenterEnd,
                 label = "top_bar_status_slot_transition"
@@ -446,107 +315,14 @@ fun DynamicGlowingLightbulbButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassStyle = LocalLiquidGlass.current
-    val warmGold = glassStyle.statusWarning
-    val warmAmber = if (glassStyle.isDark) Color(0xFFFF9100) else glassStyle.statusWarning
-
-    val infiniteTransition = rememberInfiniteTransition(label = "lightbulb_dynamics")
-    val glowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bulb_glow_alpha"
+    RoyalHeaderCircleButton(
+        onClick = onClick,
+        icon = Icons.Default.Lightbulb,
+        contentDescription = "Usage Tip",
+        tint = Color(0xFFD97706),
+        modifier = modifier,
+        testTagName = "analytics_tip_lightbulb"
     )
-    val bulbScale by infiniteTransition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.10f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "bulb_scale"
-    )
-    val rayRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 9000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "bulb_ray_rotation"
-    )
-
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .testTag("analytics_tip_lightbulb"),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val auraRadius = size.minDimension * 0.48f
-
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        warmGold.copy(alpha = 0.34f * glowAlpha),
-                        warmAmber.copy(alpha = 0.14f * glowAlpha),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = auraRadius
-                ),
-                radius = auraRadius,
-                center = center
-            )
-
-            val rayCount = 6
-            val innerR = size.minDimension * 0.36f
-            val outerR = size.minDimension * 0.45f
-            for (i in 0 until rayCount) {
-                val angleDeg = rayRotation + i * (360f / rayCount)
-                val angleRad = (angleDeg * PI / 180.0).toFloat()
-                val start = Offset(center.x + cos(angleRad) * innerR, center.y + sin(angleRad) * innerR)
-                val end = Offset(center.x + cos(angleRad) * outerR, center.y + sin(angleRad) * outerR)
-                drawLine(
-                    color = warmGold.copy(alpha = 0.55f * glowAlpha),
-                    start = start,
-                    end = end,
-                    strokeWidth = 1.6.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .iosLiquidGlassSurface(
-                    shape = CircleShape,
-                    tintColor = warmGold,
-                    isFilledAccent = false,
-                    elevation = 4.dp
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Lightbulb,
-                contentDescription = "Usage Tip",
-                tint = warmGold,
-                modifier = Modifier
-                    .size(20.dp)
-                    .graphicsLayer {
-                        scaleX = bulbScale
-                        scaleY = bulbScale
-                    }
-            )
-        }
-    }
 }
 
 @Composable
@@ -555,8 +331,8 @@ fun AnalyticsTipPopupDialog(
     onDismiss: () -> Unit
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val warmGold = glassStyle.statusWarning
-    val scaleAnim = remember { Animatable(0.86f) }
+    val warmGold = Color(0xFFD97706)
+    val scaleAnim = remember { Animatable(0.90f) }
 
     LaunchedEffect(Unit) {
         scaleAnim.animateTo(
@@ -583,48 +359,33 @@ fun AnalyticsTipPopupDialog(
         ) {
             GlassContainer(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(30.dp),
-                borderColor = warmGold.copy(alpha = 0.6f),
-                enableBreathingGlow = true,
-                glowColor = warmGold
+                shape = RoundedCornerShape(24.dp),
+                borderColor = warmGold.copy(alpha = 0.45f)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     IosLiquidGlassIconBadge(
                         icon = Icons.Default.Lightbulb,
                         contentDescription = null,
-                        size = 60.dp,
-                        iconSize = 30.dp,
+                        size = 54.dp,
+                        iconSize = 26.dp,
                         tintColor = warmGold,
                         shape = CircleShape
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    Box(
-                        modifier = Modifier
-                            .iosLiquidGlassSurface(
-                                shape = RoundedCornerShape(12.dp),
-                                tintColor = warmGold,
-                                isFilledAccent = false,
-                                elevation = 0.dp
-                            )
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = if (appLanguage == AppLanguage.ARABIC) "تخصيص ذكي للتطبيقات" else "SMART APP CONTROLS",
-                            color = warmGold,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.8.sp
-                        )
-                    }
+                    TelecomBadgePill(
+                        text = if (appLanguage == AppLanguage.ARABIC) "تخصيص ذكي للتطبيقات" else "SMART APP CONTROLS",
+                        containerColor = warmGold.copy(alpha = 0.14f),
+                        contentColor = warmGold
+                    )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = if (appLanguage == AppLanguage.ARABIC) {
@@ -633,26 +394,26 @@ fun AnalyticsTipPopupDialog(
                             "Long-press any app to customize its daily data limit & alerts"
                         },
                         color = glassStyle.textPrimary,
-                        fontSize = 15.5.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        lineHeight = 23.sp,
+                        lineHeight = 22.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 6.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
                     IosLiquidGlassButton(
                         onClick = onDismiss,
-                        containerColor = glassStyle.accentPrimary,
-                        shape = RoundedCornerShape(22.dp),
+                        containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                        shape = CircleShape,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("analytics_tip_dismiss_button")
                     ) {
                         Text(
                             text = if (appLanguage == AppLanguage.ARABIC) "حسناً، فهمت" else "Got it",
-                            color = glassStyle.onAccentPrimary,
+                            color = Color.White,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -670,54 +431,15 @@ fun LiquidGlassHamburgerMenuButton(
     isSelected: Boolean = false,
     contentDescription: String = "Open Settings"
 ) {
-    val glassStyle = LocalLiquidGlass.current
-    val shape = CircleShape
-
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .tactileSpringPress(pressedScale = 0.89f, onClick = onClick)
-            .iosLiquidGlassSurface(
-                shape = shape,
-                tintColor = if (isSelected) glassStyle.accentPrimary else glassStyle.accentSecondary,
-                isFilledAccent = isSelected,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-            )
-            .testTag("top_bar_settings_menu_button"),
-        contentAlignment = Alignment.Center
-    ) {
-        val lineColorTop = if (isSelected) glassStyle.onAccentPrimary else glassStyle.accentPrimary
-        val lineColorMid = if (isSelected) glassStyle.onAccentPrimary else glassStyle.textPrimary
-        val lineColorBot = if (isSelected) glassStyle.onAccentPrimary else glassStyle.accentSecondary
-
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(16.dp)
-                    .height(2.dp)
-                    .clip(CircleShape)
-                    .background(lineColorTop)
-            )
-            Box(
-                modifier = Modifier
-                    .width(16.dp)
-                    .height(2.dp)
-                    .clip(CircleShape)
-                    .background(lineColorMid)
-            )
-            Box(
-                modifier = Modifier
-                    .width(11.dp)
-                    .height(2.dp)
-                    .clip(CircleShape)
-                    .background(lineColorBot)
-            )
-        }
-    }
+    RoyalHeaderCircleButton(
+        onClick = onClick,
+        icon = Icons.Default.Menu,
+        contentDescription = contentDescription,
+        isActive = isSelected,
+        tint = RoyalBlueActive,
+        modifier = modifier,
+        testTagName = "top_bar_settings_menu_button"
+    )
 }
 
 @Composable
@@ -727,72 +449,15 @@ fun TopBarSmartForecastButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassStyle = LocalLiquidGlass.current
-    val dimensions = LocalAppDimensions.current
-    val infiniteTransition = rememberInfiniteTransition(label = "top_forecast_glow")
-    val glowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "top_forecast_alpha"
+    RoyalHeaderCircleButton(
+        onClick = onClick,
+        icon = Icons.Default.AutoAwesome,
+        contentDescription = AppStrings.navForecast(appLanguage),
+        isActive = isSelected,
+        tint = RoyalBlueActive,
+        modifier = modifier,
+        testTagName = "top_bar_smart_forecast_button"
     )
-
-    val label = AppStrings.navForecast(appLanguage)
-    val forecastShape = CircleShape
-
-    Box(
-        modifier = modifier
-            .height(40.dp)
-            .tactileSpringPress(pressedScale = 0.89f, onClick = onClick)
-            .iosLiquidGlassSurface(
-                shape = forecastShape,
-                tintColor = glassStyle.accentPrimary,
-                isFilledAccent = isSelected,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-            )
-            .then(
-                if (!isSelected) {
-                    Modifier.border(
-                        width = 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                glassStyle.accentPrimary.copy(alpha = 0.55f * glowAlpha),
-                                glassStyle.accentSecondary.copy(alpha = 0.35f * glowAlpha)
-                            )
-                        ),
-                        shape = forecastShape
-                    )
-                } else Modifier
-            )
-            .padding(horizontal = if (dimensions.isTablet) 12.dp else 10.dp)
-            .testTag("top_bar_smart_forecast_button"),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.AutoAwesome,
-                contentDescription = label,
-                tint = if (isSelected) glassStyle.onAccentPrimary else glassStyle.accentPrimary,
-                modifier = Modifier.size(18.dp)
-            )
-            if (dimensions.isTablet) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = label,
-                    color = if (isSelected) glassStyle.onAccentPrimary else glassStyle.textSecondary,
-                    fontSize = 11.5.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                    maxLines = 1
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -803,31 +468,30 @@ fun ConnectionStatusPill(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val (icon, tint, label) = when (speedSample.connectionType) {
-        NetworkType.WIFI -> Triple(Icons.Default.Wifi, glassStyle.accentPrimary, AppStrings.wifiActive(appLanguage))
-        NetworkType.CELLULAR_5G -> Triple(Icons.Default.SignalCellularAlt, glassStyle.accentSecondary, AppStrings.cellular5g(appLanguage))
+        NetworkType.WIFI -> Triple(Icons.Default.Wifi, CyanTelecom, AppStrings.wifiActive(appLanguage))
+        NetworkType.CELLULAR_5G -> Triple(Icons.Default.SignalCellularAlt, Color(0xFF10B981), AppStrings.cellular5g(appLanguage))
         NetworkType.CELLULAR_4G, NetworkType.CELLULAR_3G, NetworkType.CELLULAR_GENERIC ->
-            Triple(Icons.Default.SignalCellularAlt, glassStyle.accentSecondary, AppStrings.cellularGeneric(appLanguage))
-        NetworkType.ETHERNET -> Triple(Icons.Default.Wifi, glassStyle.statusSafe, AppStrings.ethernet(appLanguage))
+            Triple(Icons.Default.SignalCellularAlt, RoyalBlueActive, AppStrings.cellularGeneric(appLanguage))
+        NetworkType.ETHERNET -> Triple(Icons.Default.Wifi, Color(0xFF10B981), AppStrings.ethernet(appLanguage))
         NetworkType.OFFLINE -> Triple(Icons.Default.WifiOff, glassStyle.statusDanger, AppStrings.disconnected(appLanguage))
     }
 
     val isOnline = speedSample.connectionType != NetworkType.OFFLINE
     val pulseAlpha by rememberInfiniteTransition(label = "conn_dot_pulse").animateFloat(
-        initialValue = 0.45f,
+        initialValue = 0.50f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
         label = "conn_dot_alpha"
     )
 
+    val pillBg = if (glassStyle.isDark) glassStyle.surfaceColor else Color.White
+
     Box(
         modifier = modifier
-            .height(36.dp)
-            .iosLiquidGlassSurface(
-                shape = CircleShape,
-                tintColor = tint,
-                isFilledAccent = false,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 3.dp else 0.dp
-            )
+            .height(34.dp)
+            .clip(CircleShape)
+            .background(pillBg)
+            .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -850,7 +514,7 @@ fun ConnectionStatusPill(
                 text = label,
                 color = glassStyle.textPrimary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -869,9 +533,7 @@ fun LiveSpeedCard(
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        borderColor = glassStyle.accentPrimary.copy(alpha = 0.45f),
-        enableBreathingGlow = true,
-        glowColor = glassStyle.accentPrimary
+        shape = RoundedCornerShape(22.dp)
     ) {
         Column {
             Row(
@@ -881,43 +543,29 @@ fun LiveSpeedCard(
             ) {
                 Text(
                     text = AppStrings.liveSpeedTitle(appLanguage),
-                    color = glassStyle.textSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
+                    color = glassStyle.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = glassStyle.accentPrimary,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = "${speedSample.pingMs} ${AppStrings.ms(appLanguage)}",
-                        color = glassStyle.accentPrimary,
-                        fontSize = 11.sp,
-                        fontFamily = HyperMonoFontFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                TelecomBadgePill(
+                    text = "${speedSample.pingMs} ${AppStrings.ms(appLanguage)}",
+                    containerColor = if (glassStyle.isDark) glassStyle.accentPrimary.copy(alpha = 0.16f) else RoyalBlueLightPill,
+                    contentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SpeedMetricItem(
                     title = AppStrings.download(appLanguage),
                     speedFormatted = speedSample.downloadFormatted,
                     peakSpeed = "${AppStrings.peak(appLanguage)}: ${FormatUtils.formatSpeed(speedSample.peakDownloadBps)}",
                     icon = Icons.Default.ArrowDownward,
-                    color = glassStyle.accentPrimary,
+                    color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -926,7 +574,7 @@ fun LiveSpeedCard(
                     speedFormatted = speedSample.uploadFormatted,
                     peakSpeed = "${AppStrings.peak(appLanguage)}: ${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
                     icon = Icons.Default.ArrowUpward,
-                    color = glassStyle.accentSecondary,
+                    color = CyanTelecom,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -937,7 +585,7 @@ fun LiveSpeedCard(
                 dataPoints = speedHistory,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .height(58.dp)
             )
         }
     }
@@ -948,59 +596,56 @@ fun SpeedMetricItem(
     title: String,
     speedFormatted: String,
     peakSpeed: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     color: Color,
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
 
-    Box(
+    Column(
         modifier = modifier
-            .iosLiquidGlassSurface(
-                shape = RoundedCornerShape(18.dp),
-                tintColor = color,
-                isFilledAccent = false,
-                elevation = 2.dp
-            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(16.dp))
             .padding(12.dp)
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IosLiquidGlassIconBadge(
-                    icon = icon,
-                    contentDescription = title,
-                    size = 28.dp,
-                    iconSize = 15.dp,
-                    tintColor = color,
-                    shape = CircleShape
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = title,
-                    color = glassStyle.textSecondary,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = speedFormatted,
-                color = glassStyle.textPrimary,
-                fontSize = 19.sp,
-                fontFamily = HyperMonoFontFamily,
-                fontWeight = FontWeight.ExtraBold
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IosLiquidGlassIconBadge(
+                icon = icon,
+                contentDescription = title,
+                size = 26.dp,
+                iconSize = 14.dp,
+                tintColor = color,
+                shape = CircleShape
             )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = peakSpeed,
-                color = glassStyle.textTertiary,
-                fontSize = 10.sp
+                text = title,
+                color = glassStyle.textSecondary,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = speedFormatted,
+            color = glassStyle.textPrimary,
+            fontSize = 18.sp,
+            fontFamily = HyperMonoFontFamily,
+            fontWeight = FontWeight.ExtraBold
+        )
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        Text(
+            text = peakSpeed,
+            color = glassStyle.textTertiary,
+            fontSize = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1010,6 +655,7 @@ fun SpeedSparkline(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val primaryLine = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     Canvas(modifier = modifier) {
         if (dataPoints.isEmpty()) return@Canvas
@@ -1023,7 +669,7 @@ fun SpeedSparkline(
         dataPoints.forEachIndexed { index, value ->
             val x = index * stepX
             val normalized = (value / maxVal).coerceIn(0f, 1f)
-            val y = size.height - (normalized * (size.height * 0.8f)) - (size.height * 0.1f)
+            val y = size.height - (normalized * (size.height * 0.78f)) - (size.height * 0.10f)
 
             if (index == 0) {
                 path.moveTo(x, y)
@@ -1042,8 +688,8 @@ fun SpeedSparkline(
             path = fillPath,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    glassStyle.accentPrimary.copy(alpha = if (glassStyle.isDark) 0.25f else 0.15f),
-                    glassStyle.accentPrimary.copy(alpha = 0.0f)
+                    primaryLine.copy(alpha = 0.16f),
+                    Color.Transparent
                 )
             )
         )
@@ -1051,7 +697,7 @@ fun SpeedSparkline(
         drawPath(
             path = path,
             brush = Brush.horizontalGradient(
-                colors = listOf(glassStyle.accentSecondary, glassStyle.accentPrimary)
+                colors = listOf(CyanTelecom, primaryLine)
             ),
             style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
         )
@@ -1059,9 +705,9 @@ fun SpeedSparkline(
         val lastIdx = dataPoints.size - 1
         val lastX = lastIdx * stepX
         val lastNorm = (dataPoints[lastIdx] / maxVal).coerceIn(0f, 1f)
-        val lastY = size.height - (lastNorm * (size.height * 0.8f)) - (size.height * 0.1f)
+        val lastY = size.height - (lastNorm * (size.height * 0.78f)) - (size.height * 0.10f)
         drawCircle(
-            color = glassStyle.accentPrimary,
+            color = primaryLine,
             radius = 4.dp.toPx(),
             center = Offset(lastX, lastY)
         )
@@ -1069,9 +715,12 @@ fun SpeedSparkline(
 }
 
 /**
- * Hero Spatial iOS 26 Liquid Glass Quota Progress Gauge.
- * Combines calibrated dial tick marks, glowing active sweep arc, the Biologically Living &
- * Freezing Heart engine, inline Used/Remaining/Cycle KPI capsules, and interactive Edit Cap pill.
+ * Crisp Segmented Ring Quota Gauge inspired literally by the Telecom Fintech Manage screen:
+ * - Soft ice-blue ring track (#DBEAFE / #E2E8F0)
+ * - Segmented thick Cobalt Royal Blue (#0A3FC4) + Secondary Sky/Cyan sweep (#3B82F6 / status hue)
+ * - Crisp thin radial pointer tick intersecting cleanly at the active sweep angle
+ * - Bold tabular used GB / total GB centered cleanly inside the ring (zero biological pulsing hearts)
+ * - Clean #F8FAFC KPI cards & pill Edit Cap button
  */
 @Composable
 fun CircularQuotaProgressGauge(
@@ -1089,81 +738,40 @@ fun CircularQuotaProgressGauge(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
+    val isArabic = (appLanguage == AppLanguage.ARABIC)
+
     val statusColor = when (status) {
-        QuotaStatus.SAFE -> glassStyle.accentPrimary
+        QuotaStatus.SAFE -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueDeep
         QuotaStatus.WARNING -> glassStyle.statusWarning
         QuotaStatus.CRITICAL, QuotaStatus.EXCEEDED -> glassStyle.statusDanger
     }
 
-    val isArabic = (appLanguage == AppLanguage.ARABIC)
-    val heartParams = remember(percentage, isArabic, glassStyle.isDark) {
-        BiologicalHeartCalculator.calculate(percentage, isArabic, glassStyle.isDark)
+    val secondarySegmentColor = when (status) {
+        QuotaStatus.SAFE -> Color(0xFF60A5FA)
+        QuotaStatus.WARNING -> Color(0xFFFCD34D)
+        QuotaStatus.CRITICAL, QuotaStatus.EXCEEDED -> Color(0xFFFCA5A5)
     }
 
-    val animatedEngineColor by animateColorAsState(
-        targetValue = heartParams.primaryColor,
-        animationSpec = tween(durationMillis = 500),
-        label = "gauge_engine_color"
-    )
-
-    val infiniteTransition = rememberInfiniteTransition(label = "live_color_shift_transition")
-    val colorShiftAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "live_color_shift"
-    )
+    val trackColor = if (glassStyle.isDark) glassStyle.progressTrackBg else Color(0xFFE2E8F0)
 
     val animatedSweep by animateFloatAsState(
         targetValue = (percentage / 100f).coerceIn(0.01f, 1f),
         animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessLow),
-        label = "circular_quota_sweep"
+        label = "segmented_ring_sweep"
     )
-
-    val dynamicLiveColors = remember(colorShiftAngle) {
-        val rad = Math.toRadians(colorShiftAngle.toDouble())
-        val cosVal = ((cos(rad) + 1.0) / 2.0).toFloat()
-        val sinVal = ((sin(rad) + 1.0) / 2.0).toFloat()
-
-        val liveColorA = Color(
-            red = 0.05f + 0.50f * cosVal,
-            green = 0.70f + 0.25f * (1f - cosVal),
-            blue = 0.90f + 0.10f * sinVal,
-            alpha = 0.65f
-        )
-        val liveColorB = Color(
-            red = 0.65f + 0.30f * sinVal,
-            green = 0.15f + 0.20f * cosVal,
-            blue = 0.95f,
-            alpha = 0.58f
-        )
-        val liveColorC = Color(
-            red = 0.00f,
-            green = 0.85f + 0.15f * sinVal,
-            blue = 0.75f + 0.25f * cosVal,
-            alpha = 0.50f
-        )
-        listOf(liveColorA, liveColorB, liveColorC)
-    }
 
     val remainingBytes = (limitBytes - usedBytes).coerceAtLeast(0L)
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        borderColor = animatedEngineColor.copy(alpha = 0.45f),
-        enableBreathingGlow = true,
-        glowColor = animatedEngineColor,
+        shape = RoundedCornerShape(22.dp),
         contentPadding = PaddingValues(18.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header Row: Monthly Plan Label + Edit Cap Pill
+            // Header Row: Title + Edit Cap Capsule
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1172,17 +780,16 @@ fun CircularQuotaProgressGauge(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = AppStrings.monthlyPlanTitle(appLanguage),
-                        color = glassStyle.textSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.3.sp
+                        color = glassStyle.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     if (status != QuotaStatus.SAFE) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.Default.WarningAmber,
                             contentDescription = "Warning",
-                            tint = animatedEngineColor,
+                            tint = statusColor,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1190,26 +797,22 @@ fun CircularQuotaProgressGauge(
 
                 Box(
                     modifier = Modifier
-                        .tactileSpringPress(pressedScale = 0.93f, onClick = onConfigureClick)
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = animatedEngineColor,
-                            isFilledAccent = false,
-                            elevation = 3.dp
-                        )
+                        .tactileSpringPress(pressedScale = 0.94f, onClick = onConfigureClick)
+                        .clip(CircleShape)
+                        .background(if (glassStyle.isDark) glassStyle.accentPrimary.copy(alpha = 0.16f) else RoyalBlueLightPill)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = AppStrings.editCap(appLanguage),
-                            tint = animatedEngineColor,
+                            tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = AppStrings.editCap(appLanguage),
-                            color = animatedEngineColor,
+                            color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1219,111 +822,121 @@ fun CircularQuotaProgressGauge(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Central Optical Gauge Stage
+            // Segmented Ring Gauge matching Screenshot 1
             Box(
-                modifier = Modifier.size(dimensions.circularGaugeSize + 12.dp),
+                modifier = Modifier.size(dimensions.circularGaugeSize + 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokeWidth = dimensions.circularGaugeStroke.toPx()
-                    val inset = strokeWidth * 1.4f
+                    val strokeWidth = 22.dp.toPx()
+                    val inset = strokeWidth * 0.95f
                     val arcSize = size.width - inset * 2f
                     val topLeft = Offset(inset, inset)
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val tickOuterR = size.minDimension * 0.495f
-                    val tickInnerR = tickOuterR - 4.5.dp.toPx()
+                    val arcR = arcSize / 2f
 
-                    // Precision outer tick marks (60)
-                    for (i in 0 until 60) {
-                        val angleRad = (i * 6.0 - 90.0) * PI / 180.0
-                        val isMajor = i % 5 == 0
-                        val r0 = if (isMajor) tickInnerR - 2.dp.toPx() else tickInnerR
-                        drawLine(
-                            color = glassStyle.textTertiary.copy(alpha = if (isMajor) 0.35f else 0.16f),
-                            start = Offset(cx + cos(angleRad).toFloat() * r0, cy + sin(angleRad).toFloat() * r0),
-                            end = Offset(cx + cos(angleRad).toFloat() * tickOuterR, cy + sin(angleRad).toFloat() * tickOuterR),
-                            strokeWidth = if (isMajor) 1.4.dp.toPx() else 0.9.dp.toPx(),
-                            cap = StrokeCap.Round
-                        )
-                    }
-
-                    // Track Background Circle
+                    // Full ring track (#E2E8F0 light / track dark)
                     drawArc(
-                        color = glassStyle.progressTrackBg,
+                        color = trackColor,
                         startAngle = -90f,
                         sweepAngle = 360f,
                         useCenter = false,
                         topLeft = topLeft,
                         size = Size(arcSize, arcSize),
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
                     )
 
-                    // Active Refractive Sweep Arc
-                    val sweepAngle = 360f * animatedSweep
+                    val totalSweep = (360f * animatedSweep).coerceIn(4f, 360f)
+
+                    // Secondary highlight tail segment (up to 35% of remaining or upper arc) matching Screenshot 1
+                    val primarySweep = (totalSweep * 0.78f).coerceAtLeast(2f)
+                    val highlightSweep = (totalSweep - primarySweep).coerceAtLeast(0f)
+
+                    if (highlightSweep > 0.5f) {
+                        drawArc(
+                            color = secondarySegmentColor,
+                            startAngle = -90f + primarySweep,
+                            sweepAngle = highlightSweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = Size(arcSize, arcSize),
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                        )
+                    }
+
+                    // Primary deep Cobalt sweep segment
                     drawArc(
-                        brush = Brush.sweepGradient(
-                            0.0f to dynamicLiveColors[0],
-                            0.45f to dynamicLiveColors[1],
-                            0.85f to animatedEngineColor,
-                            1.0f to animatedEngineColor
-                        ),
+                        color = statusColor,
                         startAngle = -90f,
-                        sweepAngle = sweepAngle,
+                        sweepAngle = primarySweep,
                         useCenter = false,
                         topLeft = topLeft,
                         size = Size(arcSize, arcSize),
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
                     )
 
-                    // Subtle specular highlight dot at active arc tip
-                    val tipRad = (-90.0 + sweepAngle) * PI / 180.0
-                    val arcR = arcSize / 2f
-                    val tipX = cx + cos(tipRad).toFloat() * arcR
-                    val tipY = cy + sin(tipRad).toFloat() * arcR
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.88f),
-                        radius = strokeWidth * 0.32f,
-                        center = Offset(tipX, tipY)
+                    // Crisp dark radial pointer tick intersecting cleanly at the end of the active sweep
+                    val pointerAngleRad = (-90.0 + totalSweep) * PI / 180.0
+                    val innerR = arcR - strokeWidth * 0.58f
+                    val outerR = arcR + strokeWidth * 0.72f
+                    val pStart = Offset(
+                        cx + cos(pointerAngleRad).toFloat() * innerR,
+                        cy + sin(pointerAngleRad).toFloat() * innerR
+                    )
+                    val pEnd = Offset(
+                        cx + cos(pointerAngleRad).toFloat() * outerR,
+                        cy + sin(pointerAngleRad).toFloat() * outerR
+                    )
+                    drawLine(
+                        color = if (glassStyle.isDark) Color.White else Color(0xFF0F172A),
+                        start = pStart,
+                        end = pEnd,
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
                     )
                 }
 
-                // Heartbeat Center Content
+                // Centered crisp metrics
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    BiologicallyLivingAndFreezingHeart(
-                        percentage = percentage,
-                        isInternetConnected = isInternetConnected,
-                        appLanguage = appLanguage,
-                        heartSize = if (dimensions.isTablet) 34.dp else 28.dp,
-                        auraSize = if (dimensions.isTablet) 96.dp else 78.dp,
-                        showTitle = true
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
                     Text(
-                        text = "%.1f%%".format(percentage),
-                        color = animatedEngineColor,
-                        fontSize = (dimensions.textMetricValue.value + 4f).sp,
+                        text = FormatUtils.formatBytes(usedBytes),
+                        color = glassStyle.textPrimary,
+                        fontSize = 24.sp,
                         fontFamily = HyperMonoFontFamily,
                         fontWeight = FontWeight.ExtraBold
                     )
-
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${FormatUtils.formatBytes(usedBytes)} / ${FormatUtils.formatBytes(limitBytes)}",
+                        text = "/ ${FormatUtils.formatBytes(limitBytes)}",
                         color = glassStyle.textSecondary,
-                        fontSize = dimensions.textCaption,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(statusColor.copy(alpha = if (glassStyle.isDark) 0.18f else 0.10f))
+                            .padding(horizontal = 9.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "%.1f%%".format(percentage),
+                            color = statusColor,
+                            fontSize = 11.5.sp,
+                            fontFamily = HyperMonoFontFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3-Pill Optical Glass Quick KPI Strip: Used | Remaining | Cycle Days
+            // 3 Crisp KPI Wells: Used | Remaining | Cycle Days
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1331,19 +944,19 @@ fun CircularQuotaProgressGauge(
                 GaugeKpiMiniPill(
                     label = AppStrings.used(appLanguage),
                     value = FormatUtils.formatBytes(usedBytes),
-                    tint = glassStyle.accentSecondary,
+                    tint = statusColor,
                     modifier = Modifier.weight(1f)
                 )
                 GaugeKpiMiniPill(
                     label = AppStrings.remaining(appLanguage),
                     value = FormatUtils.formatBytes(remainingBytes),
-                    tint = animatedEngineColor,
+                    tint = CyanTelecom,
                     modifier = Modifier.weight(1f)
                 )
                 GaugeKpiMiniPill(
                     label = if (isArabic) "الدورة" else "Cycle",
                     value = if (isArabic) "$daysRemaining يوم" else "${daysRemaining}d left",
-                    tint = glassStyle.accentPrimary,
+                    tint = RoyalBlueActive,
                     modifier = Modifier.weight(0.9f)
                 )
             }
@@ -1353,18 +966,15 @@ fun CircularQuotaProgressGauge(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .iosLiquidGlassSurface(
-                            shape = RoundedCornerShape(14.dp),
-                            tintColor = animatedEngineColor,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(telecomWellBackground(glassStyle))
+                        .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isArabic) "الحرق: $dailyBurnRateFormatted" else "Pace: $dailyBurnRateFormatted",
+                        text = if (isArabic) "معدل الاستهلاك: $dailyBurnRateFormatted" else "Pace: $dailyBurnRateFormatted",
                         fontFamily = HyperMonoFontFamily,
                         color = glassStyle.textSecondary,
                         fontSize = 11.sp,
@@ -1373,27 +983,23 @@ fun CircularQuotaProgressGauge(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isArabic) "النفاد: $forecastDaysRemaining يوم" else "Runway: ${forecastDaysRemaining}d",
+                        text = if (isArabic) "يكفي: $forecastDaysRemaining يوم" else "Runway: ${forecastDaysRemaining}d",
                         fontFamily = HyperMonoFontFamily,
-                        color = animatedEngineColor,
+                        color = statusColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
 
-            // Warning Banner if >= 80% or >= 95%
             if (status != QuotaStatus.SAFE) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .iosLiquidGlassSurface(
-                            shape = RoundedCornerShape(14.dp),
-                            tintColor = statusColor,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(statusColor.copy(alpha = 0.10f))
+                        .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     val alertText = when (status) {
@@ -1425,30 +1031,27 @@ private fun GaugeKpiMiniPill(
     val glassStyle = LocalLiquidGlass.current
     Column(
         modifier = modifier
-            .iosLiquidGlassSurface(
-                shape = RoundedCornerShape(16.dp),
-                tintColor = tint,
-                isFilledAccent = false,
-                elevation = 1.dp
-            )
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label,
             color = glassStyle.textTertiary,
             fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = value,
             color = glassStyle.textPrimary,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             fontFamily = HyperMonoFontFamily,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1489,8 +1092,8 @@ fun UsagePermissionCard(
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        borderColor = glassStyle.statusWarning.copy(alpha = 0.6f)
+        shape = RoundedCornerShape(22.dp),
+        borderColor = glassStyle.statusWarning.copy(alpha = 0.55f)
     ) {
         Column(horizontalAlignment = Alignment.Start) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1500,7 +1103,7 @@ fun UsagePermissionCard(
                     size = 38.dp,
                     iconSize = 20.dp,
                     tintColor = glassStyle.statusWarning,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = CircleShape
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
@@ -1547,7 +1150,7 @@ fun UsagePermissionCard(
                 IosLiquidGlassButton(
                     onClick = onRequestPermission,
                     containerColor = glassStyle.statusWarning,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("grant_usage_permission_button")
@@ -1562,21 +1165,21 @@ fun UsagePermissionCard(
 
                 IosLiquidGlassButton(
                     onClick = { showRestrictedDialog = true },
-                    containerColor = glassStyle.accentPrimary,
+                    containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                     isFilledAccent = false,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
                     modifier = Modifier.testTag("restricted_settings_help_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.HelpOutline,
                         contentDescription = "Help",
-                        tint = glassStyle.accentPrimary,
+                        tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = AppStrings.restrictedSettingsHelp(appLanguage),
-                        color = glassStyle.accentPrimary,
+                        color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1615,8 +1218,7 @@ fun RestrictedSettingsGuideDialog(
         ) {
             GlassContainer(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                borderColor = glassStyle.accentPrimary.copy(alpha = 0.55f)
+                shape = RoundedCornerShape(24.dp)
             ) {
                 Column {
                     Row(
@@ -1698,20 +1300,20 @@ fun RestrictedSettingsGuideDialog(
                                 onOpenAppInfo()
                                 onDismiss()
                             },
-                            containerColor = glassStyle.accentPrimary,
-                            shape = RoundedCornerShape(16.dp),
+                            containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.OpenInNew,
                                 contentDescription = null,
-                                tint = glassStyle.onAccentPrimary,
+                                tint = Color.White,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = AppStrings.btnAppInfo(appLanguage),
-                                color = glassStyle.onAccentPrimary,
+                                color = Color.White,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1722,14 +1324,14 @@ fun RestrictedSettingsGuideDialog(
                                 onOpenUsageSettings()
                                 onDismiss()
                             },
-                            containerColor = glassStyle.accentPrimary,
+                            containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                             isFilledAccent = false,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
                                 text = AppStrings.btnUsagePerm(appLanguage),
-                                color = glassStyle.accentPrimary,
+                                color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1752,29 +1354,22 @@ fun GuideStepItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .iosLiquidGlassSurface(
-                shape = RoundedCornerShape(14.dp),
-                tintColor = glassStyle.accentPrimary,
-                isFilledAccent = false,
-                elevation = 0.dp
-            )
+            .clip(RoundedCornerShape(14.dp))
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(14.dp))
             .padding(11.dp),
         verticalAlignment = Alignment.Top
     ) {
         Box(
             modifier = Modifier
                 .size(26.dp)
-                .iosLiquidGlassSurface(
-                    shape = CircleShape,
-                    tintColor = glassStyle.accentPrimary,
-                    isFilledAccent = true,
-                    elevation = 2.dp
-                ),
+                .clip(CircleShape)
+                .background(if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = stepNumber,
-                color = glassStyle.onAccentPrimary,
+                color = Color.White,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )

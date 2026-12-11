@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -25,12 +24,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,14 +40,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bolt
@@ -100,22 +99,29 @@ import com.example.model.AppLanguage
 import com.example.model.AppStrings
 import com.example.model.PrivateDnsPreset
 import com.example.ui.MainViewModel
-import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassButton
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassSwitch
-import com.example.ui.components.iosLiquidGlassSurface
+import com.example.ui.components.RoyalBlueHeroHeader
+import com.example.ui.components.RoyalTopBarRow
+import com.example.ui.components.TelecomBadgePill
+import com.example.ui.components.TelecomCard
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.components.telecomCardBackground
+import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
 import com.example.ui.theme.contrastOnColor
 
 /**
- * Dedicated DNS Control & Local VPN Shield screen crafted in the
- * Apple iOS 26 Liquid Glass aesthetic with silky radar orbital shield & optical provider cards.
+ * Clean Royal Cobalt + Pure White Telecom DNS Control & Local VPN Shield screen.
  */
 @Composable
 fun DnsControlScreen(
@@ -169,20 +175,20 @@ fun DnsControlScreen(
     }
 
     val emeraldAdGuard = glassStyle.statusSafe
-    val electricCyan = glassStyle.accentPrimary
-    val googleBlue = glassStyle.accentSecondary
+    val royalBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val cyanAccent = if (glassStyle.isDark) glassStyle.accentSecondary else CyanTelecom
     val quad9Violet = if (glassStyle.isDark) Color(0xFFC084FC) else Color(0xFF7C3AED)
     val openDnsAmber = glassStyle.statusWarning
 
     val presetAccent: (PrivateDnsPreset) -> Color = { preset ->
         when (preset) {
             PrivateDnsPreset.ADGUARD -> emeraldAdGuard
-            PrivateDnsPreset.CLOUDFLARE -> electricCyan
-            PrivateDnsPreset.GOOGLE -> googleBlue
+            PrivateDnsPreset.CLOUDFLARE -> cyanAccent
+            PrivateDnsPreset.GOOGLE -> royalBlue
             PrivateDnsPreset.QUAD9 -> quad9Violet
             PrivateDnsPreset.OPENDNS -> openDnsAmber
-            PrivateDnsPreset.CUSTOM -> glassStyle.accentSecondary
-            PrivateDnsPreset.OFF -> glassStyle.accentPrimary
+            PrivateDnsPreset.CUSTOM -> royalBlue
+            PrivateDnsPreset.OFF -> royalBlue
         }
     }
 
@@ -190,9 +196,9 @@ fun DnsControlScreen(
         targetValue = when {
             dnsVpnActive -> presetAccent(privateDnsPreset)
             privateDnsPreset != PrivateDnsPreset.OFF -> presetAccent(privateDnsPreset)
-            else -> glassStyle.accentPrimary
+            else -> royalBlue
         },
-        animationSpec = tween(420),
+        animationSpec = tween(360),
         label = "dns_active_accent"
     )
 
@@ -213,20 +219,6 @@ fun DnsControlScreen(
         PrivateDnsPreset.OFF -> if (dnsVpnActive) AppStrings.dnsAdFilterMode(appLanguage) else AppStrings.dnsIspMode(appLanguage)
     }
 
-    val heroShieldSection: @Composable () -> Unit = {
-        DnsShieldHeroCard(
-            isActive = dnsVpnActive,
-            activeHost = resolvedDisplayHost,
-            queriesSecured = dnsQueriesForwarded,
-            accentColor = activeAccent,
-            appLanguage = appLanguage,
-            onToggleVpn = { enable ->
-                haptics.performConfirm()
-                toggleLocalDnsVpn(enable)
-            }
-        )
-    }
-
     val telemetryStripSection: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -241,7 +233,7 @@ fun DnsControlScreen(
                 } else {
                     if (appLanguage == AppLanguage.ARABIC) "إجمالي الجلسة" else "Session total"
                 },
-                accentColor = if (dnsVpnActive) emeraldAdGuard else glassStyle.accentPrimary,
+                accentColor = if (dnsVpnActive) emeraldAdGuard else royalBlue,
                 isLive = dnsVpnActive,
                 modifier = Modifier.weight(1f)
             )
@@ -278,10 +270,9 @@ fun DnsControlScreen(
             label = "ping_rotation"
         )
 
-        GlassContainer(
+        TelecomCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
-            borderColor = activeAccent.copy(alpha = if (glassStyle.isDark) 0.42f else 0.25f),
+            cornerRadius = 22.dp,
             contentPadding = PaddingValues(16.dp)
         ) {
             Column {
@@ -297,18 +288,17 @@ fun DnsControlScreen(
                         IosLiquidGlassIconBadge(
                             icon = Icons.Default.Dns,
                             contentDescription = null,
-                            size = 30.dp,
-                            iconSize = 15.dp,
+                            size = 32.dp,
+                            iconSize = 16.dp,
                             tintColor = activeAccent,
-                            shape = RoundedCornerShape(9.dp)
+                            shape = RoundedCornerShape(10.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = AppStrings.dnsProvidersSection(appLanguage),
                             color = glassStyle.textPrimary,
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -322,17 +312,18 @@ fun DnsControlScreen(
                             viewModel.refreshDnsLatencies()
                         },
                         enabled = !isPingingDns,
-                        containerColor = glassStyle.statusWarning,
-                        contentColor = glassStyle.statusWarning,
-                        isFilledAccent = false,
+                        containerColor = if (glassStyle.isDark) glassStyle.statusWarning else RoyalBlueLightPill,
+                        contentColor = if (glassStyle.isDark) glassStyle.statusWarning else royalBlue,
+                        isFilledAccent = !glassStyle.isDark,
                         shape = CircleShape,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.testTag("dns_ping_refresh_button")
                     ) {
+                        val pingTint = if (glassStyle.isDark) glassStyle.statusWarning else royalBlue
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = AppStrings.dnsPingLatencyBtn(appLanguage),
-                            tint = glassStyle.statusWarning,
+                            tint = pingTint,
                             modifier = Modifier
                                 .size(13.dp)
                                 .graphicsLayer {
@@ -342,7 +333,7 @@ fun DnsControlScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = AppStrings.dnsPingLatencyBtn(appLanguage),
-                            color = glassStyle.statusWarning,
+                            color = pingTint,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -413,7 +404,7 @@ fun DnsControlScreen(
                         title = AppStrings.privateDnsOff(appLanguage),
                         subtitle = if (appLanguage == AppLanguage.ARABIC) "تلقائي" else "ISP Auto",
                         isSelected = (privateDnsPreset == PrivateDnsPreset.OFF),
-                        accentColor = glassStyle.accentPrimary,
+                        accentColor = royalBlue,
                         onClick = {
                             haptics.performSegmentSwitch()
                             viewModel.setPrivateDnsPreset(PrivateDnsPreset.OFF)
@@ -429,7 +420,7 @@ fun DnsControlScreen(
                         title = AppStrings.privateDnsCustom(appLanguage),
                         subtitle = customDnsInput.ifBlank { if (appLanguage == AppLanguage.ARABIC) "مخصص" else "Custom DoT" },
                         isSelected = (privateDnsPreset == PrivateDnsPreset.CUSTOM),
-                        accentColor = glassStyle.accentSecondary,
+                        accentColor = cyanAccent,
                         onClick = {
                             haptics.performSegmentSwitch()
                             viewModel.setPrivateDnsPreset(PrivateDnsPreset.CUSTOM)
@@ -489,24 +480,22 @@ fun DnsControlScreen(
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = electricCyan,
-                                    unfocusedBorderColor = glassStyle.borderColor,
-                                    focusedContainerColor = glassStyle.cardSubtleBg,
-                                    unfocusedContainerColor = glassStyle.cardSubtleBg
+                                    focusedBorderColor = royalBlue,
+                                    unfocusedBorderColor = telecomHairlineBorder(glassStyle),
+                                    focusedContainerColor = telecomWellBackground(glassStyle),
+                                    unfocusedContainerColor = telecomWellBackground(glassStyle)
                                 ),
                                 shape = RoundedCornerShape(14.dp)
                             )
 
                             // Clipboard Paste button
+                            val wellShape = RoundedCornerShape(14.dp)
                             Box(
                                 modifier = Modifier
                                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .iosLiquidGlassSurface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        tintColor = glassStyle.accentSecondary,
-                                        isFilledAccent = false,
-                                        elevation = 0.dp
-                                    )
+                                    .clip(wellShape)
+                                    .background(telecomWellBackground(glassStyle))
+                                    .border(1.dp, telecomHairlineBorder(glassStyle), wellShape)
                                     .clickable {
                                         haptics.performSegmentSwitch()
                                         clipboardManager.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { pasted ->
@@ -520,7 +509,7 @@ fun DnsControlScreen(
                                 Icon(
                                     imageVector = Icons.Default.ContentPaste,
                                     contentDescription = AppStrings.pasteBtn(appLanguage),
-                                    tint = glassStyle.accentSecondary,
+                                    tint = royalBlue,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -536,15 +525,15 @@ fun DnsControlScreen(
                                         showCopiedNotice = true
                                     }
                                 },
-                                containerColor = electricCyan,
-                                contentColor = contrastOnColor(electricCyan),
+                                containerColor = royalBlue,
+                                contentColor = Color.White,
                                 isFilledAccent = true,
                                 shape = RoundedCornerShape(14.dp),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                             ) {
                                 Text(
                                     text = AppStrings.privateDnsApplyBtn(appLanguage),
-                                    color = contrastOnColor(electricCyan),
+                                    color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -565,11 +554,18 @@ fun DnsControlScreen(
                                 Box(
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 36.dp)
-                                        .iosLiquidGlassSurface(
-                                            shape = CircleShape,
-                                            tintColor = if (isPresetActive) electricCyan else glassStyle.textTertiary,
-                                            isFilledAccent = isPresetActive,
-                                            elevation = 0.dp
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                isPresetActive && !glassStyle.isDark -> RoyalBlueLightPill
+                                                isPresetActive -> royalBlue.copy(alpha = 0.24f)
+                                                else -> telecomWellBackground(glassStyle)
+                                            }
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isPresetActive) royalBlue else telecomHairlineBorder(glassStyle),
+                                            CircleShape
                                         )
                                         .clickable {
                                             haptics.performSegmentSwitch()
@@ -582,7 +578,7 @@ fun DnsControlScreen(
                                     Text(
                                         text = presetHost,
                                         fontFamily = HyperMonoFontFamily,
-                                        color = if (isPresetActive) contrastOnColor(electricCyan) else glassStyle.textSecondary,
+                                        color = if (isPresetActive) royalBlue else glassStyle.textSecondary,
                                         fontSize = 10.sp,
                                         fontWeight = if (isPresetActive) FontWeight.Bold else FontWeight.Medium
                                     )
@@ -602,9 +598,9 @@ fun DnsControlScreen(
             else -> privateDnsPreset.hostname
         }
 
-        GlassContainer(
+        TelecomCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            cornerRadius = 22.dp,
             contentPadding = PaddingValues(16.dp)
         ) {
             Column {
@@ -621,7 +617,7 @@ fun DnsControlScreen(
                     Text(
                         text = AppStrings.dnsSystemDotTitle(appLanguage),
                         color = glassStyle.textPrimary,
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -666,7 +662,7 @@ fun DnsControlScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                val settingsBtnBg = if (privateDnsPreset == PrivateDnsPreset.ADGUARD) emeraldAdGuard else glassStyle.accentPrimary
+                val settingsBtnBg = if (privateDnsPreset == PrivateDnsPreset.ADGUARD) emeraldAdGuard else royalBlue
                 val settingsBtnFg = contrastOnColor(settingsBtnBg)
                 IosLiquidGlassButton(
                     onClick = {
@@ -705,74 +701,79 @@ fun DnsControlScreen(
     }
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = dimensions.screenPaddingHorizontal),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = chromePadding.calculateTopPadding() + 6.dp,
+            top = 0.dp,
             bottom = chromePadding.calculateBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
     ) {
+        // Overlapping Royal Cobalt Blue Header + Elevated Pure-White Shield Hero Card
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IosLiquidGlassIconBadge(
-                    icon = Icons.Default.Shield,
-                    contentDescription = null,
-                    size = dimensions.headerIconBoxSize,
-                    iconSize = dimensions.headerIconSize * 0.56f,
-                    tintColor = activeAccent,
-                    shape = RoundedCornerShape(14.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = AppStrings.dnsScreenTitle(appLanguage),
-                        color = glassStyle.textPrimary,
-                        fontSize = dimensions.textTitleLarge,
-                        fontWeight = FontWeight.Bold
+            RoyalBlueHeroHeader(
+                overlapDp = 52.dp,
+                headerContent = {
+                    RoyalTopBarRow(
+                        title = AppStrings.dnsScreenTitle(appLanguage),
+                        subtitle = AppStrings.dnsScreenSubtitle(appLanguage),
+                        appLanguage = appLanguage
                     )
-                    Text(
-                        text = AppStrings.dnsScreenSubtitle(appLanguage),
-                        color = glassStyle.textSecondary,
-                        fontSize = dimensions.textCaption,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                },
+                heroCardContent = {
+                    DnsShieldHeroCard(
+                        isActive = dnsVpnActive,
+                        activeHost = resolvedDisplayHost,
+                        queriesSecured = dnsQueriesForwarded,
+                        accentColor = activeAccent,
+                        appLanguage = appLanguage,
+                        onToggleVpn = { enable ->
+                            haptics.performConfirm()
+                            toggleLocalDnsVpn(enable)
+                        }
                     )
                 }
-            }
+            )
         }
 
         if (dimensions.isTablet) {
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = dimensions.screenPaddingHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
                     ) {
-                        heroShieldSection()
                         telemetryStripSection()
+                        systemDotSyncSection()
                     }
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
                     ) {
                         providersSection()
-                        systemDotSyncSection()
                     }
                 }
             }
         } else {
-            item { heroShieldSection() }
-            item { telemetryStripSection() }
-            item { providersSection() }
-            item { systemDotSyncSection() }
+            item {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    telemetryStripSection()
+                }
+            }
+            item {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    providersSection()
+                }
+            }
+            item {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    systemDotSyncSection()
+                }
+            }
         }
     }
 }
@@ -793,34 +794,23 @@ private fun DnsShieldHeroCard(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isActive) 4200 else 11000, easing = LinearEasing),
+            animation = tween(durationMillis = if (isActive) 4800 else 12000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "dns_radar_rotation"
     )
 
-    val pulsePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isActive) 1800 else 2800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dns_shield_pulse"
-    )
-
     val orbScale by animateFloatAsState(
-        targetValue = if (isActive) 1.04f else 0.97f,
-        animationSpec = spring(dampingRatio = 0.60f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (isActive) 1.03f else 0.98f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
         label = "dns_orb_scale"
     )
 
-    GlassContainer(
+    TelecomCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        borderColor = if (isActive) accentColor.copy(alpha = 0.65f) else glassStyle.borderColor,
-        enableBreathingGlow = isActive,
-        glowColor = accentColor,
+        cornerRadius = 22.dp,
+        borderColor = if (isActive) accentColor.copy(alpha = 0.55f) else telecomHairlineBorder(glassStyle),
+        elevation = 6.dp,
         contentPadding = PaddingValues(18.dp)
     ) {
         Column(
@@ -835,11 +825,15 @@ private fun DnsShieldHeroCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = if (isActive) accentColor else glassStyle.textTertiary,
-                            isFilledAccent = false,
-                            elevation = 0.dp
+                        .clip(CircleShape)
+                        .background(
+                            if (isActive) accentColor.copy(alpha = 0.12f)
+                            else telecomWellBackground(glassStyle)
+                        )
+                        .border(
+                            1.dp,
+                            if (isActive) accentColor.copy(alpha = 0.35f) else telecomHairlineBorder(glassStyle),
+                            CircleShape
                         )
                         .padding(horizontal = 11.dp, vertical = 5.dp)
                 ) {
@@ -856,7 +850,7 @@ private fun DnsShieldHeroCard(
                         color = if (isActive) accentColor else glassStyle.textSecondary,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.4.sp
+                        letterSpacing = 0.3.sp
                     )
                 }
 
@@ -870,62 +864,50 @@ private fun DnsShieldHeroCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Central Interactive Radar Shield Medallion
+            // Clean Vector Shield Ring Medallion (zero ambient blur glow)
             Box(
                 modifier = Modifier
-                    .size(164.dp)
+                    .size(152.dp)
                     .tactileSpringPress(
-                        pressedScale = 0.92f,
+                        pressedScale = 0.94f,
                         onClick = { onToggleVpn(!isActive) }
                     )
                     .testTag("dns_shield_orb_button"),
                 contentAlignment = Alignment.Center
             ) {
+                val trackColor = glassStyle.progressTrackBg
+                val wellBg = telecomWellBackground(glassStyle)
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    val outerRadius = size.minDimension * 0.46f
-                    val midRadius = size.minDimension * 0.37f
-                    val innerRadius = size.minDimension * 0.28f
+                    val outerRadius = size.minDimension * 0.45f
+                    val midRadius = size.minDimension * 0.36f
+                    val innerRadius = size.minDimension * 0.29f
 
-                    val waveAlpha = if (isActive) 0.28f * (1f - pulsePhase * 0.65f) else 0.08f
                     drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = waveAlpha),
-                                Color.Transparent
-                            ),
-                            center = Offset(cx, cy),
-                            radius = outerRadius * (0.92f + 0.14f * pulsePhase)
-                        ),
-                        radius = outerRadius * (0.92f + 0.14f * pulsePhase),
-                        center = Offset(cx, cy)
+                        color = trackColor,
+                        radius = outerRadius,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 2.dp.toPx())
                     )
 
                     rotate(degrees = radarAngle, pivot = Offset(cx, cy)) {
                         drawArc(
-                            brush = Brush.sweepGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    accentColor.copy(alpha = if (isActive) 0.85f else 0.28f),
-                                    glassStyle.accentSecondary.copy(alpha = if (isActive) 0.65f else 0.18f),
-                                    Color.Transparent
-                                )
-                            ),
+                            color = accentColor.copy(alpha = if (isActive) 0.90f else 0.35f),
                             startAngle = 0f,
-                            sweepAngle = 210f,
+                            sweepAngle = 195f,
                             useCenter = false,
                             topLeft = Offset(cx - outerRadius, cy - outerRadius),
                             size = Size(outerRadius * 2f, outerRadius * 2f),
-                            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                            style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
 
-                    rotate(degrees = -radarAngle * 1.35f, pivot = Offset(cx, cy)) {
+                    rotate(degrees = -radarAngle * 1.3f, pivot = Offset(cx, cy)) {
                         drawArc(
-                            color = accentColor.copy(alpha = if (isActive) 0.55f else 0.20f),
-                            startAngle = 40f,
-                            sweepAngle = 140f,
+                            color = CyanTelecom.copy(alpha = if (isActive) 0.65f else 0.22f),
+                            startAngle = 45f,
+                            sweepAngle = 120f,
                             useCenter = false,
                             topLeft = Offset(cx - midRadius, cy - midRadius),
                             size = Size(midRadius * 2f, midRadius * 2f),
@@ -934,31 +916,35 @@ private fun DnsShieldHeroCard(
                     }
 
                     drawCircle(
-                        color = glassStyle.surfaceColor,
+                        color = wellBg,
                         radius = innerRadius,
                         center = Offset(cx, cy)
                     )
                     drawCircle(
-                        color = accentColor.copy(alpha = if (isActive) 0.65f else 0.30f),
+                        color = accentColor.copy(alpha = if (isActive) 0.55f else 0.22f),
                         radius = innerRadius,
                         center = Offset(cx, cy),
-                        style = Stroke(width = 1.6.dp.toPx())
+                        style = Stroke(width = 1.5.dp.toPx())
                     )
                 }
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .size(86.dp)
+                        .size(84.dp)
                         .graphicsLayer {
                             scaleX = orbScale
                             scaleY = orbScale
                         }
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = if (isActive) accentColor else glassStyle.textTertiary,
-                            isFilledAccent = false,
-                            elevation = if (glassStyle.iosLiquidGlassEnabled) 6.dp else 0.dp
+                        .clip(CircleShape)
+                        .background(
+                            if (isActive) accentColor.copy(alpha = 0.12f)
+                            else telecomCardBackground(glassStyle)
+                        )
+                        .border(
+                            1.dp,
+                            if (isActive) accentColor.copy(alpha = 0.55f) else telecomHairlineBorder(glassStyle),
+                            CircleShape
                         ),
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -966,7 +952,7 @@ private fun DnsShieldHeroCard(
                         imageVector = if (isActive) Icons.Default.Shield else Icons.Default.PowerSettingsNew,
                         contentDescription = AppStrings.dnsVpnShieldTitle(appLanguage),
                         tint = if (isActive) accentColor else glassStyle.textSecondary,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(30.dp)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -975,7 +961,7 @@ private fun DnsShieldHeroCard(
                         color = if (isActive) accentColor else glassStyle.textTertiary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
+                        letterSpacing = 0.8.sp
                     )
                 }
             }
@@ -991,7 +977,7 @@ private fun DnsShieldHeroCard(
                     text = hostLabel,
                     fontFamily = HyperMonoFontFamily,
                     color = if (isActive) accentColor else glassStyle.textPrimary,
-                    fontSize = 16.5.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center
                 )
@@ -1008,24 +994,11 @@ private fun DnsShieldHeroCard(
 
             if (isActive && queriesSecured > 0L) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = accentColor,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "UDP-53 Split Tunnel • ${AppStrings.dnsVpnQueriesCount(queriesSecured, appLanguage)}",
-                        fontFamily = HyperMonoFontFamily,
-                        color = accentColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                TelecomBadgePill(
+                    text = "UDP-53 Split Tunnel • ${AppStrings.dnsVpnQueriesCount(queriesSecured, appLanguage)}",
+                    containerColor = accentColor.copy(alpha = 0.12f),
+                    contentColor = accentColor
+                )
             }
         }
     }
@@ -1043,10 +1016,10 @@ private fun DnsTelemetryMetricCard(
 ) {
     val glassStyle = LocalLiquidGlass.current
 
-    GlassContainer(
+    TelecomCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        borderColor = if (isLive) accentColor.copy(alpha = 0.45f) else glassStyle.borderColor,
+        cornerRadius = 18.dp,
+        borderColor = if (isLive) accentColor.copy(alpha = 0.45f) else telecomHairlineBorder(glassStyle),
         contentPadding = PaddingValues(14.dp)
     ) {
         Column {
@@ -1109,18 +1082,21 @@ private fun DnsPresetChip(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val shape = RoundedCornerShape(14.dp)
+    val bg = when {
+        isSelected && !glassStyle.isDark -> RoyalBlueLightPill
+        isSelected -> accentColor.copy(alpha = 0.16f)
+        else -> telecomWellBackground(glassStyle)
+    }
+    val border = if (isSelected) accentColor else telecomHairlineBorder(glassStyle)
 
     Box(
         modifier = modifier
             .height(58.dp)
-            .tactileSpringPress(pressedScale = 0.94f, onClick = onClick)
-            .iosLiquidGlassSurface(
-                shape = RoundedCornerShape(16.dp),
-                tintColor = if (isSelected) accentColor else glassStyle.textTertiary,
-                isFilledAccent = false,
-                isPressed = isSelected,
-                elevation = if (glassStyle.iosLiquidGlassEnabled && isSelected) 4.dp else 0.dp
-            )
+            .tactileSpringPress(pressedScale = 0.95f, onClick = onClick)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, border, shape)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -1155,11 +1131,7 @@ private fun DnsPresetChip(
 }
 
 /**
- * Integrated DNS Server Provider card harmonized with the active theme palette
- * and Apple iOS 26 Liquid Glass optical accents:
- * Displays provider name, primary & secondary IPv4 addresses in HyperMono,
- * luminous theme-aware selection border, tactile spring press feedback, and a glowing
- * amber/gold live latency badge ("40 ms", "-- ms").
+ * Clean Crisp White DNS Server Provider row card with solid/pastel latency chip and speed comparison bar.
  */
 @Composable
 private fun DnsServerProviderCard(
@@ -1180,40 +1152,29 @@ private fun DnsServerProviderCard(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val goldBorder = glassStyle.statusWarning
-    val goldBright = if (glassStyle.isDark) Color(0xFFFFD54F) else glassStyle.statusWarning
     val latencyColor = when {
-        latencyMs == null -> goldBright
+        latencyMs == null -> glassStyle.statusWarning
         latencyMs < 45 -> glassStyle.statusSafe
         latencyMs <= 90 -> glassStyle.statusWarning
         else -> glassStyle.statusDanger
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "dns_card_glow")
-    val glowPulse by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dns_card_glow_alpha"
-    )
+    val shape = RoundedCornerShape(16.dp)
+    val cardBg = if (isSelected) {
+        if (glassStyle.isDark) accentColor.copy(alpha = 0.14f) else RoyalBlueLightPill.copy(alpha = 0.42f)
+    } else {
+        telecomWellBackground(glassStyle)
+    }
+    val border = if (isSelected) accentColor else telecomHairlineBorder(glassStyle)
 
-    val shape = RoundedCornerShape(19.dp)
-
-    GlassContainer(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .tactileSpringPress(pressedScale = 0.97f, onClick = onClick),
-        shape = shape,
-        backgroundColor = if (isSelected && !glassStyle.isNeumorphic) {
-            accentColor.copy(alpha = if (glassStyle.isDark) 0.14f else 0.09f)
-        } else null,
-        borderColor = if (isSelected) accentColor.copy(alpha = 0.85f) else glassStyle.borderColor.copy(alpha = 0.6f),
-        enableBreathingGlow = isSelected,
-        glowColor = accentColor,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+            .tactileSpringPress(pressedScale = 0.98f, onClick = onClick)
+            .clip(shape)
+            .background(cardBg)
+            .border(if (isSelected) 1.5.dp else 1.dp, border, shape)
+            .padding(horizontal = 13.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -1228,10 +1189,10 @@ private fun DnsServerProviderCard(
                     IosLiquidGlassIconBadge(
                         icon = icon,
                         contentDescription = name,
-                        size = 42.dp,
-                        iconSize = 20.dp,
+                        size = 40.dp,
+                        iconSize = 19.dp,
                         tintColor = accentColor,
-                        shape = RoundedCornerShape(13.dp),
+                        shape = RoundedCornerShape(12.dp),
                         isFilled = isSelected
                     )
 
@@ -1268,37 +1229,18 @@ private fun DnsServerProviderCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (isRecommended) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(accentColor.copy(alpha = if (glassStyle.isDark) 0.20f else 0.14f))
-                                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
-                                    ) {
-                                        Text(
-                                            text = recommendedLabel,
-                                            color = accentColor,
-                                            fontSize = 8.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1
-                                        )
-                                    }
+                                    TelecomBadgePill(
+                                        text = recommendedLabel,
+                                        containerColor = accentColor.copy(alpha = 0.14f),
+                                        contentColor = accentColor
+                                    )
                                 }
                                 if (isFastest && !isPinging) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(glassStyle.statusSafe.copy(alpha = if (glassStyle.isDark) 0.22f else 0.14f))
-                                            .border(0.7.dp, glassStyle.statusSafe.copy(alpha = 0.45f), CircleShape)
-                                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
-                                    ) {
-                                        Text(
-                                            text = fastestBadgeLabel,
-                                            color = glassStyle.statusSafe,
-                                            fontSize = 8.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            maxLines = 1
-                                        )
-                                    }
+                                    TelecomBadgePill(
+                                        text = fastestBadgeLabel,
+                                        containerColor = glassStyle.statusSafe.copy(alpha = 0.14f),
+                                        contentColor = glassStyle.statusSafe
+                                    )
                                 }
                             }
                         }
@@ -1325,27 +1267,12 @@ private fun DnsServerProviderCard(
                     else -> "-- ms"
                 }
 
-                val pillTint = if (latencyMs != null && !isPinging) latencyColor else goldBorder
                 Box(
                     modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = pillTint,
-                            isFilledAccent = false,
-                            elevation = 2.dp
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    latencyColor.copy(alpha = 0.85f * glowPulse),
-                                    pillTint.copy(alpha = 0.55f),
-                                    latencyColor.copy(alpha = 0.80f)
-                                )
-                            ),
-                            shape = CircleShape
-                        )
-                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                        .clip(CircleShape)
+                        .background(latencyColor.copy(alpha = 0.12f))
+                        .border(1.dp, latencyColor.copy(alpha = 0.35f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1362,7 +1289,6 @@ private fun DnsServerProviderCard(
             if (latencyMs != null && !isPinging) {
                 Spacer(modifier = Modifier.height(8.dp))
                 val maxScale = latencyScaleMaxMs.coerceAtLeast(100).toFloat()
-                // Shorter latency = fuller speed comparison bar
                 val speedBarFraction = (1f - (latencyMs.toFloat() / maxScale) * 0.78f).coerceIn(0.18f, 1f)
                 Box(
                     modifier = Modifier
@@ -1378,7 +1304,7 @@ private fun DnsServerProviderCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(latencyColor.copy(alpha = 0.72f), latencyColor)
+                                    listOf(latencyColor.copy(alpha = 0.75f), latencyColor)
                                 )
                             )
                     )

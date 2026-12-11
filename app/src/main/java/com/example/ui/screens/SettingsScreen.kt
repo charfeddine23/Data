@@ -83,24 +83,29 @@ import com.example.model.PrivateDnsPreset
 import com.example.model.ThemeCategory
 import com.example.model.ThemeMode
 import com.example.ui.MainViewModel
-import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassButton
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassIconButton
-import com.example.ui.components.IosLiquidGlassInsetDivider
 import com.example.ui.components.IosLiquidGlassSectionHeader
 import com.example.ui.components.IosLiquidGlassSegmentedControl
 import com.example.ui.components.IosLiquidGlassSwitch
 import com.example.ui.components.RestrictedSettingsGuideDialog
+import com.example.ui.components.RoyalBlueHeroHeader
+import com.example.ui.components.RoyalTopBarRow
+import com.example.ui.components.TelecomBadgePill
+import com.example.ui.components.TelecomCard
+import com.example.ui.components.TelecomHairlineDivider
 import com.example.ui.components.ThemeGalleryDialog
 import com.example.ui.components.ThemeSwatchCard
 import com.example.ui.components.UnifiedPlanConfigSheet
-import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.neumorphicDepth
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.AmoledPitchBlackPrimary
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LightModePrimary
 import com.example.ui.theme.LiquidGlassDefaultPrimary
@@ -109,6 +114,8 @@ import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
 import com.example.ui.theme.NeumorphicColors
 import com.example.ui.theme.NeumorphicDarkColors
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
 import com.example.ui.theme.contrastOnColor
 import com.example.update.AppUpdateUiState
 
@@ -169,16 +176,18 @@ fun SettingsScreen(
     var showThemeGallery by remember { mutableStateOf(false) }
     var showPlanConfigSheet by remember { mutableStateOf(false) }
 
-    // 1. Language & Light/Dark Appearance Card (Apple Grouped Panel with Fluid Segmented Pickers)
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+
+    // 1. Language Card
     val languageCard: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             IosLiquidGlassSectionHeader(
                 title = AppStrings.appLanguageSection(appLanguage)
             )
             Spacer(modifier = Modifier.height(6.dp))
-            GlassContainer(
+            TelecomCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                cornerRadius = 20.dp,
                 contentPadding = PaddingValues(14.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -188,7 +197,7 @@ fun SettingsScreen(
                             contentDescription = "Language",
                             size = 30.dp,
                             iconSize = 16.dp,
-                            tintColor = glassStyle.accentPrimary,
+                            tintColor = primaryBlue,
                             shape = RoundedCornerShape(9.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -217,7 +226,7 @@ fun SettingsScreen(
         }
     }
 
-    // 2. Unified Appearance & Liquid Glass Studio (Dark/Light + iOS 26 Glass + 67-Theme Engine)
+    // 2. Unified Appearance & 67-Theme Engine
     val extendedThemes = remember {
         AppThemeMode.values().filter { it.category != ThemeCategory.CORE }
     }
@@ -229,7 +238,7 @@ fun SettingsScreen(
                 trailing = {
                     Text(
                         text = appThemeMode.getDisplayName(appLanguage),
-                        color = glassStyle.accentPrimary,
+                        color = primaryBlue,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -238,28 +247,21 @@ fun SettingsScreen(
                 }
             )
             Spacer(modifier = Modifier.height(6.dp))
-            GlassContainer(
+            TelecomCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                borderColor = if (iosLiquidGlassEnabled) glassStyle.accentPrimary.copy(alpha = 0.40f) else glassStyle.borderColor,
+                cornerRadius = 20.dp,
                 contentPadding = PaddingValues(14.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Live Mini Theme Preview Strip
+                    // Mini Theme Preview Well
+                    val wellShape = RoundedCornerShape(14.dp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        glassStyle.accentPrimary.copy(alpha = if (glassStyle.isDark) 0.16f else 0.10f),
-                                        glassStyle.accentSecondary.copy(alpha = if (glassStyle.isDark) 0.14f else 0.08f)
-                                    )
-                                )
-                            )
-                            .border(0.8.dp, glassStyle.accentPrimary.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .clip(wellShape)
+                            .background(telecomWellBackground(glassStyle))
+                            .border(1.dp, telecomHairlineBorder(glassStyle), wellShape)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -269,21 +271,21 @@ fun SettingsScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(12.dp)
+                                    .size(11.dp)
                                     .clip(CircleShape)
-                                    .background(glassStyle.accentPrimary)
+                                    .background(primaryBlue)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(12.dp)
+                                    .size(11.dp)
                                     .clip(CircleShape)
-                                    .background(glassStyle.accentSecondary)
+                                    .background(CyanTelecom)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(12.dp)
+                                    .size(11.dp)
                                     .clip(CircleShape)
                                     .background(glassStyle.statusSafe)
                             )
@@ -299,7 +301,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = appThemeMode.getDisplayName(appLanguage),
-                                    color = glassStyle.accentPrimary,
+                                    color = primaryBlue,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -313,9 +315,9 @@ fun SettingsScreen(
                                 appHaptics.performConfirm()
                                 showThemeGallery = true
                             },
-                            containerColor = glassStyle.accentPrimary,
-                            contentColor = glassStyle.accentPrimary,
-                            isFilledAccent = false,
+                            containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueLightPill,
+                            contentColor = primaryBlue,
+                            isFilledAccent = !glassStyle.isDark,
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.testTag("open_theme_gallery_button")
@@ -323,14 +325,14 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Default.GridView,
                                 contentDescription = null,
-                                tint = glassStyle.accentPrimary,
+                                tint = primaryBlue,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             val totalThemes = AppThemeMode.values().size
                             Text(
                                 text = if (appLanguage == AppLanguage.ARABIC) "الكل ($totalThemes)" else "All ($totalThemes)",
-                                color = glassStyle.accentPrimary,
+                                color = primaryBlue,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -356,9 +358,9 @@ fun SettingsScreen(
                         optionModifier = { idx -> Modifier.testTag(tags[idx]) }
                     )
 
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
 
-                    // Apple iOS 26 Liquid Glass Optical Effect Toggle Row
+                    // UI Polish & Surface Accent Toggle Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -373,7 +375,7 @@ fun SettingsScreen(
                                 contentDescription = if (appLanguage == AppLanguage.ARABIC) "الزجاج السائل iOS" else "iOS Liquid Glass",
                                 size = 34.dp,
                                 iconSize = 17.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = RoundedCornerShape(10.dp),
                                 isFilled = iosLiquidGlassEnabled
                             )
@@ -392,32 +394,21 @@ fun SettingsScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(
-                                                (if (iosLiquidGlassEnabled) glassStyle.statusSafe else glassStyle.textTertiary)
-                                                    .copy(alpha = 0.16f)
-                                            )
-                                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
-                                    ) {
-                                        Text(
-                                            text = if (iosLiquidGlassEnabled) {
-                                                if (appLanguage == AppLanguage.ARABIC) "مفعّل" else "ON"
-                                            } else {
-                                                if (appLanguage == AppLanguage.ARABIC) "معطّل" else "OFF"
-                                            },
-                                            color = if (iosLiquidGlassEnabled) glassStyle.statusSafe else glassStyle.textTertiary,
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
+                                    TelecomBadgePill(
+                                        text = if (iosLiquidGlassEnabled) {
+                                            if (appLanguage == AppLanguage.ARABIC) "مفعّل" else "ON"
+                                        } else {
+                                            if (appLanguage == AppLanguage.ARABIC) "معطّل" else "OFF"
+                                        },
+                                        containerColor = (if (iosLiquidGlassEnabled) glassStyle.statusSafe else glassStyle.textTertiary).copy(alpha = 0.14f),
+                                        contentColor = if (iosLiquidGlassEnabled) glassStyle.statusSafe else glassStyle.textTertiary
+                                    )
                                 }
                                 Text(
                                     text = if (appLanguage == AppLanguage.ARABIC) {
                                         "انكسار ضوئي ولمعان الزجاج السائل في جميع الأزرار"
                                     } else {
-                                        "Specular glass highlights across controls & badges"
+                                        "Elevated visual highlights across controls & badges"
                                     },
                                     color = glassStyle.textSecondary,
                                     fontSize = 10.sp,
@@ -435,12 +426,12 @@ fun SettingsScreen(
                                 appHaptics.performSegmentSwitch()
                                 viewModel.toggleIosLiquidGlass(enabled)
                             },
-                            accentColor = glassStyle.accentPrimary,
+                            accentColor = primaryBlue,
                             modifier = Modifier.testTag("settings_ios_liquid_glass_switch")
                         )
                     }
 
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
 
                     // Core 6 Themes Grid + Horizontal Curated Swatch Strip
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -572,7 +563,7 @@ fun SettingsScreen(
         }
     }
 
-    // 4. Smart DNS Shield Shortcut Card
+    // 3. Smart DNS Shield Shortcut Card
     val dnsShortcutCard: @Composable () -> Unit = {
         val emeraldAdGuard = glassStyle.statusSafe
         val isShieldHighlighted = dnsVpnActive || privateDnsPreset == PrivateDnsPreset.ADGUARD
@@ -588,12 +579,10 @@ fun SettingsScreen(
                 title = AppStrings.dnsScreenTitle(appLanguage)
             )
             Spacer(modifier = Modifier.height(6.dp))
-            GlassContainer(
+            TelecomCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                borderColor = if (isShieldHighlighted) emeraldAdGuard.copy(alpha = 0.50f) else glassStyle.borderColor,
-                enableBreathingGlow = dnsVpnActive,
-                glowColor = emeraldAdGuard,
+                cornerRadius = 20.dp,
+                borderColor = if (isShieldHighlighted) emeraldAdGuard.copy(alpha = 0.45f) else telecomHairlineBorder(glassStyle),
                 contentPadding = PaddingValues(14.dp)
             ) {
                 Row(
@@ -610,7 +599,7 @@ fun SettingsScreen(
                             contentDescription = AppStrings.dnsScreenTitle(appLanguage),
                             size = 38.dp,
                             iconSize = 19.dp,
-                            tintColor = if (isShieldHighlighted) emeraldAdGuard else glassStyle.accentPrimary,
+                            tintColor = if (isShieldHighlighted) emeraldAdGuard else primaryBlue,
                             shape = RoundedCornerShape(11.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -638,7 +627,7 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    val btnContainer = if (isShieldHighlighted) emeraldAdGuard else glassStyle.accentPrimary
+                    val btnContainer = if (isShieldHighlighted) emeraldAdGuard else primaryBlue
                     val btnFg = contrastOnColor(btnContainer)
                     IosLiquidGlassButton(
                         onClick = {
@@ -671,25 +660,25 @@ fun SettingsScreen(
         }
     }
 
-    // 4. Grouped Plan, Cycle & Alerts Studio
+    // 4. Grouped Plan, Cycle & Alerts Card
+    val planCapLabel = if (quota.planLimitGB % 1f == 0f) {
+        "${quota.planLimitGB.toInt()} GB"
+    } else {
+        "%.1f GB".format(quota.planLimitGB)
+    }
+
     val quotasAlertsGroupCard: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             IosLiquidGlassSectionHeader(
                 title = AppStrings.quotasAlertsGroupTitle(appLanguage)
             )
             Spacer(modifier = Modifier.height(6.dp))
-            GlassContainer(
+            TelecomCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                cornerRadius = 20.dp,
                 contentPadding = PaddingValues(14.dp)
             ) {
                 Column {
-                    // Quick Plan Cap row -> Opens UnifiedPlanConfigSheet directly
-                    val planCapLabel = if (quota.planLimitGB % 1f == 0f) {
-                        "${quota.planLimitGB.toInt()} GB"
-                    } else {
-                        "%.1f GB".format(quota.planLimitGB)
-                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -704,7 +693,7 @@ fun SettingsScreen(
                                 contentDescription = AppStrings.monthlyPlanTitle(appLanguage),
                                 size = 34.dp,
                                 iconSize = 17.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = RoundedCornerShape(10.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -720,7 +709,7 @@ fun SettingsScreen(
                                 Text(
                                     text = "${FormatUtils.formatBytes(quota.usedBytes)} / $planCapLabel",
                                     fontFamily = HyperMonoFontFamily,
-                                    color = glassStyle.accentPrimary,
+                                    color = primaryBlue,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -734,22 +723,22 @@ fun SettingsScreen(
                                 appHaptics.performConfirm()
                                 showPlanConfigSheet = true
                             },
-                            containerColor = glassStyle.accentPrimary,
-                            contentColor = glassStyle.accentPrimary,
-                            isFilledAccent = false,
+                            containerColor = CyanTelecom,
+                            contentColor = Color.White,
+                            isFilledAccent = true,
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = null,
-                                tint = glassStyle.accentPrimary,
+                                tint = Color.White,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = AppStrings.editCap(appLanguage),
-                                color = glassStyle.accentPrimary,
+                                color = Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -757,7 +746,7 @@ fun SettingsScreen(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Billing Cycle Reset Day Stepper
@@ -775,7 +764,7 @@ fun SettingsScreen(
                                 contentDescription = null,
                                 size = 34.dp,
                                 iconSize = 17.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = RoundedCornerShape(10.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -804,7 +793,7 @@ fun SettingsScreen(
                                 contentDescription = "Decrease",
                                 visualSize = 36.dp,
                                 iconSize = 18.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = CircleShape
                             )
 
@@ -813,7 +802,7 @@ fun SettingsScreen(
                             Text(
                                 text = "${quota.billingCycleStartDay}",
                                 fontFamily = HyperMonoFontFamily,
-                                color = glassStyle.accentPrimary,
+                                color = primaryBlue,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -829,14 +818,14 @@ fun SettingsScreen(
                                 contentDescription = "Increase",
                                 visualSize = 36.dp,
                                 iconSize = 18.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = CircleShape
                             )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // 80% Alert Toggle
@@ -870,7 +859,7 @@ fun SettingsScreen(
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // 95% Alert Toggle
@@ -910,10 +899,10 @@ fun SettingsScreen(
                             appHaptics.performConfirm()
                             viewModel.sendTestNotification()
                         },
-                        containerColor = glassStyle.accentPrimary,
-                        contentColor = glassStyle.textPrimary,
-                        isFilledAccent = false,
-                        shape = RoundedCornerShape(16.dp),
+                        containerColor = if (glassStyle.isDark) glassStyle.cardSubtleBg else RoyalBlueLightPill.copy(alpha = 0.55f),
+                        contentColor = primaryBlue,
+                        isFilledAccent = true,
+                        shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -926,7 +915,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = if (appLanguage == AppLanguage.ARABIC) "إرسال إشعار فوري للتأكد من ظهور البانر العائم في أعلى الشاشة" else "Simulate a live floating push banner with interactive buttons",
-                                color = glassStyle.textTertiary,
+                                color = glassStyle.textSecondary,
                                 fontSize = 10.5.sp
                             )
                         }
@@ -936,7 +925,7 @@ fun SettingsScreen(
                             contentDescription = "Test Notification",
                             size = 32.dp,
                             iconSize = 16.dp,
-                            tintColor = glassStyle.accentPrimary,
+                            tintColor = primaryBlue,
                             shape = RoundedCornerShape(10.dp)
                         )
                     }
@@ -945,16 +934,16 @@ fun SettingsScreen(
         }
     }
 
-    // 5. Grouped Battery & System Permissions Studio
+    // 5. Grouped Battery & System Permissions Card
     val systemBatteryGroupCard: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             IosLiquidGlassSectionHeader(
                 title = AppStrings.systemBatteryGroupTitle(appLanguage)
             )
             Spacer(modifier = Modifier.height(6.dp))
-            GlassContainer(
+            TelecomCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                cornerRadius = 20.dp,
                 contentPadding = PaddingValues(14.dp)
             ) {
                 Column {
@@ -972,7 +961,7 @@ fun SettingsScreen(
                                 contentDescription = "Power Saving",
                                 size = 34.dp,
                                 iconSize = 18.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = RoundedCornerShape(10.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -988,7 +977,7 @@ fun SettingsScreen(
                                         AppStrings.powerSavingActive(appLanguage)
                                     else
                                         AppStrings.powerSavingInactive(appLanguage),
-                                    color = if (powerSavingMode) glassStyle.accentPrimary else glassStyle.textTertiary,
+                                    color = if (powerSavingMode) primaryBlue else glassStyle.textTertiary,
                                     fontSize = 11.sp
                                 )
                             }
@@ -1002,13 +991,13 @@ fun SettingsScreen(
                                 appHaptics.performSegmentSwitch()
                                 viewModel.togglePowerSavingMode(it)
                             },
-                            accentColor = glassStyle.accentPrimary,
+                            accentColor = primaryBlue,
                             modifier = Modifier.testTag("power_saving_switch")
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
@@ -1025,7 +1014,7 @@ fun SettingsScreen(
                                 contentDescription = "Permissions",
                                 size = 34.dp,
                                 iconSize = 18.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = RoundedCornerShape(10.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -1078,15 +1067,13 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(10.dp))
                         var showGuide by remember { mutableStateOf(false) }
 
+                        val guideShape = RoundedCornerShape(12.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .iosLiquidGlassSurface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    tintColor = glassStyle.accentPrimary,
-                                    isFilledAccent = false,
-                                    elevation = 0.dp
-                                )
+                                .clip(guideShape)
+                                .background(telecomWellBackground(glassStyle))
+                                .border(1.dp, telecomHairlineBorder(glassStyle), guideShape)
                                 .clickable { showGuide = true }
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1094,13 +1081,13 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = AppStrings.restrictedGuideQ(appLanguage),
-                                color = glassStyle.accentPrimary,
+                                color = primaryBlue,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
                                 text = AppStrings.viewGuide(appLanguage),
-                                color = glassStyle.accentPrimary,
+                                color = primaryBlue,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1120,12 +1107,11 @@ fun SettingsScreen(
         }
     }
 
-    // 9. Developer Branding & App Update Card
+    // 6. Developer Branding & App Update Card
     val developerCard: @Composable () -> Unit = {
-        GlassContainer(
+        TelecomCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
-            borderColor = glassStyle.accentSecondary.copy(alpha = 0.42f),
+            cornerRadius = 20.dp,
             contentPadding = PaddingValues(16.dp)
         ) {
             Column {
@@ -1146,7 +1132,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = AppStrings.developedBy(appLanguage),
-                            color = glassStyle.accentPrimary,
+                            color = primaryBlue,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -1181,11 +1167,11 @@ fun SettingsScreen(
                         viewModel.checkForAppUpdate(manual = true)
                     },
                     enabled = !isCheckingUpdate,
-                    containerColor = glassStyle.accentPrimary,
-                    contentColor = glassStyle.accentPrimary,
-                    isFilledAccent = false,
+                    containerColor = primaryBlue,
+                    contentColor = Color.White,
+                    isFilledAccent = true,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_check_update_button")
@@ -1193,7 +1179,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = if (isUpToDate) Icons.Default.CheckCircle else Icons.Default.SystemUpdate,
                         contentDescription = null,
-                        tint = glassStyle.accentPrimary,
+                        tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1203,7 +1189,7 @@ fun SettingsScreen(
                             isUpToDate -> if (appLanguage == AppLanguage.ARABIC) "أنت تستخدم أحدث إصدار ✓" else "You're on the latest version ✓"
                             else -> if (appLanguage == AppLanguage.ARABIC) "التحقق من التحديثات التلقائية" else "Check for In-App Updates"
                         },
-                        color = glassStyle.accentPrimary,
+                        color = Color.White,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1216,47 +1202,126 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = dimensions.screenPaddingHorizontal)
     ) {
-        Spacer(modifier = Modifier.height(chromePadding.calculateTopPadding() + 6.dp))
+        // Overlapping Royal Cobalt Blue Header + Elevated Profile & Plan Summary Hero Card
+        RoyalBlueHeroHeader(
+            overlapDp = 42.dp,
+            bottomPaddingAfterHero = 12.dp,
+            headerContent = {
+                RoyalTopBarRow(
+                    title = AppStrings.settingsTitle(appLanguage),
+                    subtitle = "HyperNet • ${appThemeMode.getDisplayName(appLanguage)}",
+                    appLanguage = appLanguage,
+                    showBackButton = onNavigateBack != null,
+                    onBackClick = onNavigateBack
+                )
+            },
+            heroCardContent = {
+                TelecomCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 20.dp,
+                    elevation = 6.dp,
+                    contentPadding = PaddingValues(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_brand_logo),
+                                contentDescription = "HyperNet",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "HyperNet",
+                                    color = glassStyle.textPrimary,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = "${FormatUtils.formatBytes(quota.usedBytes)} / $planCapLabel",
+                                    fontFamily = HyperMonoFontFamily,
+                                    color = primaryBlue,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
 
-        if (dimensions.isTablet) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
-            ) {
+                        IosLiquidGlassButton(
+                            onClick = {
+                                appHaptics.performConfirm()
+                                showPlanConfigSheet = true
+                            },
+                            containerColor = CyanTelecom,
+                            contentColor = Color.White,
+                            isFilledAccent = true,
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = AppStrings.editCap(appLanguage),
+                                color = Color.White,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimensions.screenPaddingHorizontal)
+        ) {
+            if (dimensions.isTablet) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
+                    ) {
+                        languageCard()
+                        appearanceStudioCard()
+                        dnsShortcutCard()
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
+                    ) {
+                        quotasAlertsGroupCard()
+                        systemBatteryGroupCard()
+                        developerCard()
+                    }
+                }
+            } else {
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
                 ) {
                     languageCard()
                     appearanceStudioCard()
                     dnsShortcutCard()
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
-                ) {
                     quotasAlertsGroupCard()
                     systemBatteryGroupCard()
                     developerCard()
                 }
             }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(dimensions.sectionSpacing)
-            ) {
-                languageCard()
-                appearanceStudioCard()
-                dnsShortcutCard()
-                quotasAlertsGroupCard()
-                systemBatteryGroupCard()
-                developerCard()
-            }
-        }
 
-        Spacer(modifier = Modifier.height(chromePadding.calculateBottomPadding()))
+            Spacer(modifier = Modifier.height(chromePadding.calculateBottomPadding()))
+        }
     }
 
     if (showThemeGallery) {
@@ -1293,39 +1358,24 @@ fun LanguagePillOption(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val shape = RoundedCornerShape(11.dp)
+    val activeAccent = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
-    val animatedBgTop by animateColorAsState(
+    val animatedBg by animateColorAsState(
         targetValue = when {
-            isSelected && glassStyle.isNeumorphic -> glassStyle.surfaceColor
-            isSelected && glassStyle.isDark -> glassStyle.accentPrimary.copy(alpha = 0.24f)
-            isSelected -> Color.White
+            isSelected && glassStyle.isDark -> activeAccent.copy(alpha = 0.22f)
+            isSelected -> RoyalBlueLightPill
             else -> Color.Transparent
         },
         animationSpec = tween(durationMillis = 220),
-        label = "lang_bg_top"
+        label = "lang_bg"
     )
-    val animatedBgBottom by animateColorAsState(
-        targetValue = when {
-            isSelected && glassStyle.isNeumorphic -> glassStyle.neumorphicBase
-            isSelected && glassStyle.isDark -> glassStyle.accentSecondary.copy(alpha = 0.14f)
-            isSelected -> glassStyle.accentPrimary.copy(alpha = 0.08f)
-            else -> Color.Transparent
-        },
+    val animatedBorder by animateColorAsState(
+        targetValue = if (isSelected) activeAccent else Color.Transparent,
         animationSpec = tween(durationMillis = 220),
-        label = "lang_bg_bottom"
-    )
-    val animatedBorderStart by animateColorAsState(
-        targetValue = if (isSelected) glassStyle.accentPrimary else Color.Transparent,
-        animationSpec = tween(durationMillis = 220),
-        label = "lang_border_start"
-    )
-    val animatedBorderEnd by animateColorAsState(
-        targetValue = if (isSelected) glassStyle.accentSecondary.copy(alpha = 0.65f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 220),
-        label = "lang_border_end"
+        label = "lang_border"
     )
     val animatedTextColor by animateColorAsState(
-        targetValue = if (isSelected) glassStyle.textPrimary else glassStyle.textSecondary,
+        targetValue = if (isSelected) activeAccent else glassStyle.textSecondary,
         animationSpec = tween(durationMillis = 200),
         label = "lang_text"
     )
@@ -1333,44 +1383,13 @@ fun LanguagePillOption(
     Box(
         modifier = modifier
             .height(48.dp)
-            .tactileSpringPress(pressedScale = 0.95f, onClick = onClick)
-            .then(
-                when {
-                    isSelected && glassStyle.isNeumorphic -> Modifier.neumorphicDepth(
-                        shape = shape,
-                        lightColor = glassStyle.neumorphicHighlight,
-                        darkColor = glassStyle.neumorphicShadow,
-                        offsetDp = 3.dp,
-                        surfaceColor = glassStyle.surfaceColor,
-                        blurDp = 6.dp
-                    )
-                    else -> Modifier
-                }
-            )
-            .then(
-                if (isSelected && glassStyle.iosLiquidGlassEnabled) {
-                    Modifier.iosLiquidGlassSurface(
-                        shape = shape,
-                        tintColor = glassStyle.accentPrimary,
-                        isFilledAccent = false,
-                        elevation = if (glassStyle.isNeumorphic) 0.dp else 4.dp
-                    )
-                } else {
-                    Modifier
-                        .clip(shape)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(animatedBgTop, animatedBgBottom)
-                            )
-                        )
-                        .border(
-                            width = if (isSelected) 1.2.dp else 0.dp,
-                            brush = Brush.linearGradient(
-                                colors = listOf(animatedBorderStart, animatedBorderEnd)
-                            ),
-                            shape = shape
-                        )
-                }
+            .tactileSpringPress(pressedScale = 0.96f, onClick = onClick)
+            .clip(shape)
+            .background(animatedBg)
+            .border(
+                width = if (isSelected) 1.2.dp else 0.dp,
+                color = animatedBorder,
+                shape = shape
             )
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
@@ -1406,14 +1425,14 @@ fun SmallThemeButton(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(13.dp)
 
     val animatedBg by animateColorAsState(
         targetValue = when {
             isSelected && glassStyle.isNeumorphic -> glassStyle.cardSubtleBg
             isSelected -> accentColor.copy(alpha = if (glassStyle.isDark) 0.22f else 0.14f)
             glassStyle.isNeumorphic -> glassStyle.neumorphicSurface
-            else -> glassStyle.cardSubtleBg
+            else -> telecomWellBackground(glassStyle)
         },
         animationSpec = tween(durationMillis = 200),
         label = "small_theme_bg"
@@ -1423,7 +1442,7 @@ fun SmallThemeButton(
         targetValue = when {
             isSelected -> accentColor
             glassStyle.isNeumorphic -> glassStyle.neumorphicBorderLight
-            else -> glassStyle.borderColor
+            else -> telecomHairlineBorder(glassStyle)
         },
         animationSpec = tween(durationMillis = 200),
         label = "small_theme_border"
@@ -1438,7 +1457,7 @@ fun SmallThemeButton(
     Box(
         modifier = modifier
             .height(48.dp)
-            .tactileSpringPress(pressedScale = 0.95f, onClick = onClick)
+            .tactileSpringPress(pressedScale = 0.96f, onClick = onClick)
             .then(
                 if (glassStyle.isNeumorphic) {
                     Modifier.neumorphicDepth(
@@ -1452,25 +1471,12 @@ fun SmallThemeButton(
                     )
                 } else Modifier
             )
-            .then(
-                if (glassStyle.iosLiquidGlassEnabled) {
-                    Modifier.iosLiquidGlassSurface(
-                        shape = shape,
-                        tintColor = if (isSelected) accentColor else glassStyle.textTertiary,
-                        isFilledAccent = false,
-                        isPressed = isSelected,
-                        elevation = if (glassStyle.isNeumorphic || !isSelected) 0.dp else 4.dp
-                    )
-                } else {
-                    Modifier
-                        .clip(shape)
-                        .background(animatedBg)
-                        .border(
-                            width = if (isSelected) 1.2.dp else 0.8.dp,
-                            color = animatedBorderColor,
-                            shape = shape
-                        )
-                }
+            .clip(shape)
+            .background(animatedBg)
+            .border(
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = animatedBorderColor,
+                shape = shape
             )
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center

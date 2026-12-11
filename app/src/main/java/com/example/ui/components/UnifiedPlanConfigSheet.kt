@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -65,11 +64,14 @@ import com.example.model.AppStrings
 import com.example.model.DataForecastCalculator
 import com.example.model.DataPlanQuota
 import com.example.model.FormatUtils
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
 
 /**
- * Unified Apple iOS 26 Liquid Glass / Neumorphic Bottom Sheet for configuring:
+ * Crisp Pure-White Telecom Bottom Sheet for configuring:
  * 1. Monthly Plan Data Cap (text input, stepped -10/-1/+1/+10, slider, quick chips)
  * 2. Billing Cycle Reset Day (1..31)
  * 3. Smart Quota Threshold Alerts (80% & 95%)
@@ -88,6 +90,7 @@ fun UnifiedPlanConfigSheet(
     val haptics = rememberAppHaptics()
     val focusManager = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     var limitValue by remember(quota.planLimitGB) {
         mutableStateOf(quota.planLimitGB.coerceIn(0.5f, 1000f))
@@ -111,7 +114,7 @@ fun UnifiedPlanConfigSheet(
         targetValue = when {
             previewPct >= 95f -> glassStyle.statusDanger
             previewPct >= 80f -> glassStyle.statusWarning
-            else -> glassStyle.accentPrimary
+            else -> primaryBlue
         },
         animationSpec = tween(240),
         label = "preview_status_color"
@@ -129,18 +132,18 @@ fun UnifiedPlanConfigSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (glassStyle.isNeumorphic) glassStyle.surfaceColor else glassStyle.surfaceTranslucent.copy(alpha = 0.96f),
+        containerColor = telecomCardBackground(glassStyle),
         contentColor = glassStyle.textPrimary,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        scrimColor = Color.Black.copy(alpha = 0.45f),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        scrimColor = Color(0x700F172A),
         dragHandle = {
             Box(
                 modifier = Modifier
                     .padding(top = 10.dp, bottom = 4.dp)
                     .width(44.dp)
-                    .height(4.5.dp)
+                    .height(4.dp)
                     .clip(CircleShape)
-                    .background(glassStyle.textTertiary.copy(alpha = 0.45f))
+                    .background(telecomHairlineBorder(glassStyle))
             )
         }
     ) {
@@ -167,7 +170,7 @@ fun UnifiedPlanConfigSheet(
                         contentDescription = AppStrings.planConfigSheetTitle(appLanguage),
                         size = 40.dp,
                         iconSize = 20.dp,
-                        tintColor = glassStyle.accentPrimary,
+                        tintColor = primaryBlue,
                         shape = RoundedCornerShape(12.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -202,13 +205,16 @@ fun UnifiedPlanConfigSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             // 2. Live Preview Telemetry Card
-            val sectionShape = RoundedCornerShape(20.dp)
+            val sectionShape = RoundedCornerShape(18.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(sectionShape)
-                    .background(previewStatusColor.copy(alpha = if (glassStyle.isDark) 0.12f else 0.08f))
-                    .border(1.dp, previewStatusColor.copy(alpha = 0.40f), sectionShape)
+                    .background(
+                        if (glassStyle.isDark) previewStatusColor.copy(alpha = 0.12f)
+                        else RoyalBlueLightPill.copy(alpha = 0.45f)
+                    )
+                    .border(1.dp, previewStatusColor.copy(alpha = 0.35f), sectionShape)
                     .padding(14.dp)
             ) {
                 Column {
@@ -217,19 +223,11 @@ fun UnifiedPlanConfigSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(previewStatusColor.copy(alpha = 0.18f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = AppStrings.planConfigLivePreview(appLanguage),
-                                color = previewStatusColor,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
+                        TelecomBadgePill(
+                            text = AppStrings.planConfigLivePreview(appLanguage),
+                            containerColor = previewStatusColor.copy(alpha = 0.14f),
+                            contentColor = previewStatusColor
+                        )
 
                         Text(
                             text = "%.1f%%".format(previewPct),
@@ -294,7 +292,7 @@ fun UnifiedPlanConfigSheet(
                                 .clip(CircleShape)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(glassStyle.accentSecondary, previewStatusColor)
+                                        listOf(CyanTelecom, previewStatusColor)
                                     )
                                 )
                         )
@@ -309,8 +307,8 @@ fun UnifiedPlanConfigSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(sectionShape)
-                    .background(glassStyle.cardSubtleBg)
-                    .border(0.9.dp, glassStyle.borderColor.copy(alpha = 0.55f), sectionShape)
+                    .background(telecomWellBackground(glassStyle))
+                    .border(1.dp, telecomHairlineBorder(glassStyle), sectionShape)
                     .padding(14.dp)
             ) {
                 Column {
@@ -336,7 +334,7 @@ fun UnifiedPlanConfigSheet(
                             Text(
                                 text = "GB",
                                 fontFamily = HyperMonoFontFamily,
-                                color = glassStyle.accentPrimary,
+                                color = primaryBlue,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(end = 12.dp)
                             )
@@ -351,10 +349,10 @@ fun UnifiedPlanConfigSheet(
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = glassStyle.accentPrimary,
-                            unfocusedBorderColor = glassStyle.borderColor,
-                            focusedContainerColor = glassStyle.surfaceColor.copy(alpha = 0.45f),
-                            unfocusedContainerColor = glassStyle.surfaceColor.copy(alpha = 0.35f),
+                            focusedBorderColor = primaryBlue,
+                            unfocusedBorderColor = telecomHairlineBorder(glassStyle),
+                            focusedContainerColor = telecomCardBackground(glassStyle),
+                            unfocusedContainerColor = telecomCardBackground(glassStyle),
                             focusedTextColor = glassStyle.textPrimary,
                             unfocusedTextColor = glassStyle.textPrimary
                         ),
@@ -371,16 +369,14 @@ fun UnifiedPlanConfigSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf(-10f to "-10G", -1f to "-1G", 1f to "+1G", 10f to "+10G").forEach { (delta, label) ->
+                            val chipShape = RoundedCornerShape(11.dp)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minHeight = 40.dp)
-                                    .iosLiquidGlassSurface(
-                                        shape = RoundedCornerShape(11.dp),
-                                        tintColor = glassStyle.accentSecondary,
-                                        isFilledAccent = false,
-                                        elevation = 0.dp
-                                    )
+                                    .clip(chipShape)
+                                    .background(telecomCardBackground(glassStyle))
+                                    .border(1.dp, telecomHairlineBorder(glassStyle), chipShape)
                                     .clickable {
                                         haptics.performSegmentSwitch()
                                         val next = (parsedCapGB + delta).coerceIn(1f, 10000f)
@@ -392,7 +388,7 @@ fun UnifiedPlanConfigSheet(
                                 Text(
                                     text = label,
                                     fontFamily = HyperMonoFontFamily,
-                                    color = glassStyle.accentSecondary,
+                                    color = primaryBlue,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -410,8 +406,8 @@ fun UnifiedPlanConfigSheet(
                         },
                         valueRange = 1f..1000f,
                         colors = SliderDefaults.colors(
-                            thumbColor = glassStyle.accentPrimary,
-                            activeTrackColor = glassStyle.accentPrimary,
+                            thumbColor = primaryBlue,
+                            activeTrackColor = primaryBlue,
                             inactiveTrackColor = glassStyle.progressTrackBg
                         ),
                         modifier = Modifier
@@ -427,15 +423,23 @@ fun UnifiedPlanConfigSheet(
                     ) {
                         listOf(10f, 50f, 100f, 250f, 500f, 1000f).forEach { preset ->
                             val isSelected = (kotlin.math.abs(parsedCapGB - preset) < 0.5f)
+                            val presetShape = RoundedCornerShape(10.dp)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minHeight = 36.dp)
-                                    .iosLiquidGlassSurface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        tintColor = if (isSelected) glassStyle.accentPrimary else glassStyle.cardSubtleBg,
-                                        isFilledAccent = isSelected,
-                                        elevation = if (isSelected) 3.dp else 0.dp
+                                    .clip(presetShape)
+                                    .background(
+                                        when {
+                                            isSelected && !glassStyle.isDark -> RoyalBlueLightPill
+                                            isSelected -> primaryBlue.copy(alpha = 0.25f)
+                                            else -> telecomCardBackground(glassStyle)
+                                        }
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) primaryBlue else telecomHairlineBorder(glassStyle),
+                                        presetShape
                                     )
                                     .clickable {
                                         haptics.performSegmentSwitch()
@@ -447,7 +451,7 @@ fun UnifiedPlanConfigSheet(
                                 Text(
                                     text = if (preset >= 1000f) "1T" else "${preset.toInt()}G",
                                     fontFamily = HyperMonoFontFamily,
-                                    color = if (isSelected) glassStyle.onAccentPrimary else glassStyle.textSecondary,
+                                    color = if (isSelected) primaryBlue else glassStyle.textSecondary,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -459,17 +463,16 @@ fun UnifiedPlanConfigSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 4. Billing Cycle Start Day + Smart Alerts in one Apple Grouped Panel
+            // 4. Billing Cycle Start Day + Smart Alerts
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(sectionShape)
-                    .background(glassStyle.cardSubtleBg)
-                    .border(0.9.dp, glassStyle.borderColor.copy(alpha = 0.55f), sectionShape)
+                    .background(telecomWellBackground(glassStyle))
+                    .border(1.dp, telecomHairlineBorder(glassStyle), sectionShape)
                     .padding(14.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Cycle Day Stepper
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -484,7 +487,7 @@ fun UnifiedPlanConfigSheet(
                                 contentDescription = null,
                                 size = 32.dp,
                                 iconSize = 16.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = RoundedCornerShape(10.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -513,14 +516,14 @@ fun UnifiedPlanConfigSheet(
                                 contentDescription = "Decrease Day",
                                 visualSize = 36.dp,
                                 iconSize = 17.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = CircleShape
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "$cycleDay",
                                 fontFamily = HyperMonoFontFamily,
-                                color = glassStyle.accentPrimary,
+                                color = primaryBlue,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -534,15 +537,14 @@ fun UnifiedPlanConfigSheet(
                                 contentDescription = "Increase Day",
                                 visualSize = 36.dp,
                                 iconSize = 17.dp,
-                                tintColor = glassStyle.accentPrimary,
+                                tintColor = primaryBlue,
                                 shape = CircleShape
                             )
                         }
                     }
 
-                    IosLiquidGlassInsetDivider(startIndent = 0.dp)
+                    TelecomHairlineDivider()
 
-                    // Alert 80% & Alert 95%
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -630,10 +632,10 @@ fun UnifiedPlanConfigSheet(
             ) {
                 IosLiquidGlassButton(
                     onClick = onDismiss,
-                    containerColor = glassStyle.cardSubtleBg,
+                    containerColor = telecomWellBackground(glassStyle),
                     contentColor = glassStyle.textSecondary,
-                    isFilledAccent = false,
-                    shape = RoundedCornerShape(16.dp),
+                    isFilledAccent = true,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
@@ -650,22 +652,22 @@ fun UnifiedPlanConfigSheet(
                         onSave(parsedCapGB, cycleDay, alert80, alert95)
                         onDismiss()
                     },
-                    containerColor = glassStyle.accentPrimary,
-                    contentColor = glassStyle.onAccentPrimary,
+                    containerColor = CyanTelecom,
+                    contentColor = Color.White,
                     isFilledAccent = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1.4f)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = glassStyle.onAccentPrimary,
+                        tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = AppStrings.saveConfigBtn(appLanguage),
-                        color = glassStyle.onAccentPrimary,
+                        color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )

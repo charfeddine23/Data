@@ -12,14 +12,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -54,23 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -85,19 +73,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
+import com.example.ui.theme.TelecomBorder
+import com.example.ui.theme.TelecomCardWhite
+import com.example.ui.theme.TelecomWellBg
 import com.example.ui.theme.contrastOnColor
 import kotlin.math.roundToInt
 
 /**
- * Apple iOS 26 Liquid Glass optical lens surface modifier.
- *
- * When enabled (via [LocalLiquidGlass.current.iosLiquidGlassEnabled] and [enabled]), applies:
- * 1. Multi-stop translucent refractive body tint over frosted lens glass
- * 2. Curved top specular meniscus dome highlight across upper ~46% + bright pinpoint top edge catchlight
- * 3. Diagonal internal edge light bounce along the bottom rim
- * 4. Chromatic dispersion crystalline bevel rim (crystalline pure white -> prismatic cyan/accent tint -> bounce)
- *
- * When disabled, gracefully renders a crisp flat/frosted matte container synchronized to active theme tokens.
+ * Clean Crisp Fintech Surface Modifier (replaces translucent glass blur & rim smears).
+ * Uses solid elevated pure white (#FFFFFF) in light mode or theme surface color in dark mode,
+ * crisp 1dp border, and subtle soft shadow.
  */
 fun Modifier.iosLiquidGlassSurface(
     shape: Shape = RoundedCornerShape(18.dp),
@@ -106,150 +93,59 @@ fun Modifier.iosLiquidGlassSurface(
     isPressed: Boolean = false,
     cornerRadius: Dp = 18.dp,
     enabled: Boolean = true,
-    elevation: Dp = 6.dp,
+    elevation: Dp = 2.dp,
     bodyAlphaOverride: Float? = null,
     useInteriorShadow: Boolean = true
 ): Modifier = composed {
     val glassStyle = LocalLiquidGlass.current
-    val active = enabled && glassStyle.iosLiquidGlassEnabled
+    val resolvedTint = if (tintColor != Color.Unspecified) tintColor else glassStyle.accentPrimary
 
-    val resolvedTint = when {
-        tintColor != Color.Unspecified -> tintColor
-        else -> glassStyle.accentPrimary
+    val bgColor = when {
+        isFilledAccent -> resolvedTint
+        tintColor != Color.Unspecified && bodyAlphaOverride != null ->
+            resolvedTint.copy(alpha = bodyAlphaOverride)
+        else -> if (glassStyle.isDark) glassStyle.cardSubtleBg else TelecomWellBg
     }
 
-    val pressBoost = if (isPressed) 0.16f else 0f
+    val borderColor = when {
+        isFilledAccent -> Color.Transparent
+        tintColor != Color.Unspecified && tintColor != glassStyle.accentPrimary ->
+            tintColor.copy(alpha = 0.28f)
+        else -> if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
+    }
 
-    if (!active) {
-        val matteBg = if (isFilledAccent) {
-            resolvedTint
-        } else {
-            glassStyle.cardSubtleBg.copy(alpha = 0.94f)
-        }
-        val matteBorder = if (isFilledAccent) {
-            Color.Transparent
-        } else {
-            glassStyle.borderColor.copy(alpha = 0.55f)
-        }
-        this
-            .clip(shape)
-            .background(matteBg, shape)
-            .drawBehind {
-                if (matteBorder != Color.Transparent) {
-                    val strokePx = 1.dp.toPx()
-                    val outline = shape.createOutline(size, layoutDirection, this)
-                    drawOutline(outline = outline, color = matteBorder, style = Stroke(width = strokePx))
-                }
-            }
+    val effectiveElevation = if (useInteriorShadow && !glassStyle.isNeumorphic && elevation > 0.dp) {
+        elevation.coerceAtMost(4.dp)
     } else {
-        val isUltraSheer = bodyAlphaOverride != null && bodyAlphaOverride <= 0.12f
-        val lensBase = when {
-            isFilledAccent -> resolvedTint.copy(alpha = if (glassStyle.isDark) 0.90f else 0.96f)
-            bodyAlphaOverride != null -> resolvedTint
-                .copy(alpha = 0.28f)
-                .compositeOver(glassStyle.surfaceTranslucent)
-                .copy(alpha = bodyAlphaOverride)
-            else -> resolvedTint
-                .copy(alpha = if (glassStyle.isDark) 0.16f else 0.11f)
-                .compositeOver(glassStyle.surfaceTranslucent.copy(alpha = if (glassStyle.isDark) 0.68f else 0.84f))
-        }
-
-        val lensMid = when {
-            isFilledAccent -> resolvedTint.copy(alpha = if (glassStyle.isDark) 0.84f else 0.92f)
-            bodyAlphaOverride != null -> glassStyle.surfaceColor.copy(alpha = bodyAlphaOverride)
-            else -> glassStyle.surfaceColor.copy(alpha = if (glassStyle.isDark) 0.62f else 0.78f)
-        }
-
-        val lensBottom = when {
-            isFilledAccent -> resolvedTint
-                .copy(alpha = 0.76f)
-                .compositeOver(if (glassStyle.isDark) Color(0xFF040814) else Color(0xFF0F172A))
-            bodyAlphaOverride != null -> glassStyle.cardSubtleBg.copy(alpha = bodyAlphaOverride)
-            else -> glassStyle.cardSubtleBg.copy(alpha = if (glassStyle.isDark) 0.76f else 0.90f)
-        }
-
-        val specularTopAlpha = when {
-            isUltraSheer -> ((if (glassStyle.isDark) 0.16f else 0.36f) + pressBoost).coerceAtMost(0.60f)
-            else -> ((if (isFilledAccent) 0.48f else if (glassStyle.isDark) 0.30f else 0.82f) + pressBoost).coerceAtMost(0.95f)
-        }
-        val specularMidAlpha = when {
-            isUltraSheer -> if (glassStyle.isDark) 0.02f else 0.05f
-            isFilledAccent -> 0.10f
-            glassStyle.isDark -> 0.06f
-            else -> 0.18f
-        }
-        val bottomBounceAlpha = (if (isUltraSheer) 0.10f else if (isFilledAccent) 0.28f else 0.18f) + pressBoost * 0.5f
-
-        val prismaticSecondary = glassStyle.accentSecondary.copy(alpha = if (isFilledAccent) 0.55f else 0.38f)
-        val rimStrokeBrush = Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = if (glassStyle.isDark) 0.82f else 0.96f),
-                Color.White.copy(alpha = if (glassStyle.isDark) 0.20f else 0.48f),
-                resolvedTint.copy(alpha = if (isFilledAccent) 0.78f else 0.48f),
-                prismaticSecondary,
-                Color.White.copy(alpha = if (glassStyle.isDark) 0.48f else 0.74f)
-            ),
-            start = Offset.Zero,
-            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-        )
-
-        val shadowModifier = if (useInteriorShadow && elevation > 0.dp && !glassStyle.isNeumorphic) {
-            Modifier.shadow(
-                elevation = elevation,
-                shape = shape,
-                ambientColor = resolvedTint.copy(alpha = if (glassStyle.isDark) 0.38f else 0.16f),
-                spotColor = resolvedTint.copy(alpha = if (glassStyle.isDark) 0.45f else 0.22f)
-            )
-        } else {
-            Modifier
-        }
-
-        this
-            .then(shadowModifier)
-            .clip(shape)
-            .background(
-                brush = Brush.verticalGradient(listOf(lensBase, lensMid, lensBottom)),
-                shape = shape
-            )
-            .drawBehind {
-                val outline = shape.createOutline(size, layoutDirection, this)
-                val clipShapePath = Path().apply {
-                    when (outline) {
-                        is Outline.Rectangle -> addRect(outline.rect)
-                        is Outline.Rounded -> addRoundRect(outline.roundRect)
-                        is Outline.Generic -> addPath(outline.path)
-                    }
-                }
-
-                // Crisp top rim pinpoint catchlight strictly on the upper border edge (never behind words)
-                clipPath(clipShapePath) {
-                    drawLine(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = (specularTopAlpha * 0.85f).coerceAtMost(0.80f)),
-                                Color.Transparent
-                            )
-                        ),
-                        start = Offset(size.width * 0.12f, 0.9.dp.toPx()),
-                        end = Offset(size.width * 0.88f, 0.9.dp.toPx()),
-                        strokeWidth = 0.9.dp.toPx()
-                    )
-                }
-
-                // Prismatic chromatic glass bevel border
-                val strokePx = 1.15.dp.toPx()
-                drawOutline(
-                    outline = outline,
-                    brush = rimStrokeBrush,
-                    style = Stroke(width = strokePx)
-                )
-            }
+        0.dp
     }
+
+    val shadowMod = if (effectiveElevation > 0.dp) {
+        Modifier.shadow(
+            elevation = effectiveElevation,
+            shape = shape,
+            spotColor = Color(0x160F172A),
+            ambientColor = Color(0x0A0F172A)
+        )
+    } else {
+        Modifier
+    }
+
+    this
+        .then(shadowMod)
+        .clip(shape)
+        .background(bgColor, shape)
+        .then(
+            if (borderColor != Color.Transparent) {
+                Modifier.border(1.dp, borderColor, shape)
+            } else {
+                Modifier
+            }
+        )
 }
 
 /**
- * Apple iOS 26 Liquid Glass Squircle / Circular Icon Badge.
+ * Crisp Fintech Icon Badge (clean circular or rounded well with 1dp border or solid accent fill).
  */
 @Composable
 fun IosLiquidGlassIconBadge(
@@ -259,20 +155,36 @@ fun IosLiquidGlassIconBadge(
     size: Dp = 40.dp,
     iconSize: Dp = 20.dp,
     tintColor: Color = LocalLiquidGlass.current.accentPrimary,
-    shape: Shape = RoundedCornerShape(13.dp),
+    shape: Shape = CircleShape,
     isFilled: Boolean = false
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val badgeBg = when {
+        isFilled -> tintColor
+        !glassStyle.isDark && tintColor == RoyalBlueActive -> RoyalBlueLightPill
+        else -> tintColor.copy(alpha = if (glassStyle.isDark) 0.16f else 0.11f)
+    }
     val resolvedIconColor = if (isFilled) contrastOnColor(tintColor) else tintColor
 
     Box(
         modifier = modifier
             .size(size)
-            .iosLiquidGlassSurface(
-                shape = shape,
-                tintColor = tintColor,
-                isFilledAccent = isFilled,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
+            .clip(shape)
+            .background(badgeBg, shape)
+            .then(
+                if (!isFilled) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = if (!glassStyle.isDark && tintColor == RoyalBlueActive) {
+                            RoyalBlueActive.copy(alpha = 0.18f)
+                        } else {
+                            tintColor.copy(alpha = 0.22f)
+                        },
+                        shape = shape
+                    )
+                } else {
+                    Modifier
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -286,7 +198,7 @@ fun IosLiquidGlassIconBadge(
 }
 
 /**
- * Interactive Apple iOS 26 Liquid Glass Icon Button with spring tactile bounce & 48dp accessible hit area.
+ * Clean Tactile Icon Button with 48dp minimum accessible hit target.
  */
 @Composable
 fun IosLiquidGlassIconButton(
@@ -294,7 +206,7 @@ fun IosLiquidGlassIconButton(
     icon: ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    visualSize: Dp = 42.dp,
+    visualSize: Dp = 40.dp,
     iconSize: Dp = 20.dp,
     tintColor: Color = LocalLiquidGlass.current.accentPrimary,
     shape: Shape = CircleShape,
@@ -306,13 +218,24 @@ fun IosLiquidGlassIconButton(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.89f else 1f,
+        targetValue = if (isPressed && enabled) 0.90f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "ios_glass_icon_btn_scale"
+        label = "clean_icon_btn_scale"
     )
+
+    val containerBg = when {
+        isFilled -> tintColor
+        glassStyle.isDark -> glassStyle.surfaceColor
+        else -> TelecomCardWhite
+    }
+    val borderCol = when {
+        isFilled -> Color.Transparent
+        glassStyle.isDark -> glassStyle.borderColor.copy(alpha = 0.45f)
+        else -> TelecomBorder
+    }
 
     val resolvedIconColor = when {
         !enabled -> glassStyle.textTertiary
@@ -329,7 +252,7 @@ fun IosLiquidGlassIconButton(
             }
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(bounded = false, radius = 26.dp, color = tintColor),
+                indication = ripple(bounded = false, radius = 24.dp, color = tintColor),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick
@@ -339,12 +262,15 @@ fun IosLiquidGlassIconButton(
         Box(
             modifier = Modifier
                 .size(visualSize)
-                .iosLiquidGlassSurface(
-                    shape = shape,
-                    tintColor = tintColor,
-                    isFilledAccent = isFilled,
-                    isPressed = isPressed,
-                    elevation = if (glassStyle.iosLiquidGlassEnabled && enabled) 5.dp else 0.dp
+                .shadow(elevation = if (enabled) 2.dp else 0.dp, shape = shape, spotColor = Color(0x160F172A))
+                .clip(shape)
+                .background(containerBg, shape)
+                .then(
+                    if (borderCol != Color.Transparent) {
+                        Modifier.border(1.dp, borderCol, shape)
+                    } else {
+                        Modifier
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -359,7 +285,7 @@ fun IosLiquidGlassIconButton(
 }
 
 /**
- * Interactive Apple iOS 26 Liquid Glass Capsule / Pill Button.
+ * Clean Solid Pill / Capsule CTA Button (solid Cobalt / Cyan filled or clean outlined white).
  */
 @Composable
 fun IosLiquidGlassButton(
@@ -368,7 +294,7 @@ fun IosLiquidGlassButton(
     containerColor: Color = LocalLiquidGlass.current.accentPrimary,
     contentColor: Color = Color.Unspecified,
     isFilledAccent: Boolean = true,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = CircleShape,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
@@ -383,19 +309,32 @@ fun IosLiquidGlassButton(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "ios_glass_btn_scale"
+        label = "clean_btn_scale"
     )
 
     val animatedBg by animateColorAsState(
-        targetValue = if (enabled) containerColor else glassStyle.cardSubtleBg,
-        label = "ios_glass_btn_bg"
+        targetValue = when {
+            !enabled -> glassStyle.cardSubtleBg
+            isFilledAccent -> containerColor
+            glassStyle.isDark -> glassStyle.surfaceColor
+            else -> TelecomCardWhite
+        },
+        label = "clean_btn_bg"
     )
+
+    val borderCol = when {
+        !enabled -> TelecomBorder.copy(alpha = 0.5f)
+        isFilledAccent -> Color.Transparent
+        containerColor != glassStyle.accentPrimary -> containerColor.copy(alpha = 0.45f)
+        glassStyle.isDark -> glassStyle.borderColor.copy(alpha = 0.55f)
+        else -> TelecomBorder
+    }
 
     val resolvedContentColor = when {
         !enabled -> glassStyle.textTertiary
         contentColor != Color.Unspecified -> contentColor
-        isFilledAccent -> contrastOnColor(animatedBg)
-        else -> glassStyle.textPrimary
+        isFilledAccent -> contrastOnColor(containerColor)
+        else -> containerColor
     }
 
     Row(
@@ -405,12 +344,19 @@ fun IosLiquidGlassButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .iosLiquidGlassSurface(
+            .shadow(
+                elevation = if (isFilledAccent && enabled) 3.dp else 1.dp,
                 shape = shape,
-                tintColor = animatedBg,
-                isFilledAccent = isFilledAccent && enabled,
-                isPressed = isPressed,
-                elevation = if (glassStyle.iosLiquidGlassEnabled && enabled) 7.dp else 0.dp
+                spotColor = Color(0x1E0A3FC4)
+            )
+            .clip(shape)
+            .background(animatedBg, shape)
+            .then(
+                if (borderCol != Color.Transparent) {
+                    Modifier.border(1.dp, borderCol, shape)
+                } else {
+                    Modifier
+                }
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -430,7 +376,7 @@ fun IosLiquidGlassButton(
 }
 
 /**
- * Apple iOS 26 Spotlight-style Capsule Frosted Search Field.
+ * Clean Crisp Pill Search Input matching the Telecom Fintech card aesthetic.
  */
 @Composable
 fun IosLiquidGlassSearchBar(
@@ -442,18 +388,17 @@ fun IosLiquidGlassSearchBar(
     onSearchDone: (() -> Unit)? = null
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val pillShape = RoundedCornerShape(24.dp)
+    val pillShape = RoundedCornerShape(16.dp)
+    val inputBg = if (glassStyle.isDark) glassStyle.cardSubtleBg else TelecomWellBg
+    val borderCol = if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
-            .iosLiquidGlassSurface(
-                shape = pillShape,
-                tintColor = glassStyle.accentPrimary,
-                isFilledAccent = false,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-            )
+            .height(48.dp)
+            .clip(pillShape)
+            .background(inputBg)
+            .border(1.dp, borderCol, pillShape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -498,22 +443,30 @@ fun IosLiquidGlassSearchBar(
 
         if (query.isNotEmpty()) {
             Spacer(modifier = Modifier.width(6.dp))
-            IosLiquidGlassIconButton(
-                onClick = { onQueryChange("") },
-                icon = Icons.Default.Clear,
-                contentDescription = "Clear",
-                visualSize = 30.dp,
-                iconSize = 15.dp,
-                tintColor = glassStyle.textTertiary,
-                shape = CircleShape
-            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(if (glassStyle.isDark) glassStyle.surfaceColor else Color.White)
+                    .border(1.dp, borderCol, CircleShape)
+                    .clickable { onQueryChange("") },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = "Clear",
+                    tint = glassStyle.textSecondary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
 
 /**
- * Fluid iOS 26 Segmented Picker with a spring-animated Liquid Glass droplet indicator
- * that smoothly glides behind the active selection.
+ * Crisp Fintech Segmented Picker matching Screenshot 1 ("Daily / Weekly"):
+ * Clean white/slate outer capsule track with smooth sliding Soft Ice Blue pill (#DBEAFE) in light mode
+ * and bold Royal Blue (#0D47CC) active text.
  */
 @Composable
 fun IosLiquidGlassSegmentedControl(
@@ -526,8 +479,8 @@ fun IosLiquidGlassSegmentedControl(
     if (options.isEmpty()) return
     val glassStyle = LocalLiquidGlass.current
     val density = LocalDensity.current
-    val outerShape = RoundedCornerShape(18.dp)
-    val thumbShape = RoundedCornerShape(14.dp)
+    val outerShape = CircleShape
+    val thumbShape = CircleShape
 
     val clampedSelected = selectedIndex.coerceIn(0, options.lastIndex)
     val thumbIndexAnim = remember { Animatable(clampedSelected.toFloat()) }
@@ -536,29 +489,29 @@ fun IosLiquidGlassSegmentedControl(
         thumbIndexAnim.animateTo(
             targetValue = clampedSelected.toFloat(),
             animationSpec = spring(
-                dampingRatio = 0.72f,
-                stiffness = Spring.StiffnessMediumLow
+                dampingRatio = 0.78f,
+                stiffness = Spring.StiffnessMedium
             )
         )
     }
+
+    val trackBg = if (glassStyle.isDark) glassStyle.cardSubtleBg else TelecomCardWhite
+    val trackBorder = if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
+    val activePillBg = if (glassStyle.isDark) {
+        glassStyle.accentPrimary.copy(alpha = 0.22f)
+    } else {
+        RoyalBlueLightPill
+    }
+    val activeTextCol = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(48.dp)
                 .clip(outerShape)
-                .background(
-                    if (glassStyle.isDark) glassStyle.cardSubtleBg.copy(alpha = 0.85f)
-                    else glassStyle.cardSubtleBg.copy(alpha = 0.90f)
-                )
-                .drawBehind {
-                    drawOutline(
-                        outline = outerShape.createOutline(size, layoutDirection, this),
-                        color = glassStyle.borderColor.copy(alpha = 0.5f),
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                }
+                .background(trackBg)
+                .border(1.dp, trackBorder, outerShape)
                 .padding(4.dp)
         ) {
             val totalInnerWidthPx = with(density) { maxWidth.toPx() }
@@ -566,20 +519,14 @@ fun IosLiquidGlassSegmentedControl(
             val slotWidthDp = with(density) { slotWidthPx.toDp() }
             val currentOffsetPx = thumbIndexAnim.value * slotWidthPx
 
-            // Fluid sliding optical thumb outline (no murky highlight behind words)
+            // Active Soft Ice-Blue Capsule
             Box(
                 modifier = Modifier
                     .offset { IntOffset(currentOffsetPx.roundToInt(), 0) }
                     .width(slotWidthDp)
                     .fillMaxHeight()
-                    .iosLiquidGlassSurface(
-                        shape = thumbShape,
-                        tintColor = glassStyle.accentPrimary,
-                        isFilledAccent = false,
-                        elevation = 0.dp,
-                        bodyAlphaOverride = if (glassStyle.isDark) 0.10f else 0.30f,
-                        useInteriorShadow = false
-                    )
+                    .clip(thumbShape)
+                    .background(activePillBg)
             )
 
             Row(
@@ -589,8 +536,8 @@ fun IosLiquidGlassSegmentedControl(
                 options.forEachIndexed { index, label ->
                     val isSelected = (index == clampedSelected)
                     val textColor by animateColorAsState(
-                        targetValue = if (isSelected) glassStyle.textPrimary else glassStyle.textSecondary,
-                        animationSpec = tween(180),
+                        targetValue = if (isSelected) activeTextCol else glassStyle.textSecondary,
+                        animationSpec = tween(160),
                         label = "seg_text_color"
                     )
 
@@ -598,7 +545,7 @@ fun IosLiquidGlassSegmentedControl(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .defaultMinSize(minHeight = 48.dp)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clip(thumbShape)
                             .clickable { onSelect(index) }
                             .then(optionModifier(index)),
@@ -606,7 +553,7 @@ fun IosLiquidGlassSegmentedControl(
                     ) {
                         AnimatedContent(
                             targetState = label,
-                            transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(120)) },
+                            transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(100)) },
                             label = "seg_label"
                         ) { target ->
                             Text(
@@ -627,7 +574,8 @@ fun IosLiquidGlassSegmentedControl(
 }
 
 /**
- * Apple iOS 26 Liquid Glass Pill Switch with elongated optical droplet thumb & bouncy spring motion.
+ * Bold Royal Blue Pill Switch matching Screenshot 1 & 2:
+ * Solid #0D47CC track when active, #CBD5E1 off, and pure-white circular thumb.
  */
 @Composable
 fun IosLiquidGlassSwitch(
@@ -638,23 +586,24 @@ fun IosLiquidGlassSwitch(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val thumbOffsetDp by animateDpAsState(
-        targetValue = if (checked) 24.dp else 0.dp,
+        targetValue = if (checked) 22.dp else 0.dp,
         animationSpec = spring(
-            dampingRatio = 0.65f,
+            dampingRatio = 0.70f,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "ios_switch_offset"
+        label = "clean_switch_offset"
     )
+    val inactiveTrack = if (glassStyle.isDark) glassStyle.progressTrackBg else Color(0xFFCBD5E1)
     val trackColor by animateColorAsState(
-        targetValue = if (checked) accentColor else glassStyle.progressTrackBg,
-        animationSpec = tween(220),
-        label = "ios_switch_track"
+        targetValue = if (checked) accentColor else inactiveTrack,
+        animationSpec = tween(180),
+        label = "clean_switch_track"
     )
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = modifier
-                .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
+                .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -665,37 +614,19 @@ fun IosLiquidGlassSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 56.dp, height = 32.dp)
-                    .iosLiquidGlassSurface(
-                        shape = RoundedCornerShape(16.dp),
-                        tintColor = trackColor,
-                        isFilledAccent = checked,
-                        elevation = if (checked && glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-                    )
+                    .size(width = 52.dp, height = 30.dp)
+                    .clip(CircleShape)
+                    .background(trackColor)
                     .padding(3.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                // Optical frosted droplet knob
                 Box(
                     modifier = Modifier
                         .offset(x = thumbOffsetDp)
-                        .size(width = 26.dp, height = 26.dp)
-                        .shadow(elevation = 3.dp, shape = CircleShape)
+                        .size(24.dp)
+                        .shadow(elevation = 2.dp, shape = CircleShape)
                         .clip(CircleShape)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.White,
-                                    if (glassStyle.isDark) Color(0xFFE2E8F0) else Color(0xFFF8FAFC)
-                                )
-                            )
-                        )
-                        .drawBehind {
-                            drawCircle(
-                                color = Color.White.copy(alpha = 0.9f),
-                                style = Stroke(width = 0.8.dp.toPx())
-                            )
-                        }
+                        .background(Color.White)
                 )
             }
         }
@@ -703,7 +634,7 @@ fun IosLiquidGlassSwitch(
 }
 
 /**
- * Apple iOS Settings-style uppercase/clean section eyebrow header.
+ * Clean Fintech section eyebrow header.
  */
 @Composable
 fun IosLiquidGlassSectionHeader(
@@ -715,16 +646,16 @@ fun IosLiquidGlassSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
             color = glassStyle.textSecondary,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.7.sp,
+            letterSpacing = 0.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -735,7 +666,7 @@ fun IosLiquidGlassSectionHeader(
 }
 
 /**
- * Hairline refractive inset divider inside grouped Apple iOS Liquid Glass panels.
+ * Crisp 1dp hairline divider inside grouped cards (#E2E8F0 light / slate dark).
  */
 @Composable
 fun IosLiquidGlassInsetDivider(
@@ -747,14 +678,7 @@ fun IosLiquidGlassInsetDivider(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = startIndent)
-            .height(0.8.dp)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        glassStyle.borderColor.copy(alpha = if (glassStyle.isDark) 0.35f else 0.45f),
-                        glassStyle.borderColor.copy(alpha = 0.08f)
-                    )
-                )
-            )
+            .height(1.dp)
+            .background(telecomHairlineBorder(glassStyle))
     )
 }

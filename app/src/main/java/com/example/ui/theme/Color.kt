@@ -4,54 +4,62 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // =========================================================================
-// 0. LUXURIOUS PEARL & PLATINUM LIGHT PALETTE (Flagship Luxury Aesthetic)
-// Background: Soft, warm pearl/platinum off-white (#F4F6F9 to #E9ECEF)
-// Surface: Crystalline pure white (#FFFFFF)
-// SurfaceTranslucent: Frosted white glass (#F8FFFFFF with ultra-fine blur)
-// Primary: High-end Royal Electric Azure (#0066FF)
-// Accent: Refined Royal Violet (#7C3AED)
-// Border: Ultra-fine frosted glass rim (#14111827 ~ 8% opacity)
-// BorderSubtle: Soft ambient border (#0A111827 ~ 4% opacity)
-// CardBg: Pure White (#FFFFFF)
-// CardSubtleBg: Soft Pearl / Platinum (#F0F3F8)
-//
-// Typography: Razor-sharp high contrast without eye strain
-// Primary: Deep obsidian/charcoal (#111827)
-// Secondary: Refined slate (#4B5563)
-// Tertiary: Muted neutral slate (#6B7280)
-//
-// Accents & Pulse Glows (Refined for light surfaces):
-// Ocean Cyan: #0284C7 (Crisp and vivid on light backgrounds)
-// Amber Alert: #D97706 (Amber 600, warm and saturated)
-// Orange Accent: #EA580C (Orange 600)
-// Coral Red: #DC2626 (Red 600)
-// Crimson Limit: #991B1B (Deep rich ruby red)
+// 0. ROYAL COBALT BLUE & CRISP WHITE TELECOM FINTECH PALETTE
+// Background Canvas: Crisp cool off-white (#F4F7FC)
+// Surface: Pure White (#FFFFFF)
+// Inset Well: Subtle slate tint (#F8FAFC)
+// Top Header Band: Deep Royal Cobalt gradient (#0A3FC4 -> #1453DB)
+// Primary Accent: Royal Blue (#0D47CC)
+// Secondary Accent: Vibrant Cyan (#06B6D4)
+// Active Nav Capsule: Soft Ice Blue (#DBEAFE)
+// Hairline Border: Crisp Slate (#E2E8F0)
 // =========================================================================
-val PearlPlatinumLightBase = Color(0xFFF4F6F9)
-val PearlPlatinumLightEnd = Color(0xFFE9ECEF)
-val PearlPlatinumSurface = Color(0xFFFFFFFF)
-val PearlPlatinumSurfaceTranslucent = Color(0xF8FFFFFF)
-val PearlPlatinumPrimary = Color(0xFF0066FF)
-val PearlPlatinumAccent = Color(0xFF7C3AED)
-val PearlPlatinumBorder = Color(0x14111827)        // Ultra-fine frosted border (~8%)
-val PearlPlatinumBorderSubtle = Color(0x0A111827)  // Soft ambient border (~4%)
-val PearlPlatinumCardBg = Color(0xFFFFFFFF)
-val PearlPlatinumCardSubtleBg = Color(0xFFF0F3F8)
+val RoyalBlueDeep = Color(0xFF0A3FC4)
+val RoyalBluePrimary = Color(0xFF1453DB)
+val RoyalBlueActive = Color(0xFF0D47CC)
+val RoyalBlueLightPill = Color(0xFFDBEAFE)
+val CyanTelecom = Color(0xFF06B6D4)
+val TelecomCanvasBg = Color(0xFFF4F7FC)
+val TelecomCardWhite = Color(0xFFFFFFFF)
+val TelecomWellBg = Color(0xFFF8FAFC)
+val TelecomBorder = Color(0xFFE2E8F0)
+val TelecomBorderSubtle = Color(0xFFEEF2F6)
+val TelecomTextPrimary = Color(0xFF0F172A)
+val TelecomTextSecondary = Color(0xFF64748B)
+val TelecomTextTertiary = Color(0xFF94A3B8)
 
-val PearlPlatinumTextPrimary = Color(0xFF111827)   // Deep obsidian/charcoal #111827
-val PearlPlatinumTextSecondary = Color(0xFF4B5563) // Refined slate #4B5563
-val PearlPlatinumTextTertiary = Color(0xFF6B7280)  // Muted neutral slate #6B7280
+val RoyalHeaderGradient = Brush.verticalGradient(
+    colors = listOf(RoyalBlueDeep, RoyalBluePrimary)
+)
+val RoyalHeaderGradientDark = Brush.verticalGradient(
+    colors = listOf(Color(0xFF091D4D), Color(0xFF12368A))
+)
+
+val PearlPlatinumLightBase = TelecomCanvasBg
+val PearlPlatinumLightEnd = Color(0xFFEBF1FA)
+val PearlPlatinumSurface = TelecomCardWhite
+val PearlPlatinumSurfaceTranslucent = TelecomCardWhite
+val PearlPlatinumPrimary = RoyalBlueActive
+val PearlPlatinumAccent = CyanTelecom
+val PearlPlatinumBorder = TelecomBorder
+val PearlPlatinumBorderSubtle = TelecomBorderSubtle
+val PearlPlatinumCardBg = TelecomCardWhite
+val PearlPlatinumCardSubtleBg = TelecomWellBg
+
+val PearlPlatinumTextPrimary = TelecomTextPrimary
+val PearlPlatinumTextSecondary = TelecomTextSecondary
+val PearlPlatinumTextTertiary = TelecomTextTertiary
 
 // Light Mode Pulse Accents (Refined contrast for light surfaces)
-val LightPulseOceanCyan = Color(0xFF0284C7)
+val LightPulseOceanCyan = CyanTelecom
 val LightPulseTeal = Color(0xFF0D9488)
 val LightPulseAmber = Color(0xFFD97706)
 val LightPulseOrange = Color(0xFFEA580C)
 val LightPulseCoralRed = Color(0xFFDC2626)
 val LightPulseCrimson = Color(0xFF991B1B)
-val LightPulseIceSlate = Color(0xFF64748B)
+val LightPulseIceSlate = TelecomTextSecondary
 
-// Aliases mapped to the new Pearl & Platinum tokens
+// Aliases mapped to the Telecom Fintech tokens
 val LightModeBackground = PearlPlatinumLightBase
 val LightModeSurface = PearlPlatinumSurface
 val LightModeSurfaceTranslucent = PearlPlatinumSurfaceTranslucent

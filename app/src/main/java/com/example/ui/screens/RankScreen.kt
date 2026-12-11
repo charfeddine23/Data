@@ -44,8 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -65,17 +63,25 @@ import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.ElasticFlamePullToRefreshBox
-import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassIconButton
+import com.example.ui.components.RoyalBlueHeroHeader
+import com.example.ui.components.RoyalHeaderCircleButton
+import com.example.ui.components.RoyalTopBarRow
+import com.example.ui.components.TelecomBadgePill
+import com.example.ui.components.TelecomCard
 import com.example.ui.components.UsagePermissionCard
-import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
 import kotlin.math.roundToInt
 
 private val GoldDark = Color(0xFFFFD700)
@@ -115,134 +121,178 @@ fun RankScreen(
         modifier = modifier.fillMaxSize()
     ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = dimensions.screenPaddingHorizontal),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = chromePadding.calculateTopPadding() + 6.dp,
+                top = 0.dp,
                 bottom = chromePadding.calculateBottomPadding()
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                RankHeader(
-                    appLanguage = appLanguage,
-                    onRefresh = { viewModel.refreshRankings() }
-                )
-            }
+                RoyalBlueHeroHeader(
+                    overlapDp = 50.dp,
+                    headerContent = {
+                        RoyalTopBarRow(
+                            title = AppStrings.rankTitle(appLanguage),
+                            subtitle = AppStrings.rankSubtitle(appLanguage),
+                            appLanguage = appLanguage,
+                            extraAction = {
+                                RoyalHeaderCircleButton(
+                                    onClick = {
+                                        haptics.performSegmentSwitch()
+                                        viewModel.refreshRankings()
+                                    },
+                                    icon = Icons.Default.Refresh,
+                                    contentDescription = AppStrings.refresh(appLanguage),
+                                    tint = RoyalBlueActive,
+                                    testTagName = "refresh_rank_button"
+                                )
+                            }
+                        )
 
-            if (!hasUsagePerm) {
-                item {
-                    UsagePermissionCard(
-                        onRequestPermission = onRequestUsagePermission,
-                        onOpenAppInfo = onOpenAppInfo,
-                        appLanguage = appLanguage
-                    )
-                }
-            } else if (rankedApps.isEmpty()) {
-                item {
-                    GlassContainer(
-                        modifier = Modifier.fillMaxWidth(),
-                        borderColor = glassStyle.accentPrimary.copy(alpha = 0.45f),
-                        enableBreathingGlow = true,
-                        glowColor = glassStyle.accentPrimary,
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 32.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            IosLiquidGlassIconBadge(
-                                icon = Icons.Default.EmojiEvents,
-                                contentDescription = null,
-                                size = 58.dp,
-                                iconSize = 30.dp,
-                                tintColor = if (glassStyle.isDark) GoldDark else GoldLight,
-                                shape = RoundedCornerShape(18.dp)
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Text(
-                                text = if (appLanguage == AppLanguage.ARABIC) "جاري احتساب استهلاك التطبيقات على مر التاريخ..." else "Calculating all-time application consumption...",
-                                color = glassStyle.textPrimary,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(5.dp))
-                            Text(
-                                text = if (appLanguage == AppLanguage.ARABIC) "اسحب للأسفل للتحديث واحتساب النتائج فوراً" else "Pull down to refresh and compute rankings",
-                                color = glassStyle.textTertiary,
-                                fontSize = 12.sp,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            } else {
-                // 1. Optical iOS 26 3-Tier Champions Podium
-                item {
-                    TopChampionsPodium(
-                        apps = rankedApps.take(3),
-                        appLanguage = appLanguage,
-                        onAppClick = { tappedApp ->
-                            haptics.performConfirm()
-                            inspectedApp = tappedApp
-                        }
-                    )
-                }
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                // 2. Remaining Applications Leaderboard (#4+)
-                if (rankedApps.size > 3) {
-                    item {
+                        // Clean combined Cellular + Wi-Fi indicator strip inside Royal Blue band
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
+                                .padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IosLiquidGlassIconBadge(
-                                    icon = Icons.Default.MilitaryTech,
-                                    contentDescription = null,
-                                    size = 28.dp,
-                                    iconSize = 15.dp,
-                                    tintColor = glassStyle.accentPrimary,
-                                    shape = RoundedCornerShape(9.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Icon(Icons.Default.SignalCellularAlt, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                                Text(" + ", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.Wifi, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = AppStrings.rankRemaining(appLanguage),
-                                    color = glassStyle.textPrimary,
-                                    fontSize = 15.sp,
+                                    text = AppStrings.rankAllTimeBadge(appLanguage),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .iosLiquidGlassSurface(
-                                        shape = CircleShape,
-                                        tintColor = glassStyle.accentPrimary,
-                                        isFilledAccent = false,
-                                        elevation = 0.dp
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
+
+                            if (rankedApps.isNotEmpty()) {
                                 Text(
-                                    text = "${rankedApps.size - 3}",
+                                    text = "${rankedApps.size} ${if (appLanguage == AppLanguage.ARABIC) "تطبيق" else "Apps"}",
                                     fontFamily = HyperMonoFontFamily,
-                                    color = glassStyle.accentPrimary,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.ExtraBold
+                                    color = Color.White.copy(alpha = 0.90f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    },
+                    heroCardContent = {
+                        when {
+                            !hasUsagePerm -> {
+                                UsagePermissionCard(
+                                    onRequestPermission = onRequestUsagePermission,
+                                    onOpenAppInfo = onOpenAppInfo,
+                                    appLanguage = appLanguage
+                                )
+                            }
+                            rankedApps.isEmpty() -> {
+                                TelecomCard(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    cornerRadius = 22.dp,
+                                    elevation = 6.dp,
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 28.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        IosLiquidGlassIconBadge(
+                                            icon = Icons.Default.EmojiEvents,
+                                            contentDescription = null,
+                                            size = 54.dp,
+                                            iconSize = 28.dp,
+                                            tintColor = if (glassStyle.isDark) GoldDark else GoldLight,
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(14.dp))
+                                        Text(
+                                            text = if (appLanguage == AppLanguage.ARABIC) "جاري احتساب استهلاك التطبيقات على مر التاريخ..." else "Calculating all-time application consumption...",
+                                            color = glassStyle.textPrimary,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(5.dp))
+                                        Text(
+                                            text = if (appLanguage == AppLanguage.ARABIC) "اسحب للأسفل للتحديث واحتساب النتائج فوراً" else "Pull down to refresh and compute rankings",
+                                            color = glassStyle.textTertiary,
+                                            fontSize = 12.sp,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                            else -> {
+                                TopChampionsPodium(
+                                    apps = rankedApps.take(3),
+                                    appLanguage = appLanguage,
+                                    onAppClick = { tappedApp ->
+                                        haptics.performConfirm()
+                                        inspectedApp = tappedApp
+                                    }
                                 )
                             }
                         }
                     }
+                )
+            }
 
-                    val leaderBytes = rankedApps.first().totalBytes.coerceAtLeast(1L)
-                    itemsIndexed(rankedApps.drop(3), key = { _, item -> item.packageName }) { index, item ->
-                        val rankPosition = index + 4
+            // Remaining Applications Leaderboard (#4+)
+            if (hasUsagePerm && rankedApps.size > 3) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = dimensions.screenPaddingHorizontal + 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IosLiquidGlassIconBadge(
+                                icon = Icons.Default.MilitaryTech,
+                                contentDescription = null,
+                                size = 28.dp,
+                                iconSize = 15.dp,
+                                tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                                shape = RoundedCornerShape(9.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = AppStrings.rankRemaining(appLanguage),
+                                color = glassStyle.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        TelecomBadgePill(
+                            text = "${rankedApps.size - 3}",
+                            containerColor = if (glassStyle.isDark) glassStyle.accentPrimary.copy(alpha = 0.16f) else RoyalBlueLightPill,
+                            contentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+                        )
+                    }
+                }
+
+                val leaderBytes = rankedApps.first().totalBytes.coerceAtLeast(1L)
+                itemsIndexed(rankedApps.drop(3), key = { _, item -> item.packageName }) { index, item ->
+                    val rankPosition = index + 4
+                    Box(
+                        modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)
+                    ) {
                         RankedAppRow(
                             rank = rankPosition,
                             item = item,
@@ -291,10 +341,9 @@ fun RankHeader(
     val glassStyle = LocalLiquidGlass.current
     val goldColor = if (glassStyle.isDark) GoldDark else GoldLight
 
-    GlassContainer(
+    TelecomCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        borderColor = goldColor.copy(alpha = 0.40f),
+        cornerRadius = 22.dp,
         contentPadding = PaddingValues(16.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -310,10 +359,10 @@ fun RankHeader(
                     IosLiquidGlassIconBadge(
                         icon = Icons.Default.EmojiEvents,
                         contentDescription = "Trophy",
-                        size = 42.dp,
-                        iconSize = 22.dp,
+                        size = 40.dp,
+                        iconSize = 20.dp,
                         tintColor = goldColor,
-                        shape = RoundedCornerShape(13.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
 
                     Spacer(modifier = Modifier.width(12.dp))
@@ -324,23 +373,14 @@ fun RankHeader(
                                 text = AppStrings.rankTitle(appLanguage),
                                 color = glassStyle.textPrimary,
                                 fontSize = 18.sp,
-                                fontWeight = FontWeight.Black
+                                fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(goldColor.copy(alpha = 0.16f))
-                                    .border(0.8.dp, goldColor.copy(alpha = 0.45f), CircleShape)
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = AppStrings.rankAllTimeBadge(appLanguage),
-                                    color = goldColor,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            TelecomBadgePill(
+                                text = AppStrings.rankAllTimeBadge(appLanguage),
+                                containerColor = goldColor.copy(alpha = 0.14f),
+                                contentColor = goldColor
+                            )
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -359,51 +399,17 @@ fun RankHeader(
                     contentDescription = AppStrings.refresh(appLanguage),
                     visualSize = 38.dp,
                     iconSize = 19.dp,
-                    tintColor = goldColor,
+                    tintColor = RoyalBlueActive,
                     shape = CircleShape,
                     modifier = Modifier.testTag("refresh_rank_button")
                 )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(glassStyle.cardSubtleBg)
-                    .border(0.8.dp, glassStyle.borderColor.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = AppStrings.rankTotalCombined(appLanguage),
-                        color = glassStyle.textSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.SignalCellularAlt, null, tint = glassStyle.accentPrimary, modifier = Modifier.size(12.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("+", color = glassStyle.textTertiary, fontSize = 11.sp)
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Icon(Icons.Default.Wifi, null, tint = glassStyle.accentSecondary, modifier = Modifier.size(12.dp))
-                    }
-                }
             }
         }
     }
 }
 
 /**
- * Top 3 Champions Optical Glass Podium Showcase:
- * - Center: Rank 1 (Elevated Gold)
- * - Left: Rank 2 (Silver)
- * - Right: Rank 3 (Bronze)
+ * Clean Crisp Pure-White 3-Tier Champions Podium Showcase.
  */
 @Composable
 fun TopChampionsPodium(
@@ -417,10 +423,10 @@ fun TopChampionsPodium(
     val silverColor = if (glassStyle.isDark) SilverDark else SilverLight
     val bronzeColor = if (glassStyle.isDark) BronzeDark else BronzeLight
 
-    GlassContainer(
+    TelecomCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        borderColor = goldColor.copy(alpha = 0.35f),
+        cornerRadius = 22.dp,
+        elevation = 6.dp,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 18.dp)
     ) {
         Column(
@@ -436,15 +442,15 @@ fun TopChampionsPodium(
                     imageVector = Icons.Default.WorkspacePremium,
                     contentDescription = null,
                     tint = goldColor,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = AppStrings.rankPodiumTitle(appLanguage),
-                    color = goldColor,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp
+                    color = glassStyle.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.2.sp
                 )
             }
 
@@ -459,7 +465,7 @@ fun TopChampionsPodium(
                     PodiumPillar(
                         rank = 2,
                         app = apps[1],
-                        pillarHeight = 132.dp,
+                        pillarHeight = 128.dp,
                         accentColor = silverColor,
                         gradientColor = SilverAccent,
                         rankLabel = AppStrings.rankSecond(appLanguage),
@@ -474,9 +480,9 @@ fun TopChampionsPodium(
                     PodiumPillar(
                         rank = 1,
                         app = apps[0],
-                        pillarHeight = 162.dp,
-                        accentColor = goldColor,
-                        gradientColor = GoldAccent,
+                        pillarHeight = 158.dp,
+                        accentColor = if (glassStyle.isDark) GoldDark else RoyalBlueActive,
+                        gradientColor = if (glassStyle.isDark) GoldAccent else CyanTelecom,
                         rankLabel = AppStrings.rankFirst(appLanguage),
                         onClick = { onAppClick(apps[0]) },
                         modifier = Modifier.weight(1.16f)
@@ -487,7 +493,7 @@ fun TopChampionsPodium(
                     PodiumPillar(
                         rank = 3,
                         app = apps[2],
-                        pillarHeight = 118.dp,
+                        pillarHeight = 114.dp,
                         accentColor = bronzeColor,
                         gradientColor = BronzeAccent,
                         rankLabel = AppStrings.rankThird(appLanguage),
@@ -519,16 +525,12 @@ fun PodiumPillar(
         modifier = modifier.tactileSpringPress(pressedScale = 0.96f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // App Icon with Optical Champion Halo
         Box(
             modifier = Modifier
                 .size(if (rank == 1) 52.dp else 44.dp)
-                .iosLiquidGlassSurface(
-                    shape = CircleShape,
-                    tintColor = accentColor,
-                    isFilledAccent = false,
-                    elevation = if (glassStyle.iosLiquidGlassEnabled) 6.dp else 0.dp
-                )
+                .clip(CircleShape)
+                .background(telecomWellBackground(glassStyle))
+                .border(1.5.dp, accentColor.copy(alpha = 0.55f), CircleShape)
                 .padding(4.dp)
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
@@ -559,36 +561,27 @@ fun PodiumPillar(
 
         Spacer(modifier = Modifier.height(7.dp))
 
-        // Optical Glass Pedestal Pillar with top glossy edge highlight
-        val pillarShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        val pillarShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        val pillarBg = if (rank == 1 && !glassStyle.isDark) {
+            Brush.verticalGradient(listOf(RoyalBlueLightPill, Color(0xFFF1F5F9)))
+        } else {
+            Brush.verticalGradient(
+                listOf(
+                    accentColor.copy(alpha = if (rank == 1) 0.22f else 0.12f),
+                    gradientColor.copy(alpha = 0.04f)
+                )
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(pillarHeight)
                 .clip(pillarShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            accentColor.copy(alpha = if (rank == 1) 0.28f else 0.18f),
-                            gradientColor.copy(alpha = 0.06f)
-                        )
-                    )
-                )
-                .drawBehind {
-                    if (glassStyle.iosLiquidGlassEnabled) {
-                        drawLine(
-                            brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = 0.8f), Color.Transparent)
-                            ),
-                            start = Offset(size.width * 0.12f, 1.5.dp.toPx()),
-                            end = Offset(size.width * 0.88f, 1.5.dp.toPx()),
-                            strokeWidth = 1.4.dp.toPx()
-                        )
-                    }
-                }
+                .background(pillarBg)
                 .border(
                     1.dp,
-                    accentColor.copy(alpha = if (rank == 1) 0.65f else 0.40f),
+                    accentColor.copy(alpha = if (rank == 1) 0.55f else 0.30f),
                     pillarShape
                 )
                 .padding(vertical = 10.dp, horizontal = 4.dp),
@@ -623,7 +616,7 @@ fun PodiumPillar(
                     Text(
                         text = FormatUtils.formatBytes(app.mobileBytes),
                         fontFamily = HyperMonoFontFamily,
-                        color = glassStyle.accentPrimary,
+                        color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
@@ -651,13 +644,13 @@ fun RankedAppRow(
     onClick: () -> Unit = {}
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val activeAccent = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
-    GlassContainer(
-        modifier = Modifier
-            .fillMaxWidth()
-            .tactileSpringPress(pressedScale = 0.97f, onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        borderColor = if (customConfig != null) glassStyle.accentPrimary.copy(alpha = 0.55f) else glassStyle.borderColor,
+    TelecomCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 18.dp,
+        borderColor = if (customConfig != null) activeAccent.copy(alpha = 0.55f) else telecomHairlineBorder(glassStyle),
+        onClick = onClick,
         contentPadding = PaddingValues(14.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -668,18 +661,14 @@ fun RankedAppRow(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .iosLiquidGlassSurface(
-                            shape = RoundedCornerShape(11.dp),
-                            tintColor = glassStyle.accentPrimary,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        ),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (glassStyle.isDark) glassStyle.cardSubtleBg else RoyalBlueLightPill.copy(alpha = 0.7f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "#$rank",
                         fontFamily = HyperMonoFontFamily,
-                        color = glassStyle.textSecondary,
+                        color = activeAccent,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -720,13 +709,13 @@ fun RankedAppRow(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(glassStyle.accentPrimary.copy(alpha = 0.16f))
+                                .background(activeAccent.copy(alpha = 0.12f))
                                 .padding(horizontal = 6.dp, vertical = 1.5.dp)
                         ) {
                             Icon(
                                 imageVector = if (customConfig.alertEnabled) Icons.Default.NotificationsActive else Icons.Default.Speed,
                                 contentDescription = null,
-                                tint = glassStyle.accentPrimary,
+                                tint = activeAccent,
                                 modifier = Modifier.size(10.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
@@ -740,7 +729,7 @@ fun RankedAppRow(
                             Text(
                                 text = limitStr,
                                 fontFamily = HyperMonoFontFamily,
-                                color = glassStyle.accentPrimary,
+                                color = activeAccent,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -755,7 +744,7 @@ fun RankedAppRow(
                         Text(
                             text = FormatUtils.formatBytes(item.totalBytes),
                             fontFamily = HyperMonoFontFamily,
-                            color = glassStyle.accentPrimary,
+                            color = activeAccent,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Black
                         )
@@ -787,7 +776,7 @@ fun RankedAppRow(
                     Icon(
                         imageVector = Icons.Default.CellTower,
                         contentDescription = null,
-                        tint = glassStyle.accentPrimary,
+                        tint = activeAccent,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -803,7 +792,7 @@ fun RankedAppRow(
                     Icon(
                         imageVector = Icons.Default.Wifi,
                         contentDescription = null,
-                        tint = glassStyle.accentSecondary,
+                        tint = CyanTelecom,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -833,7 +822,7 @@ fun RankedAppRow(
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(glassStyle.accentSecondary, glassStyle.accentPrimary)
+                                listOf(CyanTelecom, activeAccent)
                             )
                         )
                 )
@@ -875,7 +864,7 @@ fun AppIconBitmap(drawable: Drawable?, appName: String) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(glassStyle.cardSubtleBg),
+                .background(telecomWellBackground(glassStyle)),
             contentAlignment = Alignment.Center
         ) {
             Text(

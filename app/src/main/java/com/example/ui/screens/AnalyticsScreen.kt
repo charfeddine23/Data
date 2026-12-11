@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,10 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DateRange
@@ -58,7 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -80,14 +78,22 @@ import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassSearchBar
+import com.example.ui.components.RoyalBlueHeroHeader
+import com.example.ui.components.RoyalTopBarRow
+import com.example.ui.components.TelecomBadgePill
+import com.example.ui.components.TelecomCard
 import com.example.ui.components.UsagePermissionCard
-import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
+import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.RoyalBlueActive
+import com.example.ui.theme.RoyalBlueLightPill
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -126,219 +132,237 @@ fun AnalyticsScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(
-                start = dimensions.screenPaddingHorizontal,
-                end = dimensions.screenPaddingHorizontal,
-                top = chromePadding.calculateTopPadding() + 6.dp
-            )
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = 0.dp,
+            bottom = chromePadding.calculateBottomPadding()
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Side-by-Side Optical Glass Filter Capsules
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CyclingTimeRangeButton(
-                currentRange = timeRange,
-                appLanguage = appLanguage,
-                onCycle = {
-                    haptics.performSegmentSwitch()
-                    val nextRange = when (timeRange) {
-                        TimeRange.TODAY -> TimeRange.WEEK
-                        TimeRange.WEEK -> TimeRange.MONTH
-                        TimeRange.MONTH -> TimeRange.TODAY
-                    }
-                    viewModel.setTimeRange(nextRange)
+        // 1. Royal Cobalt Blue Hero Header + Overlapping White Filter & Search Card
+        item(key = "analytics_royal_hero") {
+            RoyalBlueHeroHeader(
+                overlapDp = 42.dp,
+                bottomPaddingAfterHero = 4.dp,
+                headerContent = {
+                    RoyalTopBarRow(
+                        title = AppStrings.analyticsTitle(appLanguage),
+                        subtitle = FormatUtils.formatBytes(totalFilteredBytes),
+                        appLanguage = appLanguage,
+                        showUsageTip = true
+                    )
                 },
-                modifier = Modifier.weight(1f)
-            )
+                heroCardContent = {
+                    TelecomCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 22.dp,
+                        elevation = 5.dp,
+                        contentPadding = PaddingValues(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CyclingTimeRangeButton(
+                                    currentRange = timeRange,
+                                    appLanguage = appLanguage,
+                                    onCycle = {
+                                        haptics.performSegmentSwitch()
+                                        val nextRange = when (timeRange) {
+                                            TimeRange.TODAY -> TimeRange.WEEK
+                                            TimeRange.WEEK -> TimeRange.MONTH
+                                            TimeRange.MONTH -> TimeRange.TODAY
+                                        }
+                                        viewModel.setTimeRange(nextRange)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
 
-            CyclingInterfaceFilterButton(
-                currentFilter = interfaceFilter,
-                appLanguage = appLanguage,
-                onCycle = {
-                    haptics.performSegmentSwitch()
-                    val nextFilter = when (interfaceFilter) {
-                        InterfaceFilter.ALL -> InterfaceFilter.MOBILE
-                        InterfaceFilter.MOBILE -> InterfaceFilter.WIFI
-                        InterfaceFilter.WIFI -> InterfaceFilter.ALL
-                    }
-                    viewModel.setInterfaceFilter(nextFilter)
-                },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Spotlight-style Apple iOS 26 Capsule Search Bar
-        IosLiquidGlassSearchBar(
-            query = searchQuery,
-            onQueryChange = { viewModel.setSearchQuery(it) },
-            placeholder = AppStrings.searchApps(appLanguage),
-            textFieldModifier = Modifier.testTag("app_search_field")
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Quick Filter Chips (All / Mobile Heavy / Limited)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
-                AppQuickFilter.ALL to AppStrings.quickFilterAll(appLanguage),
-                AppQuickFilter.MOBILE_HEAVY to AppStrings.quickFilterMobileHeavy(appLanguage),
-                AppQuickFilter.CUSTOM_LIMITED to AppStrings.quickFilterLimited(appLanguage)
-            ).forEach { (filterOption, label) ->
-                val isSelected = (quickFilter == filterOption)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 36.dp)
-                        .tactileSpringPress(
-                            pressedScale = 0.95f,
-                            onClick = {
-                                haptics.performSegmentSwitch()
-                                viewModel.setAppQuickFilter(filterOption)
+                                CyclingInterfaceFilterButton(
+                                    currentFilter = interfaceFilter,
+                                    appLanguage = appLanguage,
+                                    onCycle = {
+                                        haptics.performSegmentSwitch()
+                                        val nextFilter = when (interfaceFilter) {
+                                            InterfaceFilter.ALL -> InterfaceFilter.MOBILE
+                                            InterfaceFilter.MOBILE -> InterfaceFilter.WIFI
+                                            InterfaceFilter.WIFI -> InterfaceFilter.ALL
+                                        }
+                                        viewModel.setInterfaceFilter(nextFilter)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
-                        )
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = if (isSelected) glassStyle.accentPrimary else glassStyle.textTertiary,
-                            isFilledAccent = isSelected,
-                            elevation = if (isSelected && glassStyle.iosLiquidGlassEnabled) 3.dp else 0.dp
-                        )
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        color = if (isSelected) glassStyle.onAccentPrimary else glassStyle.textSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+
+                            IosLiquidGlassSearchBar(
+                                query = searchQuery,
+                                onQueryChange = { viewModel.setSearchQuery(it) },
+                                placeholder = AppStrings.searchApps(appLanguage),
+                                textFieldModifier = Modifier.testTag("app_search_field")
+                            )
+
+                            // Crisp Quick Filter Pills (Soft Ice Blue capsule when selected)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    AppQuickFilter.ALL to AppStrings.quickFilterAll(appLanguage),
+                                    AppQuickFilter.MOBILE_HEAVY to AppStrings.quickFilterMobileHeavy(appLanguage),
+                                    AppQuickFilter.CUSTOM_LIMITED to AppStrings.quickFilterLimited(appLanguage)
+                                ).forEach { (filterOption, label) ->
+                                    val isSelected = (quickFilter == filterOption)
+                                    val pillBg = when {
+                                        isSelected && !glassStyle.isDark -> RoyalBlueLightPill
+                                        isSelected -> glassStyle.accentPrimary.copy(alpha = 0.22f)
+                                        else -> telecomWellBackground(glassStyle)
+                                    }
+                                    val pillBorder = when {
+                                        isSelected && !glassStyle.isDark -> RoyalBlueActive.copy(alpha = 0.35f)
+                                        isSelected -> glassStyle.accentPrimary.copy(alpha = 0.5f)
+                                        else -> telecomHairlineBorder(glassStyle)
+                                    }
+                                    val pillText = when {
+                                        isSelected && !glassStyle.isDark -> RoyalBlueActive
+                                        isSelected -> glassStyle.accentPrimary
+                                        else -> glassStyle.textSecondary
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .tactileSpringPress(
+                                                pressedScale = 0.95f,
+                                                onClick = {
+                                                    haptics.performSegmentSwitch()
+                                                    viewModel.setAppQuickFilter(filterOption)
+                                                }
+                                            )
+                                            .clip(CircleShape)
+                                            .background(pillBg)
+                                            .border(1.dp, pillBorder, CircleShape)
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = pillText,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Live Summary Strip: Count + Filtered Total + Tap Hint
-        if (!isRefreshing && apps.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (appLanguage == AppLanguage.ARABIC) {
-                        "${apps.size} تطبيق • اضغط للتفاصيل وتخصيص الحد"
-                    } else {
-                        "${apps.size} apps • Tap to inspect & limit"
-                    },
-                    color = glassStyle.textTertiary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Box(
-                    modifier = Modifier
-                        .iosLiquidGlassSurface(
-                            shape = CircleShape,
-                            tintColor = glassStyle.accentPrimary,
-                            isFilledAccent = false,
-                            elevation = 0.dp
-                        )
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = FormatUtils.formatBytes(totalFilteredBytes),
-                        fontFamily = HyperMonoFontFamily,
-                        color = glassStyle.accentPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
+            )
         }
 
         if (!hasUsagePerm) {
-            UsagePermissionCard(
-                onRequestPermission = onRequestUsagePermission,
-                onOpenAppInfo = onOpenAppInfo,
-                appLanguage = appLanguage
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+            item(key = "analytics_perm") {
+                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                    UsagePermissionCard(
+                        onRequestPermission = onRequestUsagePermission,
+                        onOpenAppInfo = onOpenAppInfo,
+                        appLanguage = appLanguage
+                    )
+                }
+            }
         }
 
-        // Apps List / Grid
         if (isRefreshing) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = glassStyle.accentPrimary)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = AppStrings.analyzingNetwork(appLanguage),
-                        color = glassStyle.textSecondary,
-                        fontSize = dimensions.textBodyLarge
-                    )
+            item(key = "analytics_loading") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                            color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = AppStrings.analyzingNetwork(appLanguage),
+                            color = glassStyle.textSecondary,
+                            fontSize = dimensions.textBodyLarge
+                        )
+                    }
                 }
             }
         } else if (apps.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IosLiquidGlassIconBadge(
-                        icon = Icons.Default.Apps,
-                        contentDescription = "No apps",
-                        size = 56.dp,
-                        iconSize = 28.dp,
-                        tintColor = glassStyle.textTertiary,
-                        shape = RoundedCornerShape(18.dp)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = if (searchQuery.isNotEmpty() || quickFilter != AppQuickFilter.ALL) {
-                            AppStrings.noMatchingApps(appLanguage)
-                        } else {
-                            AppStrings.noAppTraffic(appLanguage)
-                        },
-                        color = glassStyle.textSecondary,
-                        fontSize = dimensions.textBodyLarge
-                    )
+            item(key = "analytics_empty") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = dimensions.screenPaddingHorizontal, vertical = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IosLiquidGlassIconBadge(
+                            icon = Icons.Default.Apps,
+                            contentDescription = "No apps",
+                            size = 56.dp,
+                            iconSize = 28.dp,
+                            tintColor = glassStyle.textTertiary,
+                            shape = CircleShape
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (searchQuery.isNotEmpty() || quickFilter != AppQuickFilter.ALL) {
+                                AppStrings.noMatchingApps(appLanguage)
+                            } else {
+                                AppStrings.noAppTraffic(appLanguage)
+                            },
+                            color = glassStyle.textSecondary,
+                            fontSize = dimensions.textBodyLarge
+                        )
+                    }
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = chromePadding.calculateBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
-            ) {
-                if (apps.size >= 2 && totalFilteredBytes > 0L) {
-                    item(key = "stacked_share_distribution") {
+            // Live Summary Strip
+            item(key = "analytics_summary_strip") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = dimensions.screenPaddingHorizontal + 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (appLanguage == AppLanguage.ARABIC) {
+                            "${apps.size} تطبيق • اضغط للتفاصيل وتخصيص الحد"
+                        } else {
+                            "${apps.size} apps • Tap for details & limit"
+                        },
+                        color = glassStyle.textSecondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TelecomBadgePill(
+                        text = FormatUtils.formatBytes(totalFilteredBytes),
+                        containerColor = if (glassStyle.isDark) glassStyle.accentPrimary.copy(alpha = 0.16f) else RoyalBlueLightPill,
+                        contentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+                    )
+                }
+            }
+
+            if (apps.size >= 2 && totalFilteredBytes > 0L) {
+                item(key = "stacked_share_distribution") {
+                    Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                         TopUsageStackedDistributionCard(
                             apps = apps,
                             filter = interfaceFilter,
@@ -347,34 +371,38 @@ fun AnalyticsScreen(
                         )
                     }
                 }
+            }
 
-                if (dimensions.isTablet) {
-                    items(apps.chunked(2), key = { chunk -> chunk.first().packageName }) { rowApps ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
-                        ) {
-                            for (appItem in rowApps) {
-                                val sanitizedPkg = appItem.packageName.replace('.', '_')
-                                val config = customAppLimits[sanitizedPkg]
-                                AppUsageCard(
-                                    item = appItem,
-                                    filter = interfaceFilter,
-                                    appLanguage = appLanguage,
-                                    customConfig = config,
-                                    onLongClick = { selectedAppForCustomization = appItem },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            if (rowApps.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
+            if (dimensions.isTablet) {
+                items(apps.chunked(2), key = { chunk -> chunk.first().packageName }) { rowApps ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = dimensions.screenPaddingHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(dimensions.gridSpacing)
+                    ) {
+                        for (appItem in rowApps) {
+                            val sanitizedPkg = appItem.packageName.replace('.', '_')
+                            val config = customAppLimits[sanitizedPkg]
+                            AppUsageCard(
+                                item = appItem,
+                                filter = interfaceFilter,
+                                appLanguage = appLanguage,
+                                customConfig = config,
+                                onLongClick = { selectedAppForCustomization = appItem },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (rowApps.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
-                } else {
-                    items(apps, key = { it.packageName }) { appItem ->
-                        val sanitizedPkg = appItem.packageName.replace('.', '_')
-                        val config = customAppLimits[sanitizedPkg]
+                }
+            } else {
+                items(apps, key = { it.packageName }) { appItem ->
+                    val sanitizedPkg = appItem.packageName.replace('.', '_')
+                    val config = customAppLimits[sanitizedPkg]
+                    Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                         AppUsageCard(
                             item = appItem,
                             filter = interfaceFilter,
@@ -421,10 +449,10 @@ private fun TopUsageStackedDistributionCard(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val segmentColors = listOf(
-        glassStyle.accentPrimary,
-        glassStyle.accentSecondary,
-        glassStyle.statusWarning,
-        glassStyle.statusSafe,
+        if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+        CyanTelecom,
+        Color(0xFF60A5FA),
+        Color(0xFF10B981),
         glassStyle.textTertiary.copy(alpha = 0.55f)
     )
 
@@ -457,7 +485,7 @@ private fun TopUsageStackedDistributionCard(
     GlassContainer(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(15.dp)
     ) {
         Column {
             Row(
@@ -469,16 +497,16 @@ private fun TopUsageStackedDistributionCard(
                     IosLiquidGlassIconBadge(
                         icon = Icons.Default.PieChart,
                         contentDescription = null,
-                        size = 26.dp,
-                        iconSize = 14.dp,
-                        tintColor = glassStyle.accentPrimary,
-                        shape = RoundedCornerShape(8.dp)
+                        size = 28.dp,
+                        iconSize = 15.dp,
+                        tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                        shape = CircleShape
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = AppStrings.stackedDistributionTitle(appLanguage),
                         color = glassStyle.textPrimary,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -486,18 +514,17 @@ private fun TopUsageStackedDistributionCard(
                     text = FormatUtils.formatBytes(totalFilteredBytes),
                     fontFamily = HyperMonoFontFamily,
                     color = glassStyle.textSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Proportional Stacked Segmented Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
+                    .height(9.dp)
                     .clip(CircleShape)
                     .background(glassStyle.progressTrackBg),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -506,7 +533,7 @@ private fun TopUsageStackedDistributionCard(
                     Box(
                         modifier = Modifier
                             .weight(frac.coerceAtLeast(0.03f))
-                            .height(10.dp)
+                            .height(9.dp)
                             .clip(CircleShape)
                             .background(color)
                     )
@@ -515,7 +542,6 @@ private fun TopUsageStackedDistributionCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Compact Color Legend Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -528,10 +554,10 @@ private fun TopUsageStackedDistributionCard(
                         Box(
                             modifier = Modifier
                                 .size(7.dp)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(2.dp))
                                 .background(color)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = "$name ${(frac * 100f).roundToInt()}%",
                             color = glassStyle.textSecondary,
@@ -554,7 +580,7 @@ fun CyclingTimeRangeButton(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = CircleShape
 
     val label = when (currentRange) {
         TimeRange.TODAY -> AppStrings.timeToday(appLanguage)
@@ -574,16 +600,15 @@ fun CyclingTimeRangeButton(
         TimeRange.MONTH -> 2
     }
 
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+
     Box(
         modifier = modifier
-            .height(48.dp)
-            .tactileSpringPress(pressedScale = 0.955f, onClick = onCycle)
-            .iosLiquidGlassSurface(
-                shape = shape,
-                tintColor = glassStyle.accentPrimary,
-                isFilledAccent = false,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-            )
+            .height(46.dp)
+            .tactileSpringPress(pressedScale = 0.96f, onClick = onCycle)
+            .clip(shape)
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), shape)
             .padding(horizontal = 10.dp)
             .testTag("cycle_time_range_button"),
         contentAlignment = Alignment.Center
@@ -600,13 +625,13 @@ fun CyclingTimeRangeButton(
                 IosLiquidGlassIconBadge(
                     icon = icon,
                     contentDescription = label,
-                    size = 28.dp,
-                    iconSize = 15.dp,
-                    tintColor = glassStyle.accentPrimary,
-                    shape = RoundedCornerShape(9.dp)
+                    size = 26.dp,
+                    iconSize = 14.dp,
+                    tintColor = primaryBlue,
+                    shape = CircleShape
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(7.dp))
 
                 AnimatedContent(
                     targetState = label,
@@ -635,11 +660,11 @@ fun CyclingTimeRangeButton(
                     val isStepActive = (i == activeIndex)
                     Box(
                         modifier = Modifier
-                            .width(if (isStepActive) 10.dp else 4.dp)
+                            .width(if (isStepActive) 9.dp else 4.dp)
                             .height(4.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isStepActive) glassStyle.accentPrimary else glassStyle.textTertiary.copy(alpha = 0.35f)
+                                if (isStepActive) primaryBlue else glassStyle.textTertiary.copy(alpha = 0.35f)
                             )
                     )
                 }
@@ -656,7 +681,7 @@ fun CyclingInterfaceFilterButton(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = CircleShape
 
     val label = when (currentFilter) {
         InterfaceFilter.ALL -> AppStrings.filterAll(appLanguage)
@@ -671,9 +696,9 @@ fun CyclingInterfaceFilterButton(
     }
 
     val targetTint = when (currentFilter) {
-        InterfaceFilter.ALL -> glassStyle.accentSecondary
-        InterfaceFilter.MOBILE -> glassStyle.accentPrimary
-        InterfaceFilter.WIFI -> glassStyle.statusSafe
+        InterfaceFilter.ALL -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+        InterfaceFilter.MOBILE -> CyanTelecom
+        InterfaceFilter.WIFI -> Color(0xFF10B981)
     }
 
     val animatedTint by animateColorAsState(
@@ -690,14 +715,11 @@ fun CyclingInterfaceFilterButton(
 
     Box(
         modifier = modifier
-            .height(48.dp)
-            .tactileSpringPress(pressedScale = 0.955f, onClick = onCycle)
-            .iosLiquidGlassSurface(
-                shape = shape,
-                tintColor = animatedTint,
-                isFilledAccent = false,
-                elevation = if (glassStyle.iosLiquidGlassEnabled) 4.dp else 0.dp
-            )
+            .height(46.dp)
+            .tactileSpringPress(pressedScale = 0.96f, onClick = onCycle)
+            .clip(shape)
+            .background(telecomWellBackground(glassStyle))
+            .border(1.dp, telecomHairlineBorder(glassStyle), shape)
             .padding(horizontal = 10.dp)
             .testTag("cycle_interface_filter_button"),
         contentAlignment = Alignment.Center
@@ -714,13 +736,13 @@ fun CyclingInterfaceFilterButton(
                 IosLiquidGlassIconBadge(
                     icon = icon,
                     contentDescription = label,
-                    size = 28.dp,
-                    iconSize = 15.dp,
+                    size = 26.dp,
+                    iconSize = 14.dp,
                     tintColor = animatedTint,
-                    shape = RoundedCornerShape(9.dp)
+                    shape = CircleShape
                 )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(7.dp))
 
                 AnimatedContent(
                     targetState = label,
@@ -749,7 +771,7 @@ fun CyclingInterfaceFilterButton(
                     val isStepActive = (i == activeIndex)
                     Box(
                         modifier = Modifier
-                            .width(if (isStepActive) 10.dp else 4.dp)
+                            .width(if (isStepActive) 9.dp else 4.dp)
                             .height(4.dp)
                             .clip(CircleShape)
                             .background(
@@ -775,11 +797,12 @@ fun AppUsageCard(
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
     val haptics = rememberAppHaptics()
+    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
 
     GlassContainer(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
                 onClick = {
                     haptics.performConfirm()
@@ -790,8 +813,8 @@ fun AppUsageCard(
                     onLongClick()
                 }
             ),
-        shape = RoundedCornerShape(22.dp),
-        borderColor = if (customConfig != null) glassStyle.accentPrimary.copy(alpha = 0.55f) else glassStyle.borderColor,
+        shape = RoundedCornerShape(20.dp),
+        borderColor = if (customConfig != null) primaryBlue.copy(alpha = 0.55f) else null,
         contentPadding = PaddingValues(14.dp)
     ) {
         Column {
@@ -799,13 +822,12 @@ fun AppUsageCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Frosted squircle framing around app launcher icon
                 Box(
                     modifier = Modifier
                         .size(dimensions.appItemIconSize + 6.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(glassStyle.cardSubtleBg)
-                        .border(0.7.dp, glassStyle.borderColor.copy(alpha = 0.4f), RoundedCornerShape(13.dp)),
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(telecomWellBackground(glassStyle))
+                        .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     AppIconImage(drawable = item.icon, appName = item.appName)
@@ -822,41 +844,61 @@ fun AppUsageCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = item.packageName,
-                        color = glassStyle.textTertiary,
-                        fontSize = dimensions.textMicro,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+
+                    val primaryBytes = when (filter) {
+                        InterfaceFilter.ALL -> item.totalBytes
+                        InterfaceFilter.MOBILE -> item.mobileBytes
+                        InterfaceFilter.WIFI -> item.wifiBytes
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = FormatUtils.formatBytes(primaryBytes),
+                            fontFamily = HyperMonoFontFamily,
+                            color = primaryBlue,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        if (item.percentageOfTotal > 0f) {
+                            Text(
+                                text = "• %.1f%%".format(item.percentageOfTotal * 100f),
+                                fontFamily = HyperMonoFontFamily,
+                                color = glassStyle.textSecondary,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
 
                     if (customConfig != null) {
                         Spacer(modifier = Modifier.height(4.dp))
+                        val limitStr = if (customConfig.dailyLimitGB < 1f) {
+                            "${(customConfig.dailyLimitGB * 1024f).roundToInt()} MB"
+                        } else if (customConfig.dailyLimitGB % 1f == 0f) {
+                            "${customConfig.dailyLimitGB.toInt()} GB"
+                        } else {
+                            "%.1f GB".format(customConfig.dailyLimitGB)
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(glassStyle.accentPrimary.copy(alpha = 0.16f))
+                                .background(if (glassStyle.isDark) primaryBlue.copy(alpha = 0.16f) else RoyalBlueLightPill)
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Icon(
                                 imageVector = if (customConfig.alertEnabled) Icons.Default.NotificationsActive else Icons.Default.Speed,
                                 contentDescription = null,
-                                tint = glassStyle.accentPrimary,
+                                tint = primaryBlue,
                                 modifier = Modifier.size(10.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            val limitStr = if (customConfig.dailyLimitGB < 1f) {
-                                "${(customConfig.dailyLimitGB * 1024f).roundToInt()} MB"
-                            } else if (customConfig.dailyLimitGB % 1f == 0f) {
-                                "${customConfig.dailyLimitGB.toInt()} GB"
-                            } else {
-                                "%.1f GB".format(customConfig.dailyLimitGB)
-                            }
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (appLanguage == AppLanguage.ARABIC) "مخصص: $limitStr / يوم" else "Custom: $limitStr / day",
-                                color = glassStyle.accentPrimary,
-                                fontSize = dimensions.textMicro,
+                                text = if (appLanguage == AppLanguage.ARABIC) "$limitStr / يوم" else "$limitStr / day",
+                                color = primaryBlue,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -865,64 +907,36 @@ fun AppUsageCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                val primaryBytes = when (filter) {
-                    InterfaceFilter.ALL -> item.totalBytes
-                    InterfaceFilter.MOBILE -> item.mobileBytes
-                    InterfaceFilter.WIFI -> item.wifiBytes
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = FormatUtils.formatBytes(primaryBytes),
-                            fontFamily = HyperMonoFontFamily,
-                            color = glassStyle.accentPrimary,
-                            fontSize = dimensions.textMetricValue,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = glassStyle.textTertiary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                    if (item.percentageOfTotal > 0f) {
-                        val pctText = if (appLanguage == AppLanguage.ARABIC) {
-                            "%.1f%% من الإجمالي".format(item.percentageOfTotal * 100f)
-                        } else {
-                            "%.1f%% of total".format(item.percentageOfTotal * 100f)
-                        }
-                        Text(
-                            text = pctText,
-                            fontFamily = HyperMonoFontFamily,
-                            color = glassStyle.textTertiary,
-                            fontSize = dimensions.textMicro
-                        )
-                    }
+                // Screenshot 1 right-side clean "Details" pill affordance
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(telecomWellBackground(glassStyle))
+                        .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = if (appLanguage == AppLanguage.ARABIC) "تفاصيل" else "Details",
+                        color = glassStyle.textSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Cellular vs Wi-Fi micro breakdown pills
+            // Clean Cellular vs Wi-Fi stats + crisp blue progress bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(glassStyle.cardSubtleBg)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.SignalCellularAlt,
                         contentDescription = AppStrings.filterCellular(appLanguage),
-                        tint = glassStyle.accentSecondary,
+                        tint = primaryBlue,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -930,22 +944,16 @@ fun AppUsageCard(
                         text = FormatUtils.formatBytes(item.mobileBytes),
                         fontFamily = HyperMonoFontFamily,
                         color = glassStyle.textSecondary,
-                        fontSize = dimensions.textCaption,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(glassStyle.cardSubtleBg)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Wifi,
                         contentDescription = AppStrings.filterWifi(appLanguage),
-                        tint = glassStyle.accentPrimary,
+                        tint = CyanTelecom,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -953,7 +961,7 @@ fun AppUsageCard(
                         text = FormatUtils.formatBytes(item.wifiBytes),
                         fontFamily = HyperMonoFontFamily,
                         color = glassStyle.textSecondary,
-                        fontSize = dimensions.textCaption,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -961,24 +969,20 @@ fun AppUsageCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val barFraction = item.percentageOfTotal.coerceIn(0.01f, 1f)
+            val barFraction = item.percentageOfTotal.coerceIn(0.02f, 1f)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(5.5.dp)
+                    .height(5.dp)
                     .clip(CircleShape)
-                    .background(glassStyle.progressTrackBg)
+                    .background(if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(barFraction)
-                        .height(5.5.dp)
+                        .height(5.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(glassStyle.accentSecondary, glassStyle.accentPrimary)
-                            )
-                        )
+                        .background(primaryBlue)
                 )
             }
         }
@@ -1006,13 +1010,13 @@ fun AppIconImage(drawable: Drawable?, appName: String) {
             modifier = Modifier
                 .size(dimensions.appItemIconSize)
                 .clip(RoundedCornerShape(10.dp))
-                .background(glassStyle.cardSubtleBg),
+                .background(telecomWellBackground(glassStyle)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Apps,
                 contentDescription = appName,
-                tint = glassStyle.accentPrimary,
+                tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
                 modifier = Modifier.size(dimensions.appItemIconSize * 0.55f)
             )
         }

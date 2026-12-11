@@ -81,12 +81,12 @@ fun createAppColorScheme(mode: AppThemeMode, isSystemDark: Boolean = false): Col
     AppThemeMode.LIGHT_MODE -> lightColorScheme(
         primary = PearlPlatinumPrimary,
         onPrimary = contrastOnColor(PearlPlatinumPrimary),
-        primaryContainer = Color(0xFFDBEAFE),
-        onPrimaryContainer = Color(0xFF1E3A8A),
+        primaryContainer = RoyalBlueLightPill,
+        onPrimaryContainer = RoyalBlueDeep,
         secondary = PearlPlatinumAccent,
         onSecondary = contrastOnColor(PearlPlatinumAccent),
-        secondaryContainer = Color(0xFFEDE9FE),
-        onSecondaryContainer = Color(0xFF4C1D95),
+        secondaryContainer = Color(0xFFCFFAFE),
+        onSecondaryContainer = Color(0xFF164E63),
         tertiary = LightPulseOceanCyan,
         onTertiary = contrastOnColor(LightPulseOceanCyan),
         background = PearlPlatinumLightBase,
@@ -230,45 +230,43 @@ fun createLiquidGlassStyle(
     }
 
     AppThemeMode.LIGHT_MODE -> LiquidGlassStyle(
-        surfaceColor = PearlPlatinumSurface,
-        surfaceTranslucent = PearlPlatinumSurfaceTranslucent,
-        borderColor = PearlPlatinumBorder,
-        textPrimary = PearlPlatinumTextPrimary,
-        textSecondary = PearlPlatinumTextSecondary,
-        textTertiary = PearlPlatinumTextTertiary,
-        accentPrimary = PearlPlatinumPrimary,
-        accentSecondary = PearlPlatinumAccent,
-        cardBackground = PearlPlatinumCardBg,
-        cardSubtleBg = PearlPlatinumCardSubtleBg,
+        surfaceColor = TelecomCardWhite,
+        surfaceTranslucent = TelecomCardWhite,
+        borderColor = TelecomBorder,
+        textPrimary = TelecomTextPrimary,
+        textSecondary = TelecomTextSecondary,
+        textTertiary = TelecomTextTertiary,
+        accentPrimary = RoyalBlueActive,
+        accentSecondary = CyanTelecom,
+        cardBackground = TelecomCardWhite,
+        cardSubtleBg = TelecomWellBg,
         rimLightBrush = Brush.linearGradient(
             listOf(
-                Color(0x99FFFFFF),
-                Color(0x240066FF),
-                Color(0x55FFFFFF)
+                TelecomBorder,
+                TelecomBorder
             )
         ),
         backdropBrush = Brush.verticalGradient(
             listOf(
-                Color(0xFFFBFBFD),
-                Color(0xFFF4F6F9),
-                Color(0xFFE9ECEF)
+                TelecomCanvasBg,
+                TelecomCanvasBg
             )
         ),
-        blurRadius = 20.dp,
+        blurRadius = 0.dp,
         isDark = false,
-        neumorphicBase = PearlPlatinumLightBase,
-        neumorphicSurface = PearlPlatinumSurface,
-        neumorphicHighlight = Color(0xCCFFFFFF),
-        neumorphicShadow = Color(0x0F0F172A),
-        neumorphicBorderLight = Color(0x80FFFFFF),
-        neumorphicBorderDark = Color(0x0D0F172A),
+        neumorphicBase = TelecomCanvasBg,
+        neumorphicSurface = TelecomCardWhite,
+        neumorphicHighlight = Color.White,
+        neumorphicShadow = Color(0x140F172A),
+        neumorphicBorderLight = TelecomBorder,
+        neumorphicBorderDark = TelecomBorder,
         iosLiquidGlassEnabled = iosLiquidGlassEnabled,
-        onAccentPrimary = contrastOnColor(PearlPlatinumPrimary),
-        onAccentSecondary = contrastOnColor(PearlPlatinumAccent),
-        statusSafe = Color(0xFF059669),
-        statusWarning = Color(0xFFD97706),
-        statusDanger = Color(0xFFDC2626),
-        progressTrackBg = Color(0x1F0F172A)
+        onAccentPrimary = contrastOnColor(RoyalBlueActive),
+        onAccentSecondary = contrastOnColor(CyanTelecom),
+        statusSafe = Color(0xFF10B981),
+        statusWarning = Color(0xFFF59E0B),
+        statusDanger = Color(0xFFEF4444),
+        progressTrackBg = RoyalBlueLightPill
     )
 
     AppThemeMode.NEUMORPHISM -> LiquidGlassStyle(
@@ -507,7 +505,7 @@ fun resolveEffectiveThemeMode(
  */
 @Composable
 fun DataPulseTheme(
-    appThemeMode: AppThemeMode = AppThemeMode.LIQUID_GLASS_DEFAULT,
+    appThemeMode: AppThemeMode = AppThemeMode.LIGHT_MODE,
     themeMode: ThemeMode? = null,
     iosLiquidGlassEnabled: Boolean = true,
     content: @Composable () -> Unit
@@ -526,10 +524,11 @@ fun DataPulseTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = colorScheme.background.toArgb()
-                window.navigationBarColor = colorScheme.background.toArgb()
+                window.statusBarColor = Color.Transparent.toArgb()
+                window.navigationBarColor = Color.Transparent.toArgb()
                 val insetsController = WindowCompat.getInsetsController(window, view)
-                insetsController.isAppearanceLightStatusBars = !liquidGlassStyle.isDark
+                // White status bar icons over the Royal Blue top hero header band
+                insetsController.isAppearanceLightStatusBars = false
                 insetsController.isAppearanceLightNavigationBars = !liquidGlassStyle.isDark
             }
         }
@@ -555,8 +554,8 @@ fun DataPulseTheme(
  */
 @Composable
 fun MyApplicationTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
-    appThemeMode: AppThemeMode = AppThemeMode.LIQUID_GLASS_DEFAULT,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
+    appThemeMode: AppThemeMode = AppThemeMode.LIGHT_MODE,
     appLanguage: AppLanguage = AppLanguage.ARABIC,
     content: @Composable () -> Unit
 ) {
