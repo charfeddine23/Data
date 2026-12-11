@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.app.usage.NetworkStats
 import android.app.usage.NetworkStatsManager
@@ -13,6 +14,7 @@ import android.os.Build
 import android.os.Process
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import com.example.model.AppUsageItem
 import com.example.model.NetworkUsageSummary
@@ -173,11 +175,17 @@ class NetworkStatsRepository(private val context: Context) {
         )
     }
 
+    @SuppressLint("MissingPermission", "HardwareIds")
     @Suppress("DEPRECATION", "HardwareIds")
     private fun resolveSubscriberIdSafely(subId: Int?): String? {
-        if (subId == null) return null
+        if (subId == null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return null
+        val hasPhonePerm = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasPhonePerm) return null
         return try {
-            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
             val subTm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 tm?.createForSubscriptionId(subId)
             } else {
