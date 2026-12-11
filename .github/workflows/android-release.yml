@@ -189,6 +189,12 @@ jobs:
             "$SDK_MANAGER" "platforms;android-36.1" "build-tools;36.0.0" >/dev/null 2>&1 || true
           fi
 
+          # Remove legacy deleted files if still present on the remote repository
+          rm -rf app/src/main/java/com/example/dns
+          rm -f app/src/main/java/com/example/model/PrivateDnsPreset.kt \
+                app/src/main/java/com/example/ui/components/PerAppCustomLimitDialog.kt \
+                app/src/main/java/com/example/ui/screens/DnsControlScreen.kt
+
           ./gradlew assembleRelease --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
 
       - name: Prepare Release Artifacts
