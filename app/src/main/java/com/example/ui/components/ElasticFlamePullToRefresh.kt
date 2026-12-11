@@ -55,9 +55,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -418,17 +420,17 @@ fun ElasticFlamePullToRefreshBox(
                 }
             }
     ) {
-        // Content smoothly translated down with GPU hardware layer
+        // Content smoothly translated down 1:1 with the pull gap to prevent header overlap
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     translationY = when (refreshState) {
                         ElasticFlameRefreshState.IDLE -> 0f
-                        ElasticFlameRefreshState.PULLING -> currentOffset * 0.82f
+                        ElasticFlameRefreshState.PULLING -> currentOffset
                         ElasticFlameRefreshState.SNAP_RELEASED,
-                        ElasticFlameRefreshState.SYNCING -> restingSyncOffsetPx * 0.82f
-                        ElasticFlameRefreshState.COMPLETED -> currentOffset * 0.82f
+                        ElasticFlameRefreshState.SYNCING -> restingSyncOffsetPx
+                        ElasticFlameRefreshState.COMPLETED -> currentOffset
                     }
                 }
         ) {
@@ -480,7 +482,6 @@ fun RootFlameOverlayCanvas(
     if (!data.isActive) return
 
     val density = LocalDensity.current
-    val bannerBottomPx = topBarHeightPx.coerceAtLeast(with(density) { 72.dp.toPx() })
 
     val infiniteTransition = rememberInfiniteTransition(label = "root_flame_turbulence")
     val flamePhase by infiniteTransition.animateFloat(
@@ -502,26 +503,35 @@ fun RootFlameOverlayCanvas(
         label = "root_core_pulse"
     )
 
-    // Map pull distance to screen-top coordinates:
-    // - Always tethered to top edge of screen (y = 0f).
-    // - At threshold (stretchProgress = 1.0f), flame tip reaches below the pinned top bar banner.
-    // - During SYNCING, upright burning flame hovers cleanly below the banner while retracting cleanly to 0f.
-    val belowBannerClearancePx = with(density) { 46.dp.toPx() }
-    val targetThresholdTipPx = bannerBottomPx + belowBannerClearancePx
-    val visualOffsetPx = when (data.refreshState) {
-        ElasticFlameRefreshState.SYNCING,
-        ElasticFlameRefreshState.SNAP_RELEASED,
-        ElasticFlameRefreshState.COMPLETED -> {
-            val syncRatio = (data.pullOffsetPx / data.restingSyncOffsetPx.coerceAtLeast(1f)).coerceIn(0f, 1.35f)
-            (bannerBottomPx + with(density) { 50.dp.toPx() }) * syncRatio
+    // Map pull distance strictly inside the opened top gap when topBarHeightPx == 0f
+    // so the flame never overlaps the screen's top title/actions row.
+    val visualOffsetPx = if (topBarHeightPx <= 0f) {
+        when (data.refreshState) {
+            ElasticFlameRefreshState.SYNCING,
+            ElasticFlameRefreshState.SNAP_RELEASED,
+            ElasticFlameRefreshState.COMPLETED -> {
+                data.pullOffsetPx.coerceAtLeast(12f)
+            }
+            else -> data.pullOffsetPx
         }
-        else -> {
-            data.pullOffsetPx * (targetThresholdTipPx / data.thresholdPx.coerceAtLeast(1f))
+    } else {
+        val belowBannerClearancePx = with(density) { 42.dp.toPx() }
+        val targetThresholdTipPx = topBarHeightPx + belowBannerClearancePx
+        when (data.refreshState) {
+            ElasticFlameRefreshState.SYNCING,
+            ElasticFlameRefreshState.SNAP_RELEASED,
+            ElasticFlameRefreshState.COMPLETED -> {
+                val syncRatio = (data.pullOffsetPx / data.restingSyncOffsetPx.coerceAtLeast(1f)).coerceIn(0f, 1.35f)
+                (topBarHeightPx + with(density) { 44.dp.toPx() }) * syncRatio
+            }
+            else -> {
+                data.pullOffsetPx * (targetThresholdTipPx / data.thresholdPx.coerceAtLeast(1f))
+            }
         }
     }
 
     val canvasHeightDp = with(density) {
-        (bannerBottomPx + data.maxDragPx * 2f + 80.dp.toPx()).toDp()
+        (topBarHeightPx.coerceAtLeast(0f) + data.maxDragPx + 48.dp.toPx()).toDp()
     }
 
     Box(
@@ -539,8 +549,10 @@ fun RootFlameOverlayCanvas(
         )
 
         if (data.primedAlpha > 0.01f) {
+            val hintTopPx = (visualOffsetPx - with(density) { 30.dp.toPx() })
+                .coerceAtLeast(with(density) { 6.dp.toPx() })
             FlameReleaseHintPill(
-                tipPositionPx = visualOffsetPx + with(density) { 12.dp.toPx() },
+                tipPositionPx = hintTopPx,
                 primedAlpha = data.primedAlpha,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
@@ -554,6 +566,7 @@ private fun FlameReleaseHintPill(
     primedAlpha: Float,
     modifier: Modifier = Modifier
 ) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -576,7 +589,7 @@ private fun FlameReleaseHintPill(
             .padding(horizontal = 14.dp, vertical = 5.dp)
     ) {
         Text(
-            text = "أفلت للمزامنة",
+            text = if (isRtl) "أفلت للمزامنة" else "Release to sync",
             color = Color(0xFFF1F8FF),
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,

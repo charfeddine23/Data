@@ -500,6 +500,15 @@ fun resolveEffectiveThemeMode(
 }
 
 /**
+ * Determines whether the top Hero Header surface should use a deep dark/royal backdrop
+ * (white foreground text & light status-bar icons) vs. a soft atmospheric light header
+ * (dark ink foreground text & dark status-bar icons).
+ */
+fun heroUsesDarkSurface(glassStyle: LiquidGlassStyle): Boolean {
+    return glassStyle.isDark || (!glassStyle.isNeumorphic && glassStyle.accentPrimary == RoyalBlueActive)
+}
+
+/**
  * Production-ready Theme Wrapper Composable that dynamically applies the selected AppThemeMode
  * and Apple iOS Liquid Glass button/icon rendering preference.
  */
@@ -528,8 +537,7 @@ fun DataPulseTheme(
                 window.statusBarColor = Color.Transparent.toArgb()
                 window.navigationBarColor = Color.Transparent.toArgb()
                 val insetsController = WindowCompat.getInsetsController(window, view)
-                // White status bar icons over the Royal Blue top hero header band
-                insetsController.isAppearanceLightStatusBars = false
+                insetsController.isAppearanceLightStatusBars = !heroUsesDarkSurface(liquidGlassStyle)
                 insetsController.isAppearanceLightNavigationBars = !liquidGlassStyle.isDark
             }
         }

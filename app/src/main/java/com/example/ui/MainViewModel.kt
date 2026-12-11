@@ -149,7 +149,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Top apps list (sorted by total consumption) for quick dashboard preview
     val topConsumingApps: StateFlow<List<AppUsageItem>> = combine(_rawAppUsageList) { arr ->
-        arr[0].sortedByDescending { it.totalBytes }.take(3)
+        arr[0].sortedByDescending { it.totalBytes }.take(5)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Filtered app usage list based on interface, quick filter & search
@@ -220,8 +220,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isDashboardRefreshing.value = true
             try {
+                val sim1 = _simCards.value.getOrNull(0)
+                val sim2 = _simCards.value.getOrNull(1)
+
                 // 1. Fetch & compute stats for SIM 1 (Slot 0)
-                val summary1 = repository.fetchUsageSummary(preferences.billingCycleStartDay, slotIndex = 0)
+                val summary1 = repository.fetchUsageSummary(
+                    billingStartDay = preferences.billingCycleStartDay,
+                    slotIndex = 0,
+                    subId = sim1?.subId,
+                    isDefaultDataSim = sim1?.isDefaultData ?: true
+                )
                 cachedSim1Summary = summary1
                 cachedSim1Quota = computeQuotaForSim(slotIndex = 0, usedMobileBytes = summary1.mobileMonthBytes)
                 cachedSim1Forecast = com.example.model.DataForecastCalculator.calculate(
@@ -233,8 +241,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
 
                 // 2. Fetch & compute stats for SIM 2 (Slot 1) if present
-                if (_simCards.value.size >= 2) {
-                    val summary2 = repository.fetchUsageSummary(preferences.billingCycleStartDay, slotIndex = 1)
+                if (_simCards.value.size >= 2 && sim2 != null) {
+                    val summary2 = repository.fetchUsageSummary(
+                        billingStartDay = preferences.billingCycleStartDay,
+                        slotIndex = 1,
+                        subId = sim2.subId,
+                        isDefaultDataSim = sim2.isDefaultData
+                    )
                     cachedSim2Summary = summary2
                     cachedSim2Quota = computeQuotaForSim(slotIndex = 1, usedMobileBytes = summary2.mobileMonthBytes)
                     cachedSim2Forecast = com.example.model.DataForecastCalculator.calculate(
@@ -334,6 +347,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
     }
 
+    fun refreshAppUsage() {
+        _hasUsagePermission.value = repository.hasUsageStatsPermission()
+        loadAppUsage()
+    }
+
     private fun loadAppUsage() {
         viewModelScope.launch {
             _isRefreshingApps.value = true
@@ -349,6 +367,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshRankings() {
+        _hasUsagePermission.value = repository.hasUsageStatsPermission()
         viewModelScope.launch {
             _isRankRefreshing.value = true
             try {

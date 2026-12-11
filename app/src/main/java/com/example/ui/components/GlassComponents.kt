@@ -457,7 +457,7 @@ fun CircularQuotaProgressGauge(
                             .padding(horizontal = 9.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "%.1f%%".format(percentage),
+                            text = FormatUtils.formatPercent(percentage, 1),
                             color = statusColor,
                             fontSize = 11.5.sp,
                             fontFamily = HyperMonoFontFamily,

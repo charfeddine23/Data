@@ -98,7 +98,7 @@ fun UnifiedPlanConfigSheet(
     var textInput by remember(quota.planLimitGB) {
         mutableStateOf(
             if (quota.planLimitGB % 1f == 0f) quota.planLimitGB.toInt().toString()
-            else "%.1f".format(quota.planLimitGB)
+            else FormatUtils.formatDecimal(quota.planLimitGB, 1)
         )
     }
     var cycleDay by remember(quota.billingCycleStartDay) {
@@ -107,7 +107,8 @@ fun UnifiedPlanConfigSheet(
     var alert80 by remember(quota.alertThreshold80) { mutableStateOf(quota.alertThreshold80) }
     var alert95 by remember(quota.alertThreshold95) { mutableStateOf(quota.alertThreshold95) }
 
-    val parsedCapGB = (textInput.toFloatOrNull() ?: limitValue).coerceIn(0.1f, 10000f)
+    val normalizedInput = textInput.replace(',', '.').replace('٫', '.')
+    val parsedCapGB = (normalizedInput.toFloatOrNull() ?: limitValue).coerceIn(0.1f, 10000f)
     val previewLimitBytes = (parsedCapGB * 1024L * 1024L * 1024L).toLong().coerceAtLeast(1L)
     val previewPct = ((quota.usedBytes.toDouble() / previewLimitBytes.toDouble()) * 100.0).toFloat()
     val previewStatusColor by animateColorAsState(
@@ -152,8 +153,7 @@ fun UnifiedPlanConfigSheet(
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 10.dp)
+                .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             // 1. Header Row
             Row(
@@ -227,7 +227,7 @@ fun UnifiedPlanConfigSheet(
                         )
 
                         Text(
-                            text = "%.1f%%".format(previewPct),
+                            text = FormatUtils.formatPercent(previewPct, 1),
                             fontFamily = HyperMonoFontFamily,
                             color = previewStatusColor,
                             fontSize = 16.sp,
@@ -249,7 +249,7 @@ fun UnifiedPlanConfigSheet(
                                 fontSize = 10.5.sp
                             )
                             Text(
-                                text = "${FormatUtils.formatBytes(quota.usedBytes)} / ${if (parsedCapGB % 1f == 0f) "${parsedCapGB.toInt()} GB" else "%.1f GB".format(parsedCapGB)}",
+                                text = "${FormatUtils.formatBytes(quota.usedBytes)} / ${FormatUtils.formatGb(parsedCapGB)}",
                                 fontFamily = HyperMonoFontFamily,
                                 color = glassStyle.textPrimary,
                                 fontSize = 13.5.sp,
@@ -319,8 +319,9 @@ fun UnifiedPlanConfigSheet(
                 Column {
                     OutlinedTextField(
                         value = textInput,
-                        onValueChange = { newVal ->
-                            if (newVal.all { it.isDigit() || it == '.' }) {
+                        onValueChange = { rawVal ->
+                            val newVal = rawVal.replace(',', '.').replace('٫', '.')
+                            if (newVal.all { it.isDigit() || it == '.' } && newVal.count { it == '.' } <= 1) {
                                 textInput = newVal
                                 val parsed = newVal.toFloatOrNull()
                                 if (parsed != null && parsed in 0.1f..10000f) {
@@ -378,7 +379,7 @@ fun UnifiedPlanConfigSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 40.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(chipShape)
                                     .background(telecomCardBackground(glassStyle))
                                     .border(1.dp, telecomHairlineBorder(glassStyle), chipShape)
@@ -386,7 +387,7 @@ fun UnifiedPlanConfigSheet(
                                         haptics.performSegmentSwitch()
                                         val next = (parsedCapGB + delta).coerceIn(0.5f, 10000f)
                                         limitValue = next.coerceIn(0.5f, 1000f)
-                                        textInput = if (next % 1f == 0f) next.toInt().toString() else "%.1f".format(next)
+                                        textInput = if (next % 1f == 0f) next.toInt().toString() else FormatUtils.formatDecimal(next, 1)
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -407,7 +408,7 @@ fun UnifiedPlanConfigSheet(
                         value = limitValue.coerceIn(0.5f, 1000f),
                         onValueChange = {
                             limitValue = it
-                            textInput = if (it % 1f == 0f) it.toInt().toString() else "%.1f".format(it)
+                            textInput = if (it % 1f == 0f) it.toInt().toString() else FormatUtils.formatDecimal(it, 1)
                         },
                         valueRange = 0.5f..1000f,
                         colors = SliderDefaults.colors(
@@ -432,7 +433,7 @@ fun UnifiedPlanConfigSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .defaultMinSize(minHeight = 36.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .clip(presetShape)
                                     .background(
                                         if (isSelected) telecomSoftPillBackground(glassStyle, primaryAccent)

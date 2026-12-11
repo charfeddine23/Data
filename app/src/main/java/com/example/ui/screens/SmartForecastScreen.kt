@@ -492,7 +492,7 @@ private fun CycleRunwayCard(
 
     val velocityText = when {
         forecast.status == ForecastStatus.EXHAUSTED -> AppStrings.statusExhausted(appLanguage)
-        forecast.willDepleteBeforeCycleEnd -> "${AppStrings.burnVelocityFast(appLanguage)} (${String.format("%.1fx", forecast.burnRateVelocityRatio)})"
+        forecast.willDepleteBeforeCycleEnd -> "${AppStrings.burnVelocityFast(appLanguage)} (${FormatUtils.formatDecimal(forecast.burnRateVelocityRatio, 1)}x)"
         else -> AppStrings.burnVelocityOptimal(appLanguage)
     }
 
@@ -650,7 +650,7 @@ private fun CycleRunwayCard(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "${"%.0f".format(burnRatio * 100f)}%",
+                        text = FormatUtils.formatPercent(burnRatio * 100f, 0),
                         fontFamily = HyperMonoFontFamily,
                         color = burnBarColor,
                         fontSize = 11.sp,
@@ -710,15 +710,18 @@ private fun WhatIfRunwaySimulatorCard(
     val haptics = rememberAppHaptics()
 
     val bytesPerGb = 1024f * 1024f * 1024f
-    val actualDailyGb = (forecast.dailyBurnRateBytes.toFloat() / bytesPerGb).coerceIn(0.25f, 15.0f)
+    val maxSliderGb = maxOf(15.0f, forecast.planLimitGB * 0.5f)
+    val actualDailyGb = (forecast.dailyBurnRateBytes.toFloat() / bytesPerGb).coerceIn(0.25f, maxSliderGb)
     var hasUserAdjusted by remember { mutableStateOf(false) }
     var simulatedDailyGb by remember {
         mutableFloatStateOf(actualDailyGb)
     }
 
-    LaunchedEffect(actualDailyGb) {
+    LaunchedEffect(actualDailyGb, maxSliderGb) {
         if (!hasUserAdjusted) {
             simulatedDailyGb = actualDailyGb
+        } else {
+            simulatedDailyGb = simulatedDailyGb.coerceIn(0.25f, maxSliderGb)
         }
     }
 
@@ -806,7 +809,7 @@ private fun WhatIfRunwaySimulatorCard(
                         fontSize = 10.5.sp
                     )
                     Text(
-                        text = "%.2f GB / %s".format(simulatedDailyGb, if (appLanguage == AppLanguage.ARABIC) "يوم" else "day"),
+                        text = "${FormatUtils.formatDecimal(simulatedDailyGb, 2)} GB / ${if (appLanguage == AppLanguage.ARABIC) "يوم" else "day"}",
                         fontFamily = HyperMonoFontFamily,
                         color = simColor,
                         fontSize = 16.sp,
@@ -829,12 +832,12 @@ private fun WhatIfRunwaySimulatorCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             Slider(
-                value = simulatedDailyGb,
+                value = simulatedDailyGb.coerceIn(0.25f, maxSliderGb),
                 onValueChange = {
                     hasUserAdjusted = true
                     simulatedDailyGb = it
                 },
-                valueRange = 0.25f..15.0f,
+                valueRange = 0.25f..maxSliderGb,
                 colors = SliderDefaults.colors(
                     thumbColor = simColor,
                     activeTrackColor = simColor,

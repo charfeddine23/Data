@@ -144,7 +144,7 @@ class SmartAlertNotifier(private val context: Context) {
 
         val formattedUsed = FormatUtils.formatBytes(usedBytes)
         val formattedLimit = FormatUtils.formatBytes(limitBytes)
-        val percentStr = "%.1f".format(percentage)
+        val percentStr = FormatUtils.formatDecimal(percentage, 1)
 
         val (title, message) = if (isArabic) {
             when (status) {

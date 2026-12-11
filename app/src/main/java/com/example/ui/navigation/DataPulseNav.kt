@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,11 +55,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -262,12 +261,17 @@ fun DataPulseApp(
                     }
             )
 
-            // Pull-to-refresh flame indicator
-            if (currentDestination == NavDestination.DASHBOARD) {
+            // Pull-to-refresh flame indicator below status bar for scrollable tabs
+            if (currentDestination == NavDestination.DASHBOARD ||
+                currentDestination == NavDestination.USAGE ||
+                currentDestination == NavDestination.RANK
+            ) {
                 RootFlameOverlayCanvas(
                     controller = rootFlameController,
                     topBarHeightPx = 0f,
-                    modifier = Modifier.align(Alignment.TopCenter)
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
                 )
             }
         }
@@ -360,62 +364,61 @@ fun LiquidGlassBottomNav(
                 )
                 .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    navigationItems.forEach { destination ->
-                        val isSelected = (destination == currentDestination)
-                        val destLabel = destination.getLabel(appLanguage)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                navigationItems.forEach { destination ->
+                    val isSelected = (destination == currentDestination)
+                    val destLabel = destination.getLabel(appLanguage)
 
-                        val tintColor by animateColorAsState(
-                            targetValue = if (isSelected) activeContentColor else inactiveContentColor,
-                            animationSpec = tween(180),
-                            label = "nav_item_tint"
-                        )
-                        val pillBgColor by animateColorAsState(
-                            targetValue = if (isSelected) activeCapsuleColor else Color.Transparent,
-                            animationSpec = tween(180),
-                            label = "nav_pill_bg"
-                        )
+                    val tintColor by animateColorAsState(
+                        targetValue = if (isSelected) activeContentColor else inactiveContentColor,
+                        animationSpec = tween(180),
+                        label = "nav_item_tint"
+                    )
+                    val pillBgColor by animateColorAsState(
+                        targetValue = if (isSelected) activeCapsuleColor else Color.Transparent,
+                        animationSpec = tween(180),
+                        label = "nav_pill_bg"
+                    )
 
-                        Row(
-                            modifier = Modifier
-                                .then(if (isSelected) Modifier.weight(1.35f) else Modifier.weight(1f))
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(pillBgColor)
-                                .tactileSpringPress(
-                                    pressedScale = 0.94f,
-                                    onClick = {
-                                        haptics.performSegmentSwitch()
-                                        onSelectDestination(destination)
-                                    }
-                                )
-                                .padding(horizontal = 8.dp, vertical = 8.dp)
-                                .testTag(destination.tag),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = destination.icon,
-                                contentDescription = destLabel,
-                                tint = tintColor,
-                                modifier = Modifier.size(20.dp)
+                    Row(
+                        modifier = Modifier
+                            .then(if (isSelected) Modifier.weight(1.65f) else Modifier.weight(0.85f))
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(pillBgColor)
+                            .tactileSpringPress(
+                                pressedScale = 0.94f,
+                                onClick = {
+                                    haptics.performSegmentSwitch()
+                                    onSelectDestination(destination)
+                                }
                             )
-                            if (isSelected) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = destLabel,
-                                    color = tintColor,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            .padding(horizontal = 6.dp, vertical = 8.dp)
+                            .testTag(destination.tag),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = destination.icon,
+                            contentDescription = destLabel,
+                            tint = tintColor,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        if (isSelected) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = destLabel,
+                                color = tintColor,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

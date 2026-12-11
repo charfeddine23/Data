@@ -2,9 +2,14 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,6 +89,8 @@ import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.components.telecomCardBackground
 import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomSoftPillBackground
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
@@ -153,23 +161,135 @@ fun SpeedMeterScreen(
                 )
             },
             heroCardContent = {
+                val pulseTransition = rememberInfiniteTransition(label = "cockpit_pulse")
+                val pulseAlpha by pulseTransition.animateFloat(
+                    initialValue = 0.35f,
+                    targetValue = 1.0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1100),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "live_dot_alpha"
+                )
+                val statusColor = if (isOffline) glassStyle.statusDanger else glassStyle.statusSafe
+
                 TelecomCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 24.dp,
                     elevation = 6.dp,
-                    contentPadding = PaddingValues(vertical = 18.dp, horizontal = 14.dp)
+                    contentPadding = PaddingValues(vertical = 16.dp, horizontal = 14.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        SpeedometerDial(
-                            currentSpeedBps = speedSample.downloadBps,
-                            formattedSpeed = speedSample.downloadFormatted,
-                            appLanguage = appLanguage,
-                            onOpenSpeedTest = openSpeedTest,
-                            modifier = Modifier.size(dimensions.speedometerDialSize)
-                        )
+                        // Cockpit Live Link Header Row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(telecomSoftPillBackground(glassStyle, statusColor))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(statusColor.copy(alpha = if (isOffline) 1f else pulseAlpha))
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isOffline) {
+                                        if (appLanguage == AppLanguage.ARABIC) "غير متصل" else "OFFLINE"
+                                    } else {
+                                        if (appLanguage == AppLanguage.ARABIC) "بث مباشر" else "LIVE LINK"
+                                    },
+                                    color = statusColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+
+                            TelecomBadgePill(
+                                text = "${speedSample.connectionName} • $pingText",
+                                containerColor = telecomSoftPillBackground(glassStyle, primaryBlue),
+                                contentColor = primaryBlue
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .size(dimensions.speedometerDialSize * 0.92f)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            colors = listOf(
+                                                primaryBlue.copy(alpha = if (isOffline) 0.04f else 0.14f),
+                                                Color.Transparent
+                                            )
+                                        )
+                                    )
+                            )
+                            SpeedometerDial(
+                                currentSpeedBps = speedSample.downloadBps,
+                                formattedSpeed = speedSample.downloadFormatted,
+                                appLanguage = appLanguage,
+                                onOpenSpeedTest = openSpeedTest,
+                                modifier = Modifier.size(dimensions.speedometerDialSize)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Cockpit Telemetry Strip: Download | Upload | Latency
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(telecomWellBackground(glassStyle))
+                                .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(16.dp))
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CockpitMiniStat(
+                                label = if (appLanguage == AppLanguage.ARABIC) "التحميل" else "DOWN",
+                                value = speedSample.downloadFormatted,
+                                accentColor = primaryBlue,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(26.dp)
+                                    .background(telecomHairlineBorder(glassStyle))
+                            )
+                            CockpitMiniStat(
+                                label = if (appLanguage == AppLanguage.ARABIC) "الرفع" else "UP",
+                                value = speedSample.uploadFormatted,
+                                accentColor = glassStyle.accentSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(26.dp)
+                                    .background(telecomHairlineBorder(glassStyle))
+                            )
+                            CockpitMiniStat(
+                                label = if (appLanguage == AppLanguage.ARABIC) "الاستجابة" else "PING",
+                                value = pingText,
+                                accentColor = glassStyle.statusWarning,
+                                modifier = Modifier.weight(0.75f)
+                            )
+                        }
                     }
                 }
             }
@@ -610,6 +730,7 @@ fun DiagnosticRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .then(
                 if (onCopyClick != null) {
                     Modifier.clickable(onClick = onCopyClick)
@@ -667,5 +788,37 @@ fun DiagnosticRow(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CockpitMiniStat(
+    label: String,
+    value: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val glassStyle = LocalLiquidGlass.current
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            color = glassStyle.textTertiary,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            fontFamily = HyperMonoFontFamily,
+            color = accentColor,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

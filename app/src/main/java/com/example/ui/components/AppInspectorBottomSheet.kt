@@ -136,8 +136,7 @@ fun AppInspectorBottomSheet(
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 10.dp)
+                .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             // 1. Header: App Icon, Name, Package & Close Button
             Row(
@@ -368,7 +367,7 @@ fun AppInspectorBottomSheet(
                         } else if (dailyLimitGB % 1f == 0f) {
                             "${dailyLimitGB.toInt()} GB"
                         } else {
-                            "%.1f GB".format(dailyLimitGB)
+                            FormatUtils.formatGb(dailyLimitGB)
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {

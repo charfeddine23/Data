@@ -128,4 +128,21 @@ object FormatUtils {
             else -> String.format(Locale.US, "%.0f Kbps", kbps)
         }
     }
+
+    fun formatDecimal(value: Float, decimals: Int = 1): String {
+        val pattern = "%.${decimals.coerceIn(0, 3)}f"
+        return String.format(Locale.US, pattern, value)
+    }
+
+    fun formatPercent(percent: Float, decimals: Int = 1): String {
+        return "${formatDecimal(percent, decimals)}%"
+    }
+
+    fun formatGb(gb: Float): String {
+        return if (gb % 1f == 0f) {
+            "${gb.toInt()} GB"
+        } else {
+            "${formatDecimal(gb, 1)} GB"
+        }
+    }
 }

@@ -334,8 +334,16 @@ fun IosLiquidGlassButton(
         label = "clean_btn_bg"
     )
 
+    val isSoftTintedFill = isFilledAccent && containerColor.alpha < 0.85f
+
     val borderMod = when {
         !enabled -> Modifier.border(1.dp, telecomHairlineBorder(glassStyle).copy(alpha = 0.5f), shape)
+        isSoftTintedFill ->
+            Modifier.border(
+                1.dp,
+                (if (contentColor != Color.Unspecified) contentColor else glassStyle.accentPrimary).copy(alpha = 0.28f),
+                shape
+            )
         isFilledAccent && glassStyle.iosLiquidGlassEnabled ->
             Modifier.border(
                 1.dp,
@@ -351,8 +359,15 @@ fun IosLiquidGlassButton(
     val resolvedContentColor = when {
         !enabled -> glassStyle.textTertiary
         contentColor != Color.Unspecified -> contentColor
+        isSoftTintedFill -> glassStyle.accentPrimary
         isFilledAccent -> contrastOnColor(containerColor)
         else -> containerColor
+    }
+
+    val buttonShadowElevation = when {
+        !enabled || isSoftTintedFill -> 0.dp
+        isFilledAccent -> 3.dp
+        else -> 1.dp
     }
 
     Row(
@@ -362,10 +377,16 @@ fun IosLiquidGlassButton(
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(
-                elevation = if (isFilledAccent && enabled) 3.dp else 1.dp,
-                shape = shape,
-                spotColor = if (isFilledAccent) containerColor.copy(alpha = 0.25f) else Color(0x120F172A)
+            .then(
+                if (buttonShadowElevation > 0.dp) {
+                    Modifier.shadow(
+                        elevation = buttonShadowElevation,
+                        shape = shape,
+                        spotColor = if (isFilledAccent) containerColor.copy(alpha = 0.25f) else Color(0x120F172A)
+                    )
+                } else {
+                    Modifier
+                }
             )
             .clip(shape)
             .background(animatedBg, shape)
@@ -458,22 +479,30 @@ fun IosLiquidGlassSearchBar(
         }
 
         if (query.isNotEmpty()) {
-            Spacer(modifier = Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(telecomCardBackground(glassStyle))
-                    .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape)
-                    .clickable { onQueryChange("") },
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(
+                        role = Role.Button,
+                        onClick = { onQueryChange("") }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Clear,
-                    contentDescription = "Clear",
-                    tint = glassStyle.textSecondary,
-                    modifier = Modifier.size(14.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(telecomCardBackground(glassStyle))
+                        .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = "Clear",
+                        tint = glassStyle.textSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
     }
@@ -518,46 +547,45 @@ fun IosLiquidGlassSegmentedControl(
     val activePillBg = telecomSoftPillBackground(glassStyle)
     val activeTextCol = glassStyle.accentPrimary
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(outerShape)
-                .background(trackBg)
-                .then(trackBorderMod)
-                .padding(4.dp)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(outerShape)
+            .background(trackBg)
+            .then(trackBorderMod)
+            .padding(4.dp)
+    ) {
+        val totalInnerWidthPx = with(density) { maxWidth.toPx() }
+        val slotWidthPx = totalInnerWidthPx / options.size.toFloat()
+        val slotWidthDp = with(density) { slotWidthPx.toDp() }
+        val currentOffsetPx = thumbIndexAnim.value * slotWidthPx
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(currentOffsetPx.roundToInt(), 0) }
+                .width(slotWidthDp)
+                .fillMaxHeight()
+                .clip(thumbShape)
+                .background(activePillBg)
+                .then(
+                    if (glassStyle.iosLiquidGlassEnabled) {
+                        Modifier.border(0.75.dp, activeTextCol.copy(alpha = 0.30f), thumbShape)
+                    } else {
+                        Modifier
+                    }
+                )
+        )
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            val totalInnerWidthPx = with(density) { maxWidth.toPx() }
-            val slotWidthPx = totalInnerWidthPx / options.size.toFloat()
-            val slotWidthDp = with(density) { slotWidthPx.toDp() }
-            val currentOffsetPx = thumbIndexAnim.value * slotWidthPx
-
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(currentOffsetPx.roundToInt(), 0) }
-                    .width(slotWidthDp)
-                    .fillMaxHeight()
-                    .clip(thumbShape)
-                    .background(activePillBg)
-                    .then(
-                        if (glassStyle.iosLiquidGlassEnabled) {
-                            Modifier.border(0.75.dp, activeTextCol.copy(alpha = 0.30f), thumbShape)
-                        } else {
-                            Modifier
-                        }
-                    )
-            )
-
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                options.forEachIndexed { index, label ->
-                    val isSelected = (index == clampedSelected)
-                    val textColor by animateColorAsState(
-                        targetValue = if (isSelected) activeTextCol else glassStyle.textSecondary,
-                        animationSpec = tween(160),
+            options.forEachIndexed { index, label ->
+                val isSelected = (index == clampedSelected)
+                val textColor by animateColorAsState(
+                    targetValue = if (isSelected) activeTextCol else glassStyle.textSecondary,
+                    animationSpec = tween(160),
                         label = "seg_text_color"
                     )
 
@@ -588,7 +616,6 @@ fun IosLiquidGlassSegmentedControl(
                         }
                     }
                 }
-            }
         }
     }
 }

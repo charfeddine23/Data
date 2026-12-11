@@ -101,7 +101,12 @@ class NetworkStatsRepository(private val context: Context) {
         return list
     }
 
-    suspend fun fetchUsageSummary(billingStartDay: Int, slotIndex: Int = 0): NetworkUsageSummary = withContext(Dispatchers.IO) {
+    suspend fun fetchUsageSummary(
+        billingStartDay: Int,
+        slotIndex: Int = 0,
+        subId: Int? = null,
+        isDefaultDataSim: Boolean = (slotIndex == 0)
+    ): NetworkUsageSummary = withContext(Dispatchers.IO) {
         val hasPerm = hasUsageStatsPermission()
         if (!hasPerm) {
             // Fallback to TrafficStats for immediate real-time session telemetry
@@ -113,13 +118,13 @@ class NetworkStatsRepository(private val context: Context) {
             val mobileTotal = mobRx + mobTx
             val wifiTotal = ((totRx + totTx) - mobileTotal).coerceAtLeast(0L)
 
-            val simMobileToday = preferences.getSimMobileTodayBytes(slotIndex, mobileTotal / 2)
-            val simMobileMonth = preferences.getSimMobileMonthBytes(slotIndex, mobileTotal)
+            val simMobileToday = if (isDefaultDataSim) mobileTotal else preferences.getSimMobileTodayBytes(slotIndex, 0L)
+            val simMobileMonth = if (isDefaultDataSim) mobileTotal else preferences.getSimMobileMonthBytes(slotIndex, 0L)
 
             return@withContext NetworkUsageSummary(
                 mobileTodayBytes = simMobileToday,
                 mobileMonthBytes = simMobileMonth,
-                wifiTodayBytes = wifiTotal / 2,
+                wifiTodayBytes = wifiTotal,
                 wifiMonthBytes = wifiTotal,
                 mobileTotalBytes = simMobileMonth,
                 wifiTotalBytes = wifiTotal,
@@ -130,25 +135,32 @@ class NetworkStatsRepository(private val context: Context) {
         val now = System.currentTimeMillis()
         val startOfToday = getStartOfToday()
         val startOfMonth = getStartOfBillingCycle(billingStartDay)
+        val thirtyDaysAgo = now - (30L * 24 * 60 * 60 * 1000)
 
-        val rawMobileToday = queryBytes(ConnectivityManager.TYPE_MOBILE, startOfToday, now)
-        val rawMobileMonth = queryBytes(ConnectivityManager.TYPE_MOBILE, startOfMonth, now)
+        val subscriberId = resolveSubscriberIdSafely(subId)
         val wifiToday = queryBytes(ConnectivityManager.TYPE_WIFI, startOfToday, now)
         val wifiMonth = queryBytes(ConnectivityManager.TYPE_WIFI, startOfMonth, now)
-
-        val thirtyDaysAgo = now - (30L * 24 * 60 * 60 * 1000)
-        val rawMobileTotal = queryBytes(ConnectivityManager.TYPE_MOBILE, thirtyDaysAgo, now)
         val wifiTotal = queryBytes(ConnectivityManager.TYPE_WIFI, thirtyDaysAgo, now)
 
-        // Store primary line readings
-        if (slotIndex == 0) {
-            preferences.setSimMobileTodayBytes(0, rawMobileToday)
-            preferences.setSimMobileMonthBytes(0, rawMobileMonth)
+        val (simMobileToday, simMobileMonth, simMobileTotal) = if (subscriberId != null) {
+            val todayBytes = queryBytes(ConnectivityManager.TYPE_MOBILE, startOfToday, now, subscriberId)
+            val monthBytes = queryBytes(ConnectivityManager.TYPE_MOBILE, startOfMonth, now, subscriberId)
+            val totalBytes = queryBytes(ConnectivityManager.TYPE_MOBILE, thirtyDaysAgo, now, subscriberId)
+            preferences.setSimMobileTodayBytes(slotIndex, todayBytes)
+            preferences.setSimMobileMonthBytes(slotIndex, monthBytes)
+            Triple(todayBytes, monthBytes, totalBytes)
+        } else if (isDefaultDataSim) {
+            val rawMobileToday = queryBytes(ConnectivityManager.TYPE_MOBILE, startOfToday, now)
+            val rawMobileMonth = queryBytes(ConnectivityManager.TYPE_MOBILE, startOfMonth, now)
+            val rawMobileTotal = queryBytes(ConnectivityManager.TYPE_MOBILE, thirtyDaysAgo, now)
+            preferences.setSimMobileTodayBytes(slotIndex, rawMobileToday)
+            preferences.setSimMobileMonthBytes(slotIndex, rawMobileMonth)
+            Triple(rawMobileToday, rawMobileMonth, rawMobileTotal)
+        } else {
+            val storedToday = preferences.getSimMobileTodayBytes(slotIndex, 0L)
+            val storedMonth = preferences.getSimMobileMonthBytes(slotIndex, 0L)
+            Triple(storedToday, storedMonth, storedMonth)
         }
-
-        val simMobileToday = preferences.getSimMobileTodayBytes(slotIndex, rawMobileToday)
-        val simMobileMonth = preferences.getSimMobileMonthBytes(slotIndex, rawMobileMonth)
-        val simMobileTotal = if (slotIndex == 0) rawMobileTotal else simMobileMonth
 
         NetworkUsageSummary(
             mobileTodayBytes = simMobileToday,
@@ -159,6 +171,24 @@ class NetworkStatsRepository(private val context: Context) {
             wifiTotalBytes = wifiTotal,
             hasUsagePermission = true
         )
+    }
+
+    @Suppress("DEPRECATION", "HardwareIds")
+    private fun resolveSubscriberIdSafely(subId: Int?): String? {
+        if (subId == null) return null
+        return try {
+            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+            val subTm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                tm?.createForSubscriptionId(subId)
+            } else {
+                tm
+            }
+            subTm?.subscriberId?.takeIf { it.isNotBlank() }
+        } catch (_: SecurityException) {
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     suspend fun fetchAppUsage(timeRange: TimeRange, billingStartDay: Int): List<AppUsageItem> = withContext(Dispatchers.IO) {
@@ -298,9 +328,9 @@ class NetworkStatsRepository(private val context: Context) {
         }
     }
 
-    private fun queryBytes(networkType: Int, startTime: Long, endTime: Long): Long {
+    private fun queryBytes(networkType: Int, startTime: Long, endTime: Long, subscriberId: String? = null): Long {
         return try {
-            val bucket = networkStatsManager.querySummaryForDevice(networkType, null, startTime, endTime)
+            val bucket = networkStatsManager.querySummaryForDevice(networkType, subscriberId, startTime, endTime)
             bucket.rxBytes + bucket.txBytes
         } catch (_: Exception) {
             0L

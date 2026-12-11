@@ -68,6 +68,10 @@ import com.example.ui.components.RoyalTopBarRow
 import com.example.ui.components.TelecomBadgePill
 import com.example.ui.components.TelecomCard
 import com.example.ui.components.UsagePermissionCard
+import com.example.ui.components.heroBadgeBorder
+import com.example.ui.components.heroBadgeSurface
+import com.example.ui.components.heroForegroundPrimary
+import com.example.ui.components.heroForegroundSecondary
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.components.telecomHairlineBorder
@@ -114,6 +118,7 @@ fun RankScreen(
     ElasticFlamePullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = { viewModel.refreshRankings() },
+        useScreenTopOverlay = true,
         modifier = modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -148,7 +153,9 @@ fun RankScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Clean combined Cellular + Wi-Fi indicator strip inside Royal Blue band
+                        val heroFg = heroForegroundPrimary(glassStyle)
+                        val heroSub = heroForegroundSecondary(glassStyle)
+                        // Clean combined Cellular + Wi-Fi indicator strip inside Hero band
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -160,16 +167,17 @@ fun RankScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .background(heroBadgeSurface(glassStyle))
+                                    .border(1.dp, heroBadgeBorder(glassStyle), CircleShape)
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Icon(Icons.Default.SignalCellularAlt, null, tint = Color.White, modifier = Modifier.size(12.dp))
-                                Text(" + ", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Icon(Icons.Default.Wifi, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                                Icon(Icons.Default.SignalCellularAlt, null, tint = heroFg, modifier = Modifier.size(12.dp))
+                                Text(" + ", color = heroSub, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.Wifi, null, tint = heroFg, modifier = Modifier.size(12.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = AppStrings.rankAllTimeBadge(appLanguage),
-                                    color = Color.White,
+                                    color = heroFg,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -179,7 +187,7 @@ fun RankScreen(
                                 Text(
                                     text = "${rankedApps.size} ${if (appLanguage == AppLanguage.ARABIC) "تطبيق" else "Apps"}",
                                     fontFamily = HyperMonoFontFamily,
-                                    color = Color.White.copy(alpha = 0.90f),
+                                    color = heroSub,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -457,23 +465,37 @@ fun PodiumPillar(
         modifier = modifier.tactileSpringPress(pressedScale = 0.96f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(if (rank == 1) 52.dp else 44.dp)
-                .clip(CircleShape)
-                .background(telecomWellBackground(glassStyle))
-                .border(1.5.dp, accentColor.copy(alpha = 0.55f), CircleShape)
-                .padding(4.dp)
-                .clip(CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            CachedAppIcon(
-                packageName = app.packageName,
-                appName = app.appName,
-                drawable = app.icon,
-                fallbackAccent = accentColor,
-                size = if (rank == 1) 42.dp else 34.dp
-            )
+        Box(contentAlignment = Alignment.Center) {
+            if (rank == 1) {
+                Box(
+                    modifier = Modifier
+                        .size(66.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(accentColor.copy(alpha = 0.28f), Color.Transparent)
+                            )
+                        )
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(if (rank == 1) 54.dp else 44.dp)
+                    .clip(CircleShape)
+                    .background(telecomWellBackground(glassStyle))
+                    .border(if (rank == 1) 2.dp else 1.5.dp, accentColor.copy(alpha = if (rank == 1) 0.78f else 0.55f), CircleShape)
+                    .padding(4.dp)
+                    .clip(CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                CachedAppIcon(
+                    packageName = app.packageName,
+                    appName = app.appName,
+                    drawable = app.icon,
+                    fallbackAccent = accentColor,
+                    size = if (rank == 1) 42.dp else 34.dp
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -669,10 +691,8 @@ fun RankedAppRow(
                             Spacer(modifier = Modifier.width(3.dp))
                             val limitStr = if (customConfig.dailyLimitGB < 1f) {
                                 "${(customConfig.dailyLimitGB * 1024f).roundToInt()} MB"
-                            } else if (customConfig.dailyLimitGB % 1f == 0f) {
-                                "${customConfig.dailyLimitGB.toInt()} GB"
                             } else {
-                                "%.1f GB".format(customConfig.dailyLimitGB)
+                                FormatUtils.formatGb(customConfig.dailyLimitGB)
                             }
                             Text(
                                 text = limitStr,
@@ -705,7 +725,7 @@ fun RankedAppRow(
                         )
                     }
                     Text(
-                        text = "%.1f%%".format(item.percentageOfTotal * 100f),
+                        text = FormatUtils.formatPercent(item.percentageOfTotal * 100f, 1),
                         fontFamily = HyperMonoFontFamily,
                         color = glassStyle.textTertiary,
                         fontSize = 10.sp

@@ -44,9 +44,7 @@ class DataPlanPreferences(context: Context) {
     fun getSimMobileTodayBytes(slotIndex: Int, defaultFallback: Long): Long {
         val key = "sim_${slotIndex}_mobile_today_bytes"
         if (!prefs.contains(key)) {
-            val initial = if (slotIndex == 0) defaultFallback else (defaultFallback / 4).coerceAtLeast(45L * 1024 * 1024)
-            prefs.edit().putLong(key, initial).apply()
-            return initial
+            return if (slotIndex == 0) defaultFallback else 0L
         }
         return prefs.getLong(key, defaultFallback)
     }
@@ -58,9 +56,7 @@ class DataPlanPreferences(context: Context) {
     fun getSimMobileMonthBytes(slotIndex: Int, defaultFallback: Long): Long {
         val key = "sim_${slotIndex}_mobile_month_bytes"
         if (!prefs.contains(key)) {
-            val initial = if (slotIndex == 0) defaultFallback else (defaultFallback / 3).coerceAtLeast(1800L * 1024 * 1024)
-            prefs.edit().putLong(key, initial).apply()
-            return initial
+            return if (slotIndex == 0) defaultFallback else 0L
         }
         return prefs.getLong(key, defaultFallback)
     }

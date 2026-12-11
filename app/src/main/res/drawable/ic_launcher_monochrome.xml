@@ -5,40 +5,15 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Material You monochrome globe + orbital ring + satellite orb (80% adaptive proportion) -->
+    <!-- Material You monochrome cat mascot silhouette with oval eye cutouts -->
     <group
         android:translateX="25.2"
         android:translateY="25.2"
         android:scaleX="0.576"
         android:scaleY="0.576">
-        <!-- Outer globe circle -->
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M 50,14 A 36,36 0 1,0 50,86 A 36,36 0 1,0 50,14 Z"
-            android:strokeWidth="5.2"
-            android:strokeColor="#FFFFFFFF" />
-        <!-- Central vertical meridian & side meridian ellipses -->
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M 50,14 L 50,86 M 50,14 C 33,24 33,76 50,86 M 50,14 C 67,24 67,76 50,86"
-            android:strokeWidth="4.4"
-            android:strokeColor="#FFFFFFFF" />
-        <!-- Equator and latitude arcs -->
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M 14,50 L 86,50 M 20,31 Q 50,40 80,31 M 20,69 Q 50,60 80,69"
-            android:strokeWidth="4.4"
-            android:strokeColor="#FFFFFFFF" />
-        <!-- Diagonal orbital swoosh -->
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M 6,71 C 18,80 54,67 78,43 C 96,25 97,12 81,14"
-            android:strokeWidth="5.8"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round" />
-        <!-- Orbital satellite node -->
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M 80,29 A 7,7 0 1,0 80,43 A 7,7 0 1,0 80,29 Z" />
+            android:fillType="evenOdd"
+            android:pathData="M 30,8 C 34,8 36,16 38,20 C 46,23 58,23 68,18 C 73,14 76,6 81,7 C 87,9 97,36 96,61 C 95,84 82,95 50,95 C 18,95 5,83 5,62 C 5,38 22,8 30,8 Z M 27,41 C 21,41 18,50 19,58 C 20,66 24,70 29,70 C 35,70 38,61 37,53 C 36,45 32,41 27,41 Z M 57,38 C 51,38 47,48 48,58 C 49,68 54,73 60,72 C 66,71 70,61 69,51 C 68,42 63,38 57,38 Z" />
     </group>
 </vector>

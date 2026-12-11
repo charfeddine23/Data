@@ -193,7 +193,7 @@ fun SettingsScreen(
     val appearanceStudioCard: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             IosLiquidGlassSectionHeader(
-                title = "Multi-Theme Engine",
+                title = AppStrings.multiThemeEngineSection(appLanguage),
                 trailing = {
                     Text(
                         text = appThemeMode.getDisplayName(appLanguage),
@@ -523,11 +523,7 @@ fun SettingsScreen(
     }
 
     // 3. Grouped Plan, Cycle & Alerts Card
-    val planCapLabel = if (quota.planLimitGB % 1f == 0f) {
-        "${quota.planLimitGB.toInt()} GB"
-    } else {
-        "%.1f GB".format(quota.planLimitGB)
-    }
+    val planCapLabel = FormatUtils.formatGb(quota.planLimitGB)
 
     val quotasAlertsGroupCard: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -980,12 +976,23 @@ fun SettingsScreen(
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_brand_logo),
-                        contentDescription = "HyperNet",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(dimensions.headerIconBoxSize)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(dimensions.headerIconBoxSize + 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (glassStyle.isDark) Color(0xFFE7EFFC) else telecomWellBackground(glassStyle)
+                            )
+                            .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_brand_logo),
+                            contentDescription = "HyperNet",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(dimensions.headerIconBoxSize - 2.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
@@ -1097,12 +1104,23 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_brand_logo),
-                                contentDescription = "HyperNet",
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(44.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (glassStyle.isDark) Color(0xFFE7EFFC) else telecomWellBackground(glassStyle)
+                                    )
+                                    .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_brand_logo),
+                                    contentDescription = "HyperNet",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

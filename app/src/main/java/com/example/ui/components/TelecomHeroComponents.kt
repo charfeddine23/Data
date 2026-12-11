@@ -67,6 +67,7 @@ import com.example.ui.theme.RoyalBlueActive
 import com.example.ui.theme.RoyalBlueDeep
 import com.example.ui.theme.RoyalBluePrimary
 import com.example.ui.theme.contrastOnColor
+import com.example.ui.theme.heroUsesDarkSurface
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -82,11 +83,34 @@ data class TelecomChromeActions(
 
 val LocalTelecomChromeActions = staticCompositionLocalOf { TelecomChromeActions() }
 
+fun heroForegroundPrimary(glassStyle: LiquidGlassStyle): Color {
+    return if (heroUsesDarkSurface(glassStyle)) Color.White else glassStyle.textPrimary
+}
+
+fun heroForegroundSecondary(glassStyle: LiquidGlassStyle): Color {
+    return if (heroUsesDarkSurface(glassStyle)) Color.White.copy(alpha = 0.80f) else glassStyle.textSecondary
+}
+
+fun heroBadgeSurface(glassStyle: LiquidGlassStyle): Color {
+    return if (heroUsesDarkSurface(glassStyle)) Color.White.copy(alpha = 0.16f)
+    else glassStyle.accentPrimary.copy(alpha = 0.10f)
+}
+
+fun heroBadgeBorder(glassStyle: LiquidGlassStyle): Color {
+    return if (heroUsesDarkSurface(glassStyle)) Color.White.copy(alpha = 0.24f)
+    else glassStyle.accentPrimary.copy(alpha = 0.22f)
+}
+
 /**
- * Generates a high-contrast vertical hero gradient tinted to the active theme's
- * [accentPrimary] and [accentSecondary] while ensuring crisp white typography and status-bar icons.
+ * Generates an adaptive vertical hero gradient tinted to the active theme's
+ * [accentPrimary] and [accentSecondary] while honoring light/neumorphic vs dark/royal palettes.
  */
 fun royalHeaderBrush(glassStyle: LiquidGlassStyle): Brush {
+    if (!heroUsesDarkSurface(glassStyle)) {
+        val topColor = lerp(glassStyle.neumorphicBase, glassStyle.accentPrimary, 0.14f)
+        val bottomColor = lerp(glassStyle.cardBackground, glassStyle.accentSecondary, 0.08f)
+        return Brush.verticalGradient(colors = listOf(topColor, bottomColor))
+    }
     if (!glassStyle.isDark && glassStyle.accentPrimary == RoyalBlueActive) {
         return Brush.verticalGradient(colors = listOf(RoyalBlueDeep, RoyalBluePrimary))
     }
@@ -134,8 +158,10 @@ fun RoyalHeaderCircleButton(
     testTagName: String? = null
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val darkHero = heroUsesDarkSurface(glassStyle)
     val resolvedContainer = when {
         containerColor != Color.Unspecified -> containerColor
+        !darkHero -> glassStyle.surfaceColor.copy(alpha = if (glassStyle.iosLiquidGlassEnabled) 0.88f else 1f)
         glassStyle.iosLiquidGlassEnabled -> Color.White.copy(alpha = if (isActive) 0.96f else 0.18f)
         glassStyle.isDark -> glassStyle.surfaceColor
         else -> Color.White
@@ -143,13 +169,14 @@ fun RoyalHeaderCircleButton(
     val activeBg = if (isActive) glassStyle.accentSecondary else resolvedContainer
     val activeTint = when {
         isActive -> contrastOnColor(glassStyle.accentSecondary)
-        glassStyle.iosLiquidGlassEnabled && containerColor == Color.Unspecified -> Color.White
+        darkHero && glassStyle.iosLiquidGlassEnabled && containerColor == Color.Unspecified -> Color.White
         else -> tint
     }
-    val rimColor = if (glassStyle.iosLiquidGlassEnabled && !isActive) {
-        Color.White.copy(alpha = 0.38f)
-    } else {
-        Color.Transparent
+    val rimColor = when {
+        isActive -> Color.Transparent
+        !darkHero -> telecomHairlineBorder(glassStyle)
+        glassStyle.iosLiquidGlassEnabled -> Color.White.copy(alpha = 0.38f)
+        else -> Color.Transparent
     }
 
     val hitModifier = if (testTagName != null) {
@@ -296,10 +323,12 @@ fun RoyalTopBarRow(
                 Spacer(modifier = Modifier.width(10.dp))
             }
 
+            val titleColor = heroForegroundPrimary(glassStyle)
+            val subtitleColor = heroForegroundSecondary(glassStyle)
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = title,
-                    color = Color.White,
+                    color = titleColor,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.2).sp,
@@ -309,7 +338,7 @@ fun RoyalTopBarRow(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = subtitleColor,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -336,6 +365,7 @@ private fun HeroAuroraBackdrop(
     gradient: Brush,
     accentPrimary: Color,
     accentSecondary: Color,
+    darkHero: Boolean,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "hero_aurora_motion")
@@ -359,7 +389,7 @@ private fun HeroAuroraBackdrop(
             val orb1Y = h * (0.30f + 0.06f * sin(phase.toDouble()).toFloat())
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(accentSecondary.copy(alpha = 0.22f), Color.Transparent),
+                    colors = listOf(accentSecondary.copy(alpha = if (darkHero) 0.22f else 0.14f), Color.Transparent),
                     center = Offset(orb1X, orb1Y),
                     radius = w * 0.42f
                 ),
@@ -371,7 +401,10 @@ private fun HeroAuroraBackdrop(
             val orb2Y = h * (0.65f + 0.08f * cos(phase.toDouble()).toFloat())
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
+                    colors = listOf(
+                        if (darkHero) Color.White.copy(alpha = 0.14f) else accentPrimary.copy(alpha = 0.11f),
+                        Color.Transparent
+                    ),
                     center = Offset(orb2X, orb2Y),
                     radius = w * 0.36f
                 ),
@@ -391,12 +424,12 @@ private fun HeroAuroraBackdrop(
             }
             drawPath(
                 path = wavePath,
-                color = Color.White.copy(alpha = 0.10f),
+                color = if (darkHero) Color.White.copy(alpha = 0.10f) else accentPrimary.copy(alpha = 0.10f),
                 style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round)
             )
 
             drawCircle(
-                color = accentPrimary.copy(alpha = 0.14f),
+                color = accentPrimary.copy(alpha = if (darkHero) 0.14f else 0.10f),
                 radius = w * 0.34f,
                 center = Offset(w * 0.92f, h * 0.18f),
                 style = Stroke(width = 1.dp.toPx())
@@ -418,6 +451,7 @@ fun RoyalBlueHeroHeader(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val gradient = royalHeaderBrush(glassStyle)
+    val darkHero = heroUsesDarkSurface(glassStyle)
 
     if (heroCardContent == null) {
         Box(modifier = modifier.fillMaxWidth()) {
@@ -425,6 +459,7 @@ fun RoyalBlueHeroHeader(
                 gradient = gradient,
                 accentPrimary = glassStyle.accentPrimary,
                 accentSecondary = glassStyle.accentSecondary,
+                darkHero = darkHero,
                 modifier = Modifier.matchParentSize()
             )
             Column(
@@ -446,6 +481,7 @@ fun RoyalBlueHeroHeader(
                     gradient = gradient,
                     accentPrimary = glassStyle.accentPrimary,
                     accentSecondary = glassStyle.accentSecondary,
+                    darkHero = darkHero,
                     modifier = Modifier.fillMaxWidth()
                 )
                 // 1: Top bar + metrics inside hero band

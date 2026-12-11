@@ -76,6 +76,7 @@ import com.example.model.InterfaceFilter
 import com.example.model.TimeRange
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
+import com.example.ui.components.ElasticFlamePullToRefreshBox
 import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassIconBadge
 import com.example.ui.components.IosLiquidGlassSearchBar
@@ -131,15 +132,23 @@ fun AnalyticsScreen(
             }
         }
     }
+    val totalMobileBytes = remember(apps) { apps.sumOf { it.mobileBytes } }
+    val totalWifiBytes = remember(apps) { apps.sumOf { it.wifiBytes } }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = 0.dp,
-            bottom = chromePadding.calculateBottomPadding()
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ElasticFlamePullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = { viewModel.refreshAppUsage() },
+        useScreenTopOverlay = true,
+        modifier = modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = 0.dp,
+                bottom = chromePadding.calculateBottomPadding()
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         // 1. Royal Cobalt Blue Hero Header + Overlapping White Filter & Search Card
         item(key = "analytics_royal_hero") {
             RoyalBlueHeroHeader(
@@ -234,7 +243,7 @@ fun AnalyticsScreen(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .defaultMinSize(minHeight = 36.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .tactileSpringPress(
                                                 pressedScale = 0.95f,
                                                 onClick = {
@@ -360,6 +369,18 @@ fun AnalyticsScreen(
                 }
             }
 
+            if ((totalMobileBytes + totalWifiBytes) > 0L) {
+                item(key = "analytics_network_split") {
+                    Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                        NetworkSplitSummaryCard(
+                            mobileBytes = totalMobileBytes,
+                            wifiBytes = totalWifiBytes,
+                            appLanguage = appLanguage
+                        )
+                    }
+                }
+            }
+
             if (apps.size >= 2 && totalFilteredBytes > 0L) {
                 item(key = "stacked_share_distribution") {
                     Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
@@ -414,6 +435,7 @@ fun AnalyticsScreen(
                 }
             }
         }
+        }
     }
 
     if (selectedAppForCustomization != null) {
@@ -437,6 +459,100 @@ fun AnalyticsScreen(
                 viewModel.removeAppCustomLimit(targetApp.packageName)
             }
         )
+    }
+}
+
+@Composable
+private fun NetworkSplitSummaryCard(
+    mobileBytes: Long,
+    wifiBytes: Long,
+    appLanguage: AppLanguage
+) {
+    val glassStyle = LocalLiquidGlass.current
+    val combined = (mobileBytes + wifiBytes).coerceAtLeast(1L)
+    val mobileFracTarget = (mobileBytes.toFloat() / combined.toFloat()).coerceIn(0f, 1f)
+    val mobileFrac by animateFloatAsState(
+        targetValue = mobileFracTarget,
+        animationSpec = tween(550, easing = FastOutSlowInEasing),
+        label = "network_split_mobile"
+    )
+    val mobilePct = (mobileBytes * 100f / combined.toFloat())
+    val wifiPct = 100f - mobilePct
+
+    GlassContainer(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.SignalCellularAlt,
+                        contentDescription = AppStrings.filterCellular(appLanguage),
+                        tint = glassStyle.accentPrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "${AppStrings.filterCellular(appLanguage)} • ${FormatUtils.formatBytes(mobileBytes)} (${FormatUtils.formatPercent(mobilePct, 0)})",
+                        fontFamily = HyperMonoFontFamily,
+                        color = glassStyle.textPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${FormatUtils.formatBytes(wifiBytes)} (${FormatUtils.formatPercent(wifiPct, 0)}) • ${AppStrings.filterWifi(appLanguage)}",
+                        fontFamily = HyperMonoFontFamily,
+                        color = glassStyle.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Icon(
+                        imageVector = Icons.Default.Wifi,
+                        contentDescription = AppStrings.filterWifi(appLanguage),
+                        tint = glassStyle.accentSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(glassStyle.progressTrackBg),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (mobileFrac > 0.005f) {
+                    Box(
+                        modifier = Modifier
+                            .weight(mobileFrac.coerceAtLeast(0.02f))
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(glassStyle.accentPrimary)
+                    )
+                }
+                val wifiFrac = (1f - mobileFrac).coerceAtLeast(0f)
+                if (wifiFrac > 0.005f) {
+                    Box(
+                        modifier = Modifier
+                            .weight(wifiFrac.coerceAtLeast(0.02f))
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(glassStyle.accentSecondary)
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -870,7 +986,7 @@ fun AppUsageCard(
                         )
                         if (item.percentageOfTotal > 0f) {
                             Text(
-                                text = "• %.1f%%".format(item.percentageOfTotal * 100f),
+                                text = "• ${FormatUtils.formatPercent(item.percentageOfTotal * 100f, 1)}",
                                 fontFamily = HyperMonoFontFamily,
                                 color = glassStyle.textSecondary,
                                 fontSize = 11.sp
@@ -882,10 +998,8 @@ fun AppUsageCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         val limitStr = if (customConfig.dailyLimitGB < 1f) {
                             "${(customConfig.dailyLimitGB * 1024f).roundToInt()} MB"
-                        } else if (customConfig.dailyLimitGB % 1f == 0f) {
-                            "${customConfig.dailyLimitGB.toInt()} GB"
                         } else {
-                            "%.1f GB".format(customConfig.dailyLimitGB)
+                            FormatUtils.formatGb(customConfig.dailyLimitGB)
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
