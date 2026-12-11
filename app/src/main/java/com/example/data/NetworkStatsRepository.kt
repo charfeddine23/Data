@@ -78,37 +78,25 @@ class NetworkStatsRepository(private val context: Context) {
 
         if (list.size == 1) {
             val primary = list[0]
-            val carrier1 = if (primary.carrierName.isNotBlank() && primary.carrierName != "Cellular") primary.carrierName else "SIM 1 (Primary)"
-            list.clear()
-            list.add(primary.copy(slotIndex = 0, displayName = "SIM 1", carrierName = carrier1, isDefaultData = true))
-            list.add(
-                SimCardInfo(
-                    subId = if (primary.subId != -1) primary.subId + 1000 else 2,
-                    slotIndex = 1,
-                    carrierName = "SIM 2 (Secondary)",
-                    displayName = "SIM 2",
-                    isDefaultData = false
-                )
+            val carrier = primary.carrierName.takeIf { it.isNotBlank() && it != "Cellular" }
+                ?: "SIM 1"
+            list[0] = primary.copy(
+                slotIndex = 0,
+                displayName = primary.displayName.ifBlank { "SIM 1" },
+                carrierName = carrier
             )
         } else if (list.isEmpty()) {
             list.add(
                 SimCardInfo(
                     subId = 1,
                     slotIndex = 0,
-                    carrierName = "SIM 1 (Primary)",
+                    carrierName = "SIM 1",
                     displayName = "SIM 1",
                     isDefaultData = true
                 )
             )
-            list.add(
-                SimCardInfo(
-                    subId = 2,
-                    slotIndex = 1,
-                    carrierName = "SIM 2 (Secondary)",
-                    displayName = "SIM 2",
-                    isDefaultData = false
-                )
-            )
+        } else {
+            return list.sortedBy { it.slotIndex }
         }
         return list
     }
@@ -160,7 +148,7 @@ class NetworkStatsRepository(private val context: Context) {
 
         val simMobileToday = preferences.getSimMobileTodayBytes(slotIndex, rawMobileToday)
         val simMobileMonth = preferences.getSimMobileMonthBytes(slotIndex, rawMobileMonth)
-        val simMobileTotal = if (slotIndex == 0) rawMobileTotal else (simMobileMonth * 1.25).toLong()
+        val simMobileTotal = if (slotIndex == 0) rawMobileTotal else simMobileMonth
 
         NetworkUsageSummary(
             mobileTodayBytes = simMobileToday,
@@ -320,21 +308,28 @@ class NetworkStatsRepository(private val context: Context) {
     }
 
     private fun queryAppBytes(networkType: Int, uid: Int, startTime: Long, endTime: Long): Long {
+        var stats: NetworkStats? = null
         return try {
             var total = 0L
-            val stats: NetworkStats = networkStatsManager.queryDetailsForUid(networkType, null, startTime, endTime, uid)
+            stats = networkStatsManager.queryDetailsForUid(networkType, null, startTime, endTime, uid)
             val bucket = NetworkStats.Bucket()
             while (stats.hasNextBucket()) {
                 stats.getNextBucket(bucket)
-                // Filter out non-user tags and accumulate rx + tx
-                if (bucket.state == NetworkStats.Bucket.STATE_ALL || bucket.state == NetworkStats.Bucket.STATE_FOREGROUND || bucket.state == NetworkStats.Bucket.STATE_DEFAULT) {
+                if (bucket.state == NetworkStats.Bucket.STATE_ALL ||
+                    bucket.state == NetworkStats.Bucket.STATE_FOREGROUND ||
+                    bucket.state == NetworkStats.Bucket.STATE_DEFAULT
+                ) {
                     total += (bucket.rxBytes + bucket.txBytes)
                 }
             }
-            stats.close()
             total
         } catch (_: Exception) {
             0L
+        } finally {
+            try {
+                stats?.close()
+            } catch (_: Exception) {
+            }
         }
     }
 

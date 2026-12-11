@@ -1,13 +1,18 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,22 +29,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CellTower
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SimCard
@@ -48,10 +46,6 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -67,24 +61,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.model.AppLanguage
@@ -99,31 +88,26 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.CircularQuotaProgressGauge
 import com.example.ui.components.ElasticFlamePullToRefreshBox
-import com.example.ui.components.GlassContainer
 import com.example.ui.components.IosLiquidGlassButton
 import com.example.ui.components.IosLiquidGlassIconBadge
-import com.example.ui.components.IosLiquidGlassIconButton
 import com.example.ui.components.RoyalBlueHeroHeader
 import com.example.ui.components.RoyalHeaderActionCluster
-import com.example.ui.components.TelecomBadgePill
 import com.example.ui.components.TelecomCard
 import com.example.ui.components.TelecomHairlineDivider
 import com.example.ui.components.TelecomSectionTitleRow
 import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.UsagePermissionCard
-import com.example.ui.components.iosLiquidGlassSurface
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.components.telecomCardBackground
 import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueDeep
-import com.example.ui.theme.RoyalBlueLightPill
+import com.example.ui.theme.contrastOnColor
+import com.example.util.CachedAppIcon
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -259,12 +243,33 @@ fun DashboardScreen(
                                     maxLines = 1
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Box(
+                                val pulseTransition = rememberInfiniteTransition(label = "conn_pill_pulse")
+                                val dotAlpha by pulseTransition.animateFloat(
+                                    initialValue = 0.45f,
+                                    targetValue = 1.0f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(950, easing = FastOutSlowInEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "conn_dot_alpha"
+                                )
+                                Row(
                                     modifier = Modifier
                                         .clip(CircleShape)
                                         .background(Color.White.copy(alpha = 0.18f))
-                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                (if (isInternetConnected) glassStyle.statusSafe else glassStyle.statusDanger)
+                                                    .copy(alpha = if (isInternetConnected) dotAlpha else 1f)
+                                            )
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = if (activeSim != null) {
                                             "${activeSim.displayName} • $statusLabel"
@@ -283,8 +288,8 @@ fun DashboardScreen(
                             RoyalHeaderActionCluster(appLanguage = appLanguage)
                         }
 
-                        // Optional Dual-SIM Pill Selector on Royal Blue band
-                        if (simCards.isNotEmpty()) {
+                        // Real Single-SIM badge or Dual-SIM interactive slider on Hero band
+                        if (simCards.size >= 2) {
                             Spacer(modifier = Modifier.height(10.dp))
                             DualSimSelector(
                                 simCards = simCards,
@@ -293,6 +298,51 @@ fun DashboardScreen(
                                 simQuotas = simQuotas,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
+                        } else if (simCards.size == 1) {
+                            val singleSim = simCards.first()
+                            val singleQuota = simQuotas[0]
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.SimCard,
+                                        contentDescription = singleSim.displayName,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "${singleSim.displayName} • ${singleSim.carrierName}",
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (singleQuota != null) {
+                                    Text(
+                                        text = "${singleQuota.usagePercent.roundToInt()}%",
+                                        fontFamily = HyperMonoFontFamily,
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -424,7 +474,7 @@ fun DashboardScreen(
                                             contentDescription = null,
                                             size = 36.dp,
                                             iconSize = 18.dp,
-                                            tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                                            tintColor = glassStyle.accentPrimary,
                                             shape = CircleShape
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
@@ -467,7 +517,7 @@ fun DashboardScreen(
                                             contentDescription = null,
                                             size = 36.dp,
                                             iconSize = 18.dp,
-                                            tintColor = CyanTelecom,
+                                            tintColor = glassStyle.accentSecondary,
                                             shape = CircleShape
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
@@ -492,11 +542,12 @@ fun DashboardScreen(
 
                                 Spacer(modifier = Modifier.height(14.dp))
 
-                                // Signature Vibrant Cyan Pill CTA matching Screenshot 2 ("Recharge Now")
+                                val heroCtaBg = glassStyle.accentSecondary
+                                val heroCtaFg = contrastOnColor(heroCtaBg)
                                 IosLiquidGlassButton(
                                     onClick = { showEditCapDialog = true },
-                                    containerColor = CyanTelecom,
-                                    contentColor = Color.White,
+                                    containerColor = heroCtaBg,
+                                    contentColor = heroCtaFg,
                                     isFilledAccent = true,
                                     shape = CircleShape,
                                     modifier = Modifier
@@ -505,7 +556,7 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         text = AppStrings.editCap(appLanguage),
-                                        color = Color.White,
+                                        color = heroCtaFg,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.ExtraBold
                                     )
@@ -685,10 +736,27 @@ private fun DashboardUsageProgressCard(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val isArabic = (appLanguage == AppLanguage.ARABIC)
-    val trackColor = if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill
-    val activeBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueDeep
+    val trackColor = glassStyle.progressTrackBg
+    val activeAccent = glassStyle.accentPrimary
+    val secondaryAccent = glassStyle.accentSecondary
     val remainingBytes = (limitBytes - quota.usedBytes).coerceAtLeast(0L)
     val todayTotal = (usageSummary.mobileTodayBytes + usageSummary.wifiTodayBytes).coerceAtLeast(1L)
+
+    val mainBarFraction by animateFloatAsState(
+        targetValue = (quota.usagePercent / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "dashboard_main_usage_bar"
+    )
+    val mobileTodayFraction by animateFloatAsState(
+        targetValue = (usageSummary.mobileTodayBytes.toFloat() / todayTotal.toFloat()).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+        label = "dashboard_mobile_bar"
+    )
+    val wifiTodayFraction by animateFloatAsState(
+        targetValue = (usageSummary.wifiTodayBytes.toFloat() / todayTotal.toFloat()).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+        label = "dashboard_wifi_bar"
+    )
 
     TelecomCard(
         modifier = Modifier.fillMaxWidth(),
@@ -696,7 +764,7 @@ private fun DashboardUsageProgressCard(
         contentPadding = PaddingValues(16.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Internet Data main thick horizontal bar (matching Screenshot 1 Home)
+            // Internet Data main thick horizontal bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -708,7 +776,7 @@ private fun DashboardUsageProgressCard(
                         contentDescription = null,
                         size = 34.dp,
                         iconSize = 18.dp,
-                        tintColor = activeBlue,
+                        tintColor = activeAccent,
                         shape = CircleShape
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -723,7 +791,7 @@ private fun DashboardUsageProgressCard(
                 Text(
                     text = "${FormatUtils.formatBytes(remainingBytes)} ${if (isArabic) "متبقي" else "Left"}",
                     fontFamily = HyperMonoFontFamily,
-                    color = activeBlue,
+                    color = activeAccent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -760,20 +828,22 @@ private fun DashboardUsageProgressCard(
                     .clip(CircleShape)
                     .background(trackColor)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth((quota.usagePercent / 100f).coerceIn(0.03f, 1f))
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(activeBlue)
-                )
+                if (mainBarFraction > 0.005f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(mainBarFraction)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(Brush.horizontalGradient(listOf(secondaryAccent, activeAccent)))
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
             TelecomHairlineDivider()
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Side-by-side Today Cellular & Today Wi-Fi progress bars (Screenshot 1 bottom half)
+            // Side-by-side Today Cellular & Today Wi-Fi animated progress bars
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -785,7 +855,7 @@ private fun DashboardUsageProgressCard(
                             contentDescription = null,
                             size = 26.dp,
                             iconSize = 14.dp,
-                            tintColor = activeBlue,
+                            tintColor = activeAccent,
                             shape = CircleShape
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -814,15 +884,15 @@ private fun DashboardUsageProgressCard(
                             .clip(CircleShape)
                             .background(trackColor)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(
-                                    (usageSummary.mobileTodayBytes.toFloat() / todayTotal.toFloat()).coerceIn(0.05f, 1f)
-                                )
-                                .height(5.dp)
-                                .clip(CircleShape)
-                                .background(activeBlue)
-                        )
+                        if (mobileTodayFraction > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(mobileTodayFraction)
+                                    .height(5.dp)
+                                    .clip(CircleShape)
+                                    .background(activeAccent)
+                            )
+                        }
                     }
                 }
 
@@ -833,7 +903,7 @@ private fun DashboardUsageProgressCard(
                             contentDescription = null,
                             size = 26.dp,
                             iconSize = 14.dp,
-                            tintColor = CyanTelecom,
+                            tintColor = secondaryAccent,
                             shape = CircleShape
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -862,15 +932,15 @@ private fun DashboardUsageProgressCard(
                             .clip(CircleShape)
                             .background(trackColor)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(
-                                    (usageSummary.wifiTodayBytes.toFloat() / todayTotal.toFloat()).coerceIn(0.05f, 1f)
-                                )
-                                .height(5.dp)
-                                .clip(CircleShape)
-                                .background(CyanTelecom)
-                        )
+                        if (wifiTodayFraction > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(wifiTodayFraction)
+                                    .height(5.dp)
+                                    .clip(CircleShape)
+                                    .background(secondaryAccent)
+                            )
+                        }
                     }
                 }
             }
@@ -910,10 +980,11 @@ private fun TopAppsFintechCarousel(
                 val shape = RoundedCornerShape(18.dp)
                 val cardBg = telecomCardBackground(glassStyle)
                 val borderCol = if (isFeatured) {
-                    RoyalBlueActive.copy(alpha = 0.70f)
+                    glassStyle.accentPrimary.copy(alpha = 0.70f)
                 } else {
                     telecomHairlineBorder(glassStyle)
                 }
+                val featuredTextColor = if (isFeatured) contrastOnColor(glassStyle.accentPrimary) else glassStyle.textPrimary
 
                 Column(
                     modifier = Modifier
@@ -930,14 +1001,12 @@ private fun TopAppsFintechCarousel(
                         .background(cardBg)
                         .border(1.dp, borderCol, shape)
                 ) {
-                    // Featured Royal Blue Top Header Band on #1 App Card (Screenshot 1 Hypernova style)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                if (isFeatured) RoyalBlueActive
-                                else if (glassStyle.isDark) glassStyle.cardSubtleBg
-                                else Color(0xFFEFF4FF)
+                                if (isFeatured) glassStyle.accentPrimary
+                                else telecomWellBackground(glassStyle)
                             )
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
@@ -952,12 +1021,18 @@ private fun TopAppsFintechCarousel(
                                     .background(Color.White.copy(alpha = if (isFeatured) 0.22f else 0.90f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                AppIconImage(drawable = app.icon, appName = app.appName)
+                                CachedAppIcon(
+                                    packageName = app.packageName,
+                                    appName = app.appName,
+                                    drawable = app.icon,
+                                    fallbackAccent = glassStyle.accentPrimary,
+                                    size = 24.dp
+                                )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = app.appName,
-                                color = if (isFeatured) Color.White else glassStyle.textPrimary,
+                                color = featuredTextColor,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -1023,7 +1098,7 @@ private fun QuickDashboardActionsRow(
                 haptics.performSegmentSwitch()
                 onNavigateToAnalytics()
             },
-            containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+            containerColor = glassStyle.accentPrimary,
             contentColor = glassStyle.textPrimary,
             isFilledAccent = false,
             shape = RoundedCornerShape(18.dp),
@@ -1035,7 +1110,7 @@ private fun QuickDashboardActionsRow(
                 contentDescription = null,
                 size = 28.dp,
                 iconSize = 15.dp,
-                tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                tintColor = glassStyle.accentPrimary,
                 shape = CircleShape
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -1052,7 +1127,7 @@ private fun QuickDashboardActionsRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                tint = glassStyle.accentPrimary,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -1062,7 +1137,7 @@ private fun QuickDashboardActionsRow(
                 haptics.performSegmentSwitch()
                 onNavigateToSettings()
             },
-            containerColor = CyanTelecom,
+            containerColor = glassStyle.accentSecondary,
             contentColor = glassStyle.textPrimary,
             isFilledAccent = false,
             shape = RoundedCornerShape(18.dp),
@@ -1074,7 +1149,7 @@ private fun QuickDashboardActionsRow(
                 contentDescription = null,
                 size = 28.dp,
                 iconSize = 15.dp,
-                tintColor = CyanTelecom,
+                tintColor = glassStyle.accentSecondary,
                 shape = CircleShape
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -1091,7 +1166,7 @@ private fun QuickDashboardActionsRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = CyanTelecom,
+                tint = glassStyle.accentSecondary,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -1104,8 +1179,8 @@ private fun DataBreakdownGrid(
     appLanguage: AppLanguage
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val cellularColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
-    val wifiColor = CyanTelecom
+    val cellularColor = glassStyle.accentPrimary
+    val wifiColor = glassStyle.accentSecondary
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1379,6 +1454,7 @@ private fun SimSlotItem(
     simQuota: DataPlanQuota? = null,
     modifier: Modifier = Modifier
 ) {
+    val glassStyle = LocalLiquidGlass.current
     val isActive = proximity > 0.5f
 
     Row(
@@ -1391,7 +1467,7 @@ private fun SimSlotItem(
         Icon(
             imageVector = Icons.Default.SimCard,
             contentDescription = sim.displayName,
-            tint = if (isActive) RoyalBlueActive else Color.White.copy(alpha = 0.78f),
+            tint = if (isActive) glassStyle.accentPrimary else Color.White.copy(alpha = 0.78f),
             modifier = Modifier.size(18.dp)
         )
 
@@ -1407,7 +1483,7 @@ private fun SimSlotItem(
             ) {
                 Text(
                     text = sim.displayName,
-                    color = if (isActive) RoyalBlueDeep else Color.White,
+                    color = if (isActive) Color(0xFF0F172A) else Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
@@ -1416,7 +1492,7 @@ private fun SimSlotItem(
                     Text(
                         text = "${simQuota.usagePercent.roundToInt()}%",
                         fontFamily = HyperMonoFontFamily,
-                        color = if (isActive) RoyalBlueActive else Color.White.copy(alpha = 0.85f),
+                        color = if (isActive) glassStyle.accentPrimary else Color.White.copy(alpha = 0.85f),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1449,192 +1525,4 @@ fun DualSimSelector(
         simQuotas = simQuotas,
         modifier = modifier
     )
-}
-
-@Composable
-fun EditDataCapDialog(
-    currentLimitGB: Float,
-    usedBytes: Long,
-    appLanguage: AppLanguage,
-    onDismiss: () -> Unit,
-    onSaveLimit: (Float) -> Unit
-) {
-    val glassStyle = LocalLiquidGlass.current
-    val appHaptics = rememberAppHaptics()
-    val focusManager = LocalFocusManager.current
-
-    var limitValue by remember(currentLimitGB) { mutableStateOf(currentLimitGB.coerceIn(1f, 1000f)) }
-    var textInput by remember(currentLimitGB) {
-        mutableStateOf(if (currentLimitGB % 1f == 0f) currentLimitGB.toInt().toString() else "%.1f".format(currentLimitGB))
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        GlassContainer(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .widthIn(max = 440.dp),
-            shape = RoundedCornerShape(24.dp),
-            contentPadding = PaddingValues(20.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IosLiquidGlassIconBadge(
-                            icon = Icons.Default.PieChart,
-                            contentDescription = "Edit Cap",
-                            size = 38.dp,
-                            iconSize = 19.dp,
-                            tintColor = RoyalBlueActive,
-                            shape = CircleShape
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = AppStrings.editCap(appLanguage),
-                                color = glassStyle.textPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = AppStrings.planLimitSection(appLanguage),
-                                color = glassStyle.textSecondary,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-
-                    IosLiquidGlassIconButton(
-                        onClick = onDismiss,
-                        icon = Icons.Default.Close,
-                        contentDescription = "Close",
-                        visualSize = 36.dp,
-                        iconSize = 18.dp,
-                        tintColor = glassStyle.textSecondary,
-                        shape = CircleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                OutlinedTextField(
-                    value = textInput,
-                    onValueChange = { newVal ->
-                        if (newVal.all { it.isDigit() || it == '.' }) {
-                            textInput = newVal
-                            val parsed = newVal.toFloatOrNull()
-                            if (parsed != null && parsed in 0.1f..10000f) {
-                                limitValue = parsed.coerceIn(1f, 1000f)
-                            }
-                        }
-                    },
-                    label = { Text(AppStrings.customLimitLabel(appLanguage), color = glassStyle.textTertiary, fontSize = 11.sp) },
-                    trailingIcon = {
-                        Text(
-                            text = "GB",
-                            fontFamily = HyperMonoFontFamily,
-                            color = RoyalBlueActive,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 12.dp)
-                        )
-                    },
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        fontFamily = HyperMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = RoyalBlueActive,
-                        unfocusedBorderColor = telecomHairlineBorder(glassStyle),
-                        focusedContainerColor = glassStyle.cardSubtleBg,
-                        unfocusedContainerColor = glassStyle.cardSubtleBg,
-                        focusedTextColor = glassStyle.textPrimary,
-                        unfocusedTextColor = glassStyle.textPrimary
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("custom_quota_input")
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Slider(
-                    value = limitValue.coerceIn(1f, 1000f),
-                    onValueChange = {
-                        limitValue = it
-                        textInput = if (it % 1f == 0f) it.toInt().toString() else "%.1f".format(it)
-                    },
-                    valueRange = 1f..1000f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = RoyalBlueActive,
-                        activeTrackColor = RoyalBlueActive,
-                        inactiveTrackColor = glassStyle.progressTrackBg
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("quota_slider")
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    IosLiquidGlassButton(
-                        onClick = onDismiss,
-                        containerColor = glassStyle.cardSubtleBg,
-                        contentColor = glassStyle.textSecondary,
-                        isFilledAccent = false,
-                        shape = CircleShape,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = if (appLanguage == AppLanguage.ARABIC) "إلغاء" else "Cancel",
-                            color = glassStyle.textSecondary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    IosLiquidGlassButton(
-                        onClick = {
-                            appHaptics.performConfirm()
-                            val parsed = textInput.toFloatOrNull() ?: limitValue
-                            onSaveLimit(parsed.coerceIn(0.1f, 10000f))
-                        },
-                        containerColor = CyanTelecom,
-                        contentColor = Color.White,
-                        isFilledAccent = true,
-                        shape = CircleShape,
-                        modifier = Modifier.weight(1.4f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (appLanguage == AppLanguage.ARABIC) "حفظ السقف" else "Save Cap",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-    }
 }

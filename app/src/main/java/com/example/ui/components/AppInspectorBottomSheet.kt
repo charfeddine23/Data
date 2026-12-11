@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,12 +57,10 @@ import com.example.model.AppLanguage
 import com.example.model.AppStrings
 import com.example.model.AppUsageItem
 import com.example.model.FormatUtils
-import com.example.ui.screens.AppIconImage
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
+import com.example.ui.theme.contrastOnColor
+import com.example.util.CachedAppIcon
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -81,7 +82,8 @@ fun AppInspectorBottomSheet(
     val glassStyle = LocalLiquidGlass.current
     val haptics = rememberAppHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryAccent = glassStyle.accentPrimary
+    val secondaryAccent = glassStyle.accentSecondary
 
     // 0 = MB mode (when < 1 GB initially), 1 = GB mode
     var unitIndex by remember(initialDailyLimitGB) {
@@ -100,10 +102,15 @@ fun AppInspectorBottomSheet(
 
     val limitBytes = (dailyLimitGB * 1024L * 1024L * 1024L).toLong().coerceAtLeast(1L)
     val usageVsLimitFraction = (appItem.totalBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
+    val animatedUsageFraction by animateFloatAsState(
+        targetValue = usageVsLimitFraction,
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "inspector_limit_fraction"
+    )
     val usageVsLimitColor = when {
         appItem.totalBytes >= limitBytes -> glassStyle.statusDanger
         usageVsLimitFraction >= 0.80f -> glassStyle.statusWarning
-        else -> primaryBlue
+        else -> primaryAccent
     }
 
     ModalBottomSheet(
@@ -150,7 +157,13 @@ fun AppInspectorBottomSheet(
                             .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        AppIconImage(drawable = appItem.icon, appName = appItem.appName)
+                        CachedAppIcon(
+                            packageName = appItem.packageName,
+                            appName = appItem.appName,
+                            drawable = appItem.icon,
+                            fallbackAccent = primaryAccent,
+                            size = 38.dp
+                        )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -210,7 +223,7 @@ fun AppInspectorBottomSheet(
                         Text(
                             text = FormatUtils.formatBytes(appItem.totalBytes),
                             fontFamily = HyperMonoFontFamily,
-                            color = primaryBlue,
+                            color = primaryAccent,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -231,7 +244,7 @@ fun AppInspectorBottomSheet(
                                 modifier = Modifier
                                     .weight(cellularRatio.coerceAtLeast(0.03f))
                                     .height(8.dp)
-                                    .background(primaryBlue)
+                                    .background(primaryAccent)
                             )
                         }
                         if (wifiRatio > 0.01f) {
@@ -239,7 +252,7 @@ fun AppInspectorBottomSheet(
                                 modifier = Modifier
                                     .weight(wifiRatio.coerceAtLeast(0.03f))
                                     .height(8.dp)
-                                    .background(CyanTelecom)
+                                    .background(secondaryAccent)
                             )
                         }
                     }
@@ -254,7 +267,7 @@ fun AppInspectorBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.SignalCellularAlt,
                                 contentDescription = AppStrings.filterCellular(appLanguage),
-                                tint = primaryBlue,
+                                tint = primaryAccent,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
@@ -271,7 +284,7 @@ fun AppInspectorBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.Wifi,
                                 contentDescription = AppStrings.filterWifi(appLanguage),
-                                tint = CyanTelecom,
+                                tint = secondaryAccent,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
@@ -345,7 +358,7 @@ fun AppInspectorBottomSheet(
                             contentDescription = "Decrease limit",
                             visualSize = 42.dp,
                             iconSize = 19.dp,
-                            tintColor = primaryBlue,
+                            tintColor = primaryAccent,
                             shape = CircleShape
                         )
 
@@ -362,7 +375,7 @@ fun AppInspectorBottomSheet(
                             Text(
                                 text = displayLimitText,
                                 fontFamily = HyperMonoFontFamily,
-                                color = primaryBlue,
+                                color = primaryAccent,
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -385,14 +398,14 @@ fun AppInspectorBottomSheet(
                             contentDescription = "Increase limit",
                             visualSize = 42.dp,
                             iconSize = 19.dp,
-                            tintColor = primaryBlue,
+                            tintColor = primaryAccent,
                             shape = CircleShape
                         )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Usage vs Chosen Daily Limit Live Progress Bar
+                    // Usage vs Chosen Daily Limit Live Progress Bar (Animated)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -400,17 +413,19 @@ fun AppInspectorBottomSheet(
                             .clip(CircleShape)
                             .background(glassStyle.progressTrackBg)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(usageVsLimitFraction.coerceAtLeast(0.02f))
-                                .height(6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(CyanTelecom, usageVsLimitColor)
+                        if (animatedUsageFraction > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animatedUsageFraction)
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(secondaryAccent, usageVsLimitColor)
+                                        )
                                     )
-                                )
-                        )
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -444,15 +459,12 @@ fun AppInspectorBottomSheet(
                                     .defaultMinSize(minHeight = 40.dp)
                                     .clip(chipShape)
                                     .background(
-                                        when {
-                                            isSelected && !glassStyle.isDark -> RoyalBlueLightPill
-                                            isSelected -> primaryBlue.copy(alpha = 0.25f)
-                                            else -> telecomCardBackground(glassStyle)
-                                        }
+                                        if (isSelected) telecomSoftPillBackground(glassStyle, primaryAccent)
+                                        else telecomCardBackground(glassStyle)
                                     )
                                     .border(
                                         1.dp,
-                                        if (isSelected) primaryBlue else telecomHairlineBorder(glassStyle),
+                                        if (isSelected) primaryAccent else telecomHairlineBorder(glassStyle),
                                         chipShape
                                     )
                                     .clickable {
@@ -464,7 +476,7 @@ fun AppInspectorBottomSheet(
                                 Text(
                                     text = label,
                                     fontFamily = HyperMonoFontFamily,
-                                    color = if (isSelected) primaryBlue else glassStyle.textSecondary,
+                                    color = if (isSelected) primaryAccent else glassStyle.textSecondary,
                                     fontSize = 11.5.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
                                 )
@@ -499,7 +511,7 @@ fun AppInspectorBottomSheet(
                             contentDescription = null,
                             size = 32.dp,
                             iconSize = 16.dp,
-                            tintColor = primaryBlue,
+                            tintColor = primaryAccent,
                             shape = RoundedCornerShape(10.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -527,7 +539,7 @@ fun AppInspectorBottomSheet(
                             haptics.performSegmentSwitch()
                             alertEnabled = it
                         },
-                        accentColor = primaryBlue
+                        accentColor = primaryAccent
                     )
                 }
             }
@@ -586,14 +598,16 @@ fun AppInspectorBottomSheet(
                     )
                 }
 
+                val saveBg = primaryAccent
+                val saveFg = contrastOnColor(saveBg)
                 IosLiquidGlassButton(
                     onClick = {
                         haptics.performConfirm()
                         onSave(dailyLimitGB, alertEnabled)
                         onDismiss()
                     },
-                    containerColor = CyanTelecom,
-                    contentColor = Color.White,
+                    containerColor = saveBg,
+                    contentColor = saveFg,
                     isFilledAccent = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1.35f)
@@ -601,13 +615,13 @@ fun AppInspectorBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = saveFg,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = AppStrings.perAppSaveBtn(appLanguage),
-                        color = Color.White,
+                        color = saveFg,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )

@@ -11,16 +11,12 @@ import com.example.model.DataPlanQuota
 import com.example.model.InterfaceFilter
 import com.example.model.LiveSpeedSample
 import com.example.model.NetworkUsageSummary
-import com.example.model.PrivateDnsPreset
 import com.example.model.QuotaStatus
 import com.example.model.SimCardInfo
 import com.example.model.TimeRange
 import com.example.util.LiveSpeedMonitor
 import com.example.util.SmartAlertNotifier
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,10 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.InetAddress
+import java.util.Calendar
+import java.util.concurrent.ConcurrentHashMap
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -153,18 +147,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val appLanguage: StateFlow<com.example.model.AppLanguage> = _appLanguage.asStateFlow()
 
-    private val _privateDnsPreset = MutableStateFlow(
-        try {
-            PrivateDnsPreset.valueOf(preferences.privateDnsPreset)
-        } catch (_: Exception) {
-            PrivateDnsPreset.OFF
-        }
-    )
-    val privateDnsPreset: StateFlow<PrivateDnsPreset> = _privateDnsPreset.asStateFlow()
-
-    private val _privateDnsCustomHostname = MutableStateFlow(preferences.privateDnsCustomHostname)
-    val privateDnsCustomHostname: StateFlow<String> = _privateDnsCustomHostname.asStateFlow()
-
     // Top apps list (sorted by total consumption) for quick dashboard preview
     val topConsumingApps: StateFlow<List<AppUsageItem>> = combine(_rawAppUsageList) { arr ->
         arr[0].sortedByDescending { it.totalBytes }.take(3)
@@ -222,6 +204,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val list = repository.getSimCards()
             _simCards.value = list
+            val maxSlot = (list.size - 1).coerceAtLeast(0)
+            if (_selectedSimIndex.value > maxSlot) {
+                preferences.selectedSimIndex = 0
+                _selectedSimIndex.value = 0
+                applyActiveSimStats(0)
+            }
         }
     }
 
@@ -232,12 +220,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isDashboardRefreshing.value = true
             try {
-                val startMs = System.currentTimeMillis()
-
                 // 1. Fetch & compute stats for SIM 1 (Slot 0)
                 val summary1 = repository.fetchUsageSummary(preferences.billingCycleStartDay, slotIndex = 0)
                 cachedSim1Summary = summary1
-                cachedSim1Quota = computeQuotaForSim(slotIndex = 0, usedMobileBytes = summary1.mobileMonthBytes, mobileTodayBytes = summary1.mobileTodayBytes)
+                cachedSim1Quota = computeQuotaForSim(slotIndex = 0, usedMobileBytes = summary1.mobileMonthBytes)
                 cachedSim1Forecast = com.example.model.DataForecastCalculator.calculate(
                     usedMobileBytes = summary1.mobileMonthBytes,
                     planLimitGB = preferences.getPlanLimitGB(0),
@@ -246,28 +232,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     mobileTodayBytes = summary1.mobileTodayBytes
                 )
 
-                // 2. Fetch & compute stats for SIM 2 (Slot 1)
-                val summary2 = repository.fetchUsageSummary(preferences.billingCycleStartDay, slotIndex = 1)
-                cachedSim2Summary = summary2
-                cachedSim2Quota = computeQuotaForSim(slotIndex = 1, usedMobileBytes = summary2.mobileMonthBytes, mobileTodayBytes = summary2.mobileTodayBytes)
-                cachedSim2Forecast = com.example.model.DataForecastCalculator.calculate(
-                    usedMobileBytes = summary2.mobileMonthBytes,
-                    planLimitGB = preferences.getPlanLimitGB(1),
-                    billingCycleStartDay = preferences.billingCycleStartDay,
-                    daysRemainingInCycle = repository.getDaysRemainingInCycle(preferences.billingCycleStartDay),
-                    mobileTodayBytes = summary2.mobileTodayBytes
-                )
+                // 2. Fetch & compute stats for SIM 2 (Slot 1) if present
+                if (_simCards.value.size >= 2) {
+                    val summary2 = repository.fetchUsageSummary(preferences.billingCycleStartDay, slotIndex = 1)
+                    cachedSim2Summary = summary2
+                    cachedSim2Quota = computeQuotaForSim(slotIndex = 1, usedMobileBytes = summary2.mobileMonthBytes)
+                    cachedSim2Forecast = com.example.model.DataForecastCalculator.calculate(
+                        usedMobileBytes = summary2.mobileMonthBytes,
+                        planLimitGB = preferences.getPlanLimitGB(1),
+                        billingCycleStartDay = preferences.billingCycleStartDay,
+                        daysRemainingInCycle = repository.getDaysRemainingInCycle(preferences.billingCycleStartDay),
+                        mobileTodayBytes = summary2.mobileTodayBytes
+                    )
+                    _simQuotas.value = mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
+                } else {
+                    _simQuotas.value = mapOf(0 to cachedSim1Quota)
+                }
 
-                // 3. Apply active SIM data to public StateFlows & map of both slots
-                _simQuotas.value = mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
+                // 3. Apply active SIM data to public StateFlows
                 applyActiveSimStats(_selectedSimIndex.value)
 
                 loadAppUsage()
                 refreshRankings()
-                val elapsed = System.currentTimeMillis() - startMs
-                if (elapsed < 1100L) {
-                    kotlinx.coroutines.delay(1100L - elapsed)
-                }
             } catch (_: Exception) {
                 // Ensure resilient recovery
             } finally {
@@ -310,18 +296,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         if (forecast.willDepleteBeforeCycleEnd && forecast.predictedDaysRemaining in 1..3) {
             lastForecastNotifiedTimeMs = now
-            val isArabic = _appLanguage.value == com.example.model.AppLanguage.ARABIC
+            val lang = _appLanguage.value
+            val isArabic = lang == com.example.model.AppLanguage.ARABIC
             alertNotifier.notifySmartDepletionWarning(
                 daysRemaining = forecast.predictedDaysRemaining,
                 planLimitGB = forecast.planLimitGB,
-                burnRateFormatted = forecast.dailyBurnRateFormatted,
+                burnRateFormatted = forecast.dailyBurnRateFormatted(lang),
                 isArabic = isArabic
             )
         }
     }
 
     private fun applyActiveSimStats(slotIndex: Int) {
-        val (summary, quota, forecast) = if (slotIndex == 1) {
+        val (summary, quota, forecast) = if (slotIndex == 1 && _simCards.value.size >= 2) {
             Triple(cachedSim2Summary, cachedSim2Quota, cachedSim2Forecast)
         } else {
             Triple(cachedSim1Summary, cachedSim1Quota, cachedSim1Forecast)
@@ -338,17 +325,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         alertNotifier.sendTestHeadsUpNotification(isArabic)
     }
 
-    private val notifiedAppsToday = mutableSetOf<String>()
+    private val notifiedAppsToday = ConcurrentHashMap.newKeySet<String>()
+    @Volatile
+    private var notifiedDateKey: Int = currentDayKey()
+
+    private fun currentDayKey(): Int {
+        val cal = Calendar.getInstance()
+        return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR)
+    }
 
     private fun loadAppUsage() {
         viewModelScope.launch {
             _isRefreshingApps.value = true
-            val apps = repository.fetchAppUsage(_selectedTimeRange.value, preferences.billingCycleStartDay)
-            _rawAppUsageList.value = apps
-            _isRefreshingApps.value = false
-
-            // Check if any app exceeded 3 GB today
-            checkAndAlertDailyAppQuota(apps)
+            try {
+                val apps = repository.fetchAppUsage(_selectedTimeRange.value, preferences.billingCycleStartDay)
+                _rawAppUsageList.value = apps
+                // Check if any app exceeded its daily threshold
+                checkAndAlertDailyAppQuota(apps)
+            } finally {
+                _isRefreshingApps.value = false
+            }
         }
     }
 
@@ -356,13 +352,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isRankRefreshing.value = true
             try {
-                val startMs = System.currentTimeMillis()
                 val ranked = repository.fetchAllTimeRankedAppUsage()
                 _allTimeRankedApps.value = ranked
-                val elapsed = System.currentTimeMillis() - startMs
-                if (elapsed < 1100L) {
-                    kotlinx.coroutines.delay(1100L - elapsed)
-                }
             } catch (_: Exception) {
             } finally {
                 _isRankRefreshing.value = false
@@ -371,6 +362,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun checkAndAlertDailyAppQuota(apps: List<AppUsageItem>) {
+        val todayKey = currentDayKey()
+        if (notifiedDateKey != todayKey) {
+            notifiedAppsToday.clear()
+            notifiedDateKey = todayKey
+        }
+
         val globalDefaultGB = _dailyAppQuotaGB.value
         val isGlobalEnabled = _dailyAppAlertEnabled.value
         val isArabic = _appLanguage.value == com.example.model.AppLanguage.ARABIC
@@ -396,8 +393,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 if (app.totalBytes >= thresholdBytes) {
                     val alertKey = "${app.packageName}_${appThresholdGB}"
-                    if (!notifiedAppsToday.contains(alertKey)) {
-                        notifiedAppsToday.add(alertKey)
+                    if (notifiedAppsToday.add(alertKey)) {
                         alertNotifier.notifyAppDailyQuotaExceeded(
                             appName = app.appName,
                             usedBytes = app.totalBytes,
@@ -426,7 +422,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun computeQuotaForSim(slotIndex: Int, usedMobileBytes: Long, mobileTodayBytes: Long): DataPlanQuota {
+    private fun computeQuotaForSim(slotIndex: Int, usedMobileBytes: Long): DataPlanQuota {
         val limitGB = preferences.getPlanLimitGB(slotIndex)
         val limitBytes = (limitGB * 1024L * 1024L * 1024L).toLong()
         val remainingBytes = (limitBytes - usedMobileBytes).coerceAtLeast(0L)
@@ -441,7 +437,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         if (slotIndex == _selectedSimIndex.value) {
-            triggerAlertIfNeeded(status, usedMobileBytes, limitBytes, percent)
+            triggerAlertIfNeeded(slotIndex, status, usedMobileBytes, limitBytes, percent)
         }
 
         return DataPlanQuota(
@@ -457,16 +453,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private fun triggerAlertIfNeeded(status: QuotaStatus, used: Long, limit: Long, percent: Float) {
-        val lastNotified = preferences.lastNotifiedThreshold
-        if (status == QuotaStatus.CRITICAL && preferences.alert95Enabled && lastNotified < 95) {
-            preferences.lastNotifiedThreshold = 95
-            alertNotifier.notifyQuotaThreshold(status, used, limit, percent)
-        } else if (status == QuotaStatus.WARNING && preferences.alert80Enabled && lastNotified < 80) {
-            preferences.lastNotifiedThreshold = 80
-            alertNotifier.notifyQuotaThreshold(status, used, limit, percent)
-        } else if (status == QuotaStatus.SAFE) {
-            preferences.lastNotifiedThreshold = 0
+    private fun triggerAlertIfNeeded(
+        slotIndex: Int,
+        status: QuotaStatus,
+        used: Long,
+        limit: Long,
+        percent: Float
+    ) {
+        val lastNotified = preferences.getLastNotifiedThreshold(slotIndex)
+        val isArabic = _appLanguage.value == com.example.model.AppLanguage.ARABIC
+        when {
+            status == QuotaStatus.EXCEEDED && lastNotified < 100 -> {
+                preferences.setLastNotifiedThreshold(slotIndex, 100)
+                alertNotifier.notifyQuotaThreshold(status, used, limit, percent, isArabic = isArabic)
+            }
+            status == QuotaStatus.CRITICAL && preferences.alert95Enabled && lastNotified < 95 -> {
+                preferences.setLastNotifiedThreshold(slotIndex, 95)
+                alertNotifier.notifyQuotaThreshold(status, used, limit, percent, isArabic = isArabic)
+            }
+            status == QuotaStatus.WARNING && preferences.alert80Enabled && lastNotified < 80 -> {
+                preferences.setLastNotifiedThreshold(slotIndex, 80)
+                alertNotifier.notifyQuotaThreshold(status, used, limit, percent, isArabic = isArabic)
+            }
+            status == QuotaStatus.SAFE && lastNotified != 0 -> {
+                preferences.setLastNotifiedThreshold(slotIndex, 0)
+            }
         }
     }
 
@@ -475,7 +486,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val clamped = limitGB.coerceIn(0.1f, 10000f)
         preferences.setPlanLimitGB(activeSlot, clamped)
         val currentSummary = if (activeSlot == 1) cachedSim2Summary else cachedSim1Summary
-        val updatedQuota = computeQuotaForSim(activeSlot, currentSummary.mobileMonthBytes, currentSummary.mobileTodayBytes)
+        val updatedQuota = computeQuotaForSim(activeSlot, currentSummary.mobileMonthBytes)
         val updatedForecast = com.example.model.DataForecastCalculator.calculate(
             usedMobileBytes = currentSummary.mobileMonthBytes,
             planLimitGB = clamped,
@@ -490,7 +501,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             cachedSim1Quota = updatedQuota
             cachedSim1Forecast = updatedForecast
         }
-        _simQuotas.value = mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
+        _simQuotas.value = if (_simCards.value.size >= 2) {
+            mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
+        } else {
+            mapOf(0 to cachedSim1Quota)
+        }
         _dataPlanQuota.value = updatedQuota
         _dataForecast.value = updatedForecast
     }
@@ -576,11 +591,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleAlert80(enabled: Boolean) {
         preferences.alert80Enabled = enabled
+        cachedSim1Quota = cachedSim1Quota.copy(alertThreshold80 = enabled)
+        cachedSim2Quota = cachedSim2Quota.copy(alertThreshold80 = enabled)
+        _simQuotas.value = if (_simCards.value.size >= 2) {
+            mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
+        } else {
+            mapOf(0 to cachedSim1Quota)
+        }
         _dataPlanQuota.value = _dataPlanQuota.value.copy(alertThreshold80 = enabled)
     }
 
     fun toggleAlert95(enabled: Boolean) {
         preferences.alert95Enabled = enabled
+        cachedSim1Quota = cachedSim1Quota.copy(alertThreshold95 = enabled)
+        cachedSim2Quota = cachedSim2Quota.copy(alertThreshold95 = enabled)
+        _simQuotas.value = if (_simCards.value.size >= 2) {
+            mapOf(0 to cachedSim1Quota, 1 to cachedSim2Quota)
+        } else {
+            mapOf(0 to cachedSim1Quota)
+        }
         _dataPlanQuota.value = _dataPlanQuota.value.copy(alertThreshold95 = enabled)
     }
 
@@ -611,107 +640,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _appLanguage.value = lang
     }
 
-    val dnsVpnActive: StateFlow<Boolean> = com.example.dns.DnsVpnState.isActive
-    val dnsVpnHost: StateFlow<String> = com.example.dns.DnsVpnState.activeHostname
-    val dnsQueriesForwarded: StateFlow<Long> = com.example.dns.DnsVpnState.queriesForwarded
-
-    private val _dnsLatencies = MutableStateFlow<Map<PrivateDnsPreset, Int?>>(emptyMap())
-    val dnsLatencies: StateFlow<Map<PrivateDnsPreset, Int?>> = _dnsLatencies.asStateFlow()
-
-    private val _isPingingDns = MutableStateFlow(false)
-    val isPingingDns: StateFlow<Boolean> = _isPingingDns.asStateFlow()
-
-    fun refreshDnsLatencies() {
-        if (_isPingingDns.value) return
-        viewModelScope.launch {
-            _isPingingDns.value = true
-            try {
-                val results = withContext(Dispatchers.IO) {
-                    coroutineScope {
-                        PrivateDnsPreset.integratedServers.map { preset ->
-                            async {
-                                preset to (preset.primaryIp?.let { measureDnsUdpLatencyMs(it) })
-                            }
-                        }.awaitAll().toMap()
-                    }
-                }
-                _dnsLatencies.value = results
-            } finally {
-                _isPingingDns.value = false
-            }
-        }
-    }
-
-    private fun measureDnsUdpLatencyMs(ipAddress: String): Int? {
-        var socket: DatagramSocket? = null
-        return try {
-            val dnsQueryPacket = byteArrayOf(
-                0x24, 0x71, // Transaction ID
-                0x01, 0x00, // Flags: standard query, recursion desired
-                0x00, 0x01, // Questions: 1
-                0x00, 0x00, // Answer RRs: 0
-                0x00, 0x00, // Authority RRs: 0
-                0x00, 0x00, // Additional RRs: 0
-                0x07, 'e'.code.toByte(), 'x'.code.toByte(), 'a'.code.toByte(), 'm'.code.toByte(),
-                'p'.code.toByte(), 'l'.code.toByte(), 'e'.code.toByte(),
-                0x03, 'c'.code.toByte(), 'o'.code.toByte(), 'm'.code.toByte(),
-                0x00,       // End of QNAME
-                0x00, 0x01, // QTYPE = A
-                0x00, 0x01  // QCLASS = IN
-            )
-            socket = DatagramSocket().apply {
-                soTimeout = 1500
-            }
-            val address = InetAddress.getByName(ipAddress)
-            val request = DatagramPacket(dnsQueryPacket, dnsQueryPacket.size, address, 53)
-            val responseBuffer = ByteArray(512)
-            val response = DatagramPacket(responseBuffer, responseBuffer.size)
-
-            val startNs = System.nanoTime()
-            socket.send(request)
-            socket.receive(response)
-            val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L).toInt()
-            elapsedMs.coerceAtLeast(1)
-        } catch (_: Exception) {
-            null
-        } finally {
-            try {
-                socket?.close()
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    fun startLocalDnsVpn() {
-        if (_privateDnsPreset.value == PrivateDnsPreset.OFF) {
-            setPrivateDnsPreset(PrivateDnsPreset.ADGUARD)
-        }
-        com.example.dns.DnsVpnService.start(getApplication())
-    }
-
-    fun stopLocalDnsVpn() {
-        com.example.dns.DnsVpnService.stop(getApplication())
-    }
-
-    fun setPrivateDnsPreset(preset: PrivateDnsPreset) {
-        preferences.privateDnsPreset = preset.name
-        _privateDnsPreset.value = preset
-        if (dnsVpnActive.value) {
-            if (preset == PrivateDnsPreset.OFF) {
-                stopLocalDnsVpn()
-            } else {
-                com.example.dns.DnsVpnService.start(getApplication())
-            }
-        }
-    }
-
-    fun setPrivateDnsCustomHostname(hostname: String) {
-        val trimmed = hostname.trim()
-        preferences.privateDnsCustomHostname = trimmed
-        _privateDnsCustomHostname.value = trimmed
-        if (dnsVpnActive.value && _privateDnsPreset.value == PrivateDnsPreset.CUSTOM && trimmed.isNotBlank()) {
-            com.example.dns.DnsVpnService.start(getApplication())
-        }
+    override fun onCleared() {
+        super.onCleared()
+        speedMonitor.stopMonitoring()
     }
 
     fun checkForAppUpdate(manual: Boolean = true) {

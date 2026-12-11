@@ -21,14 +21,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.Inet4Address
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import java.net.Socket
 
 class LiveSpeedMonitor(private val context: Context, private val scope: CoroutineScope) {
 
     private val connectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-    private val _speedSample = MutableStateFlow(LiveSpeedSample())
+    private val _speedSample = MutableStateFlow(LiveSpeedSample(pingMs = -1L))
     val speedSample: StateFlow<LiveSpeedSample> = _speedSample.asStateFlow()
 
     private val _speedHistory = MutableStateFlow<List<Float>>(List(16) { 0f })
@@ -38,16 +40,27 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     val uploadSpeedHistory: StateFlow<List<Float>> = _uploadSpeedHistory.asStateFlow()
 
     private var monitoringJob: Job? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private var lastRxBytes = TrafficStats.getTotalRxBytes()
     private var lastTxBytes = TrafficStats.getTotalTxBytes()
     private var lastTimestamp = System.currentTimeMillis()
 
+    @Volatile
     private var peakDownloadBps = 0.0
+    @Volatile
     private var peakUploadBps = 0.0
 
+    @Volatile
     private var currentNetworkType = NetworkType.OFFLINE
-    private var currentConnectionName = "Checking Network..."
+    @Volatile
+    private var currentConnectionName = "Disconnected"
+    @Volatile
+    private var measuredPingMs = -1L
+    @Volatile
+    private var lastPingProbeMs = 0L
+    @Volatile
+    private var isProbingPing = false
 
     init {
         registerNetworkCallback()
@@ -55,35 +68,52 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     }
 
     private fun registerNetworkCallback() {
+        if (networkCallback != null) return
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()
 
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                updateNetworkInfo(network)
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                updateNetworkInfo(network)
+            }
+
+            override fun onLost(network: Network) {
+                currentNetworkType = NetworkType.OFFLINE
+                currentConnectionName = "Disconnected"
+                measuredPingMs = -1L
+            }
+        }
+        networkCallback = callback
+
         try {
-            connectivityManager.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    updateNetworkInfo(network)
-                }
-
-                override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                    updateNetworkInfo(network)
-                }
-
-                override fun onLost(network: Network) {
-                    currentNetworkType = NetworkType.OFFLINE
-                    currentConnectionName = "Disconnected"
-                }
-            })
+            connectivityManager.registerNetworkCallback(request, callback)
         } catch (_: Exception) {
-            // Fallback
+            networkCallback = null
         }
         updateNetworkInfo(connectivityManager.activeNetwork)
+    }
+
+    private fun unregisterNetworkCallback() {
+        val cb = networkCallback ?: return
+        try {
+            connectivityManager.unregisterNetworkCallback(cb)
+        } catch (_: Exception) {
+            // Already unregistered
+        } finally {
+            networkCallback = null
+        }
     }
 
     private fun updateNetworkInfo(network: Network?) {
         if (network == null) {
             currentNetworkType = NetworkType.OFFLINE
             currentConnectionName = "Disconnected"
+            measuredPingMs = -1L
             return
         }
 
@@ -91,6 +121,7 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
         if (caps == null) {
             currentNetworkType = NetworkType.OFFLINE
             currentConnectionName = "Disconnected"
+            measuredPingMs = -1L
             return
         }
 
@@ -101,11 +132,10 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
             }
             caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> {
                 val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-                val networkOperatorName = telephonyManager?.networkOperatorName
-                val carrier = if (!networkOperatorName.isNullOrBlank()) networkOperatorName else "Cellular"
-
-                currentNetworkType = NetworkType.CELLULAR_4G
-                currentConnectionName = "$carrier LTE/5G"
+                val carrier = telephonyManager?.networkOperatorName?.takeIf { it.isNotBlank() } ?: "Cellular"
+                val (netType, radioLabel) = resolveCellularGeneration(telephonyManager)
+                currentNetworkType = netType
+                currentConnectionName = "$carrier $radioLabel"
             }
             caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> {
                 currentNetworkType = NetworkType.ETHERNET
@@ -114,7 +144,36 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
             else -> {
                 currentNetworkType = NetworkType.OFFLINE
                 currentConnectionName = "Disconnected"
+                measuredPingMs = -1L
             }
+        }
+    }
+
+    private fun resolveCellularGeneration(telephonyManager: TelephonyManager?): Pair<NetworkType, String> {
+        if (telephonyManager == null) return NetworkType.CELLULAR_GENERIC to "Cellular"
+        val dataNetType = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                telephonyManager.dataNetworkType
+            } else {
+                @Suppress("DEPRECATION")
+                telephonyManager.networkType
+            }
+        } catch (_: SecurityException) {
+            TelephonyManager.NETWORK_TYPE_UNKNOWN
+        }
+
+        return when (dataNetType) {
+            TelephonyManager.NETWORK_TYPE_NR -> NetworkType.CELLULAR_5G to "5G"
+            TelephonyManager.NETWORK_TYPE_LTE -> NetworkType.CELLULAR_4G to "4G LTE"
+            TelephonyManager.NETWORK_TYPE_UMTS,
+            TelephonyManager.NETWORK_TYPE_HSDPA,
+            TelephonyManager.NETWORK_TYPE_HSUPA,
+            TelephonyManager.NETWORK_TYPE_HSPA,
+            TelephonyManager.NETWORK_TYPE_HSPAP,
+            TelephonyManager.NETWORK_TYPE_EVDO_0,
+            TelephonyManager.NETWORK_TYPE_EVDO_A,
+            TelephonyManager.NETWORK_TYPE_EVDO_B -> NetworkType.CELLULAR_3G to "3G"
+            else -> NetworkType.CELLULAR_GENERIC to "Cellular"
         }
     }
 
@@ -127,13 +186,15 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     fun setPowerSaving(enabled: Boolean) {
         if (isPowerSavingMode != enabled) {
             isPowerSavingMode = enabled
-            stopMonitoring()
+            monitoringJob?.cancel()
+            monitoringJob = null
             startMonitoring()
         }
     }
 
     fun startMonitoring() {
         if (monitoringJob != null) return
+        registerNetworkCallback()
         lastRxBytes = TrafficStats.getTotalRxBytes()
         lastTxBytes = TrafficStats.getTotalTxBytes()
         lastTimestamp = System.currentTimeMillis()
@@ -146,8 +207,41 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
         }
     }
 
+    private fun maybeProbePingAsync(now: Long) {
+        if (currentNetworkType == NetworkType.OFFLINE) {
+            measuredPingMs = -1L
+            return
+        }
+        val intervalMs = if (isPowerSavingMode) 6000L else 3000L
+        if (isProbingPing || (now - lastPingProbeMs) < intervalMs) return
+
+        isProbingPing = true
+        lastPingProbeMs = now
+        scope.launch(Dispatchers.IO) {
+            val socket = Socket()
+            try {
+                val startNs = System.nanoTime()
+                socket.connect(InetSocketAddress("1.1.1.1", 443), 1200)
+                val rtt = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1L)
+                measuredPingMs = rtt
+            } catch (_: Exception) {
+                if (currentNetworkType == NetworkType.OFFLINE) {
+                    measuredPingMs = -1L
+                }
+            } finally {
+                try {
+                    socket.close()
+                } catch (_: Exception) {
+                }
+                isProbingPing = false
+            }
+        }
+    }
+
     private fun measureSpeed() {
         val now = System.currentTimeMillis()
+        maybeProbePingAsync(now)
+
         val currentRx = TrafficStats.getTotalRxBytes()
         val currentTx = TrafficStats.getTotalTxBytes()
 
@@ -167,6 +261,9 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
         if (downloadBps > peakDownloadBps) peakDownloadBps = downloadBps
         if (uploadBps > peakUploadBps) peakUploadBps = uploadBps
 
+        val activeType = currentNetworkType
+        val ipStr = if (activeType == NetworkType.OFFLINE) "Unknown" else getLocalIpAddress()
+
         val sample = LiveSpeedSample(
             downloadBps = downloadBps,
             uploadBps = uploadBps,
@@ -174,10 +271,10 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
             peakUploadBps = peakUploadBps,
             downloadFormatted = FormatUtils.formatSpeed(downloadBps),
             uploadFormatted = FormatUtils.formatSpeed(uploadBps),
-            connectionType = currentNetworkType,
+            connectionType = activeType,
             connectionName = currentConnectionName,
-            ipAddress = getLocalIpAddress(),
-            pingMs = (12..35).random().toLong(), // Live link estimate
+            ipAddress = ipStr,
+            pingMs = if (activeType == NetworkType.OFFLINE) -1L else measuredPingMs,
             timestamp = now
         )
 
@@ -188,7 +285,7 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
         if (currentHistory.size >= 16) {
             currentHistory.removeAt(0)
         }
-        val speedMagnitudeMbps = (downloadBps / 1_000_000.0).toFloat().coerceIn(0f, 100f)
+        val speedMagnitudeMbps = (downloadBps / 1_000_000.0).toFloat().coerceIn(0f, 500f)
         currentHistory.add(speedMagnitudeMbps)
         _speedHistory.value = currentHistory
 
@@ -196,7 +293,7 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
         if (currentUpHistory.size >= 16) {
             currentUpHistory.removeAt(0)
         }
-        val uploadMagnitudeMbps = (uploadBps / 1_000_000.0).toFloat().coerceIn(0f, 100f)
+        val uploadMagnitudeMbps = (uploadBps / 1_000_000.0).toFloat().coerceIn(0f, 500f)
         currentUpHistory.add(uploadMagnitudeMbps)
         _uploadSpeedHistory.value = currentUpHistory
     }
@@ -206,22 +303,24 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
             val interfaces = NetworkInterface.getNetworkInterfaces()
             while (interfaces.hasMoreElements()) {
                 val networkInterface = interfaces.nextElement()
+                if (!networkInterface.isUp || networkInterface.isLoopback) continue
                 val addresses = networkInterface.inetAddresses
                 while (addresses.hasMoreElements()) {
                     val address = addresses.nextElement()
                     if (!address.isLoopbackAddress && address is Inet4Address) {
-                        return address.hostAddress ?: "192.168.1.1"
+                        address.hostAddress?.takeIf { it.isNotBlank() }?.let { return it }
                     }
                 }
             }
         } catch (_: Exception) {
             // ignore
         }
-        return "192.168.1.10"
+        return "Unknown"
     }
 
     fun stopMonitoring() {
         monitoringJob?.cancel()
         monitoringJob = null
+        unregisterNetworkCallback()
     }
 }

@@ -1,12 +1,15 @@
 package com.example.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,6 +40,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,10 +74,11 @@ import com.example.ui.components.RootFlameOverlayController
 import com.example.ui.components.TelecomChromeActions
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.components.telecomCardBackground
 import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomSoftPillBackground
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.DashboardScreen
-import com.example.ui.screens.DnsControlScreen
 import com.example.ui.screens.RankScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartForecastScreen
@@ -82,9 +86,6 @@ import com.example.ui.screens.SpeedMeterScreen
 import com.example.ui.theme.AdaptiveScreenContainer
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
-import com.example.ui.theme.TelecomCardWhite
 import com.example.update.AppUpdateUiState
 
 /**
@@ -99,7 +100,6 @@ enum class NavDestination(val icon: ImageVector, val tag: String) {
     DASHBOARD(Icons.Default.GraphicEq, "nav_dashboard"),
     USAGE(Icons.Default.Equalizer, "nav_usage"),
     SPEED(Icons.Default.Speed, "nav_speed"),
-    DNS(Icons.Default.Shield, "nav_dns"),
     FORECAST(Icons.Default.AutoAwesome, "nav_forecast"),
     SETTINGS(Icons.Default.Settings, "nav_settings"),
     RANK(Icons.Default.EmojiEvents, "nav_rank")
@@ -109,7 +109,6 @@ fun NavDestination.getLabel(lang: AppLanguage): String = when (this) {
     NavDestination.DASHBOARD -> AppStrings.navPulse(lang)
     NavDestination.USAGE -> AppStrings.navUsage(lang)
     NavDestination.SPEED -> AppStrings.navSpeed(lang)
-    NavDestination.DNS -> AppStrings.navDns(lang)
     NavDestination.FORECAST -> AppStrings.navForecast(lang)
     NavDestination.SETTINGS -> AppStrings.navSettings(lang)
     NavDestination.RANK -> AppStrings.navRank(lang)
@@ -122,8 +121,8 @@ fun DataPulseApp(
     onOpenAppInfo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var currentDestination by remember { mutableStateOf(NavDestination.DASHBOARD) }
-    var previousDestination by remember { mutableStateOf(NavDestination.DASHBOARD) }
+    val backStack = remember { mutableStateListOf(NavDestination.DASHBOARD) }
+    val currentDestination = backStack.lastOrNull() ?: NavDestination.DASHBOARD
     var showUsageTipPopup by remember { mutableStateOf(false) }
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val targetNavDestination by viewModel.targetNavDestination.collectAsStateWithLifecycle()
@@ -131,51 +130,42 @@ fun DataPulseApp(
     val context = LocalContext.current
     val density = LocalDensity.current
 
-    LaunchedEffect(targetNavDestination) {
-        targetNavDestination?.let { destString ->
-            when (destString.uppercase()) {
-                "FORECAST" -> if (currentDestination != NavDestination.FORECAST) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.FORECAST
-                }
-                "USAGE" -> if (currentDestination != NavDestination.USAGE) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.USAGE
-                }
-                "DASHBOARD" -> if (currentDestination != NavDestination.DASHBOARD) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.DASHBOARD
-                }
-                "SPEED" -> if (currentDestination != NavDestination.SPEED) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.SPEED
-                }
-                "DNS" -> if (currentDestination != NavDestination.DNS) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.DNS
-                }
-                "SETTINGS" -> if (currentDestination != NavDestination.SETTINGS) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.SETTINGS
-                }
-                "RANK" -> if (currentDestination != NavDestination.RANK) {
-                    previousDestination = currentDestination
-                    currentDestination = NavDestination.RANK
-                }
-            }
-            viewModel.setTargetNavDestination(null)
-        }
-    }
-
     fun navigateTo(dest: NavDestination) {
-        if (dest != currentDestination) {
-            previousDestination = currentDestination
-            currentDestination = dest
+        if (dest == NavDestination.DASHBOARD) {
+            backStack.clear()
+            backStack.add(NavDestination.DASHBOARD)
+        } else if (dest != currentDestination) {
+            backStack.remove(dest)
+            backStack.add(dest)
         }
     }
 
     fun navigateBack() {
-        currentDestination = previousDestination
+        if (backStack.size > 1) {
+            backStack.removeAt(backStack.lastIndex)
+        }
+    }
+
+    BackHandler(enabled = backStack.size > 1) {
+        navigateBack()
+    }
+
+    LaunchedEffect(targetNavDestination) {
+        targetNavDestination?.let { destString ->
+            val mapped = when (destString.uppercase()) {
+                "FORECAST" -> NavDestination.FORECAST
+                "USAGE" -> NavDestination.USAGE
+                "DASHBOARD" -> NavDestination.DASHBOARD
+                "SPEED" -> NavDestination.SPEED
+                "SETTINGS" -> NavDestination.SETTINGS
+                "RANK" -> NavDestination.RANK
+                else -> null
+            }
+            if (mapped != null) {
+                navigateTo(mapped)
+            }
+            viewModel.setTargetNavDestination(null)
+        }
     }
 
     val glassStyle = LocalLiquidGlass.current
@@ -219,7 +209,8 @@ fun DataPulseApp(
                 AnimatedContent(
                     targetState = currentDestination,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(190)) togetherWith fadeOut(animationSpec = tween(140))
+                        (fadeIn(animationSpec = tween(220)) + slideInVertically(animationSpec = tween(220)) { it / 28 }) togetherWith
+                            fadeOut(animationSpec = tween(150))
                     },
                     label = "screen_animated_transition"
                 ) { dest ->
@@ -239,9 +230,6 @@ fun DataPulseApp(
                         NavDestination.SPEED -> SpeedMeterScreen(
                             viewModel = viewModel
                         )
-                        NavDestination.DNS -> DnsControlScreen(
-                            viewModel = viewModel
-                        )
                         NavDestination.FORECAST -> SmartForecastScreen(
                             viewModel = viewModel,
                             onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) },
@@ -251,8 +239,7 @@ fun DataPulseApp(
                             viewModel = viewModel,
                             onRequestUsagePermission = onRequestUsagePermission,
                             onOpenAppInfo = onOpenAppInfo,
-                            onNavigateBack = { navigateBack() },
-                            onNavigateToDns = { navigateTo(NavDestination.DNS) }
+                            onNavigateBack = { navigateBack() }
                         )
                         NavDestination.RANK -> RankScreen(
                             viewModel = viewModel,
@@ -311,10 +298,10 @@ fun DataPulseApp(
 }
 
 /**
- * Clean Crisp Pure-White Docked Bottom Navigation Bar matching Screenshot 1 literally:
- * - Solid #FFFFFF surface (or dark surface in dark mode) with 1dp top border (#E2E8F0)
- * - Soft Ice-Blue rounded capsule (RoyalBlueLightPill #DBEAFE) wrapping active icon + bold Royal Blue text
- * - Clean #64748B inactive icons/labels
+ * Floating iOS 26 Liquid Glass / Theme-Adaptive Capsule Bottom Navigation Bar:
+ * - Translucent frosted capsule with specular rim border when Apple iOS 26 Liquid Glass is active
+ * - Crisp elevated card when Liquid Glass is toggled off
+ * - Honors all 67 themes' accentPrimary & surface tokens
  */
 @Composable
 fun LiquidGlassBottomNav(
@@ -332,45 +319,50 @@ fun LiquidGlassBottomNav(
             NavDestination.DASHBOARD,
             NavDestination.USAGE,
             NavDestination.SPEED,
-            NavDestination.DNS,
             NavDestination.RANK
         )
     }
 
-    val barBg = if (glassStyle.isDark) glassStyle.surfaceColor else TelecomCardWhite
-    val activeCapsuleColor = if (glassStyle.isDark) {
-        glassStyle.accentPrimary.copy(alpha = 0.20f)
+    val barShape = RoundedCornerShape(28.dp)
+    val barBg = if (glassStyle.iosLiquidGlassEnabled) {
+        glassStyle.surfaceTranslucent
     } else {
-        RoyalBlueLightPill
+        telecomCardBackground(glassStyle)
     }
-    val activeContentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val activeCapsuleColor = telecomSoftPillBackground(glassStyle, glassStyle.accentPrimary)
+    val activeContentColor = glassStyle.accentPrimary
     val inactiveContentColor = glassStyle.textSecondary
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(elevation = 10.dp, spotColor = Color(0x140F172A))
-            .background(barBg)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(telecomHairlineBorder(glassStyle))
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
+                .widthIn(max = dimensions.bottomNavMaxWidth)
+                .shadow(
+                    elevation = if (glassStyle.iosLiquidGlassEnabled) 14.dp else 8.dp,
+                    shape = barShape,
+                    spotColor = if (glassStyle.isDark) Color(0x55000000) else Color(0x220F172A)
+                )
+                .clip(barShape)
+                .background(barBg)
+                .then(
+                    if (glassStyle.iosLiquidGlassEnabled) {
+                        Modifier.border(1.dp, glassStyle.rimLightBrush, barShape)
+                    } else {
+                        Modifier.border(1.dp, telecomHairlineBorder(glassStyle), barShape)
+                    }
+                )
+                .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = dimensions.bottomNavMaxWidth),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -380,12 +372,12 @@ fun LiquidGlassBottomNav(
 
                         val tintColor by animateColorAsState(
                             targetValue = if (isSelected) activeContentColor else inactiveContentColor,
-                            animationSpec = tween(160),
+                            animationSpec = tween(180),
                             label = "nav_item_tint"
                         )
                         val pillBgColor by animateColorAsState(
                             targetValue = if (isSelected) activeCapsuleColor else Color.Transparent,
-                            animationSpec = tween(160),
+                            animationSpec = tween(180),
                             label = "nav_pill_bg"
                         )
 
@@ -393,7 +385,7 @@ fun LiquidGlassBottomNav(
                             modifier = Modifier
                                 .then(if (isSelected) Modifier.weight(1.35f) else Modifier.weight(1f))
                                 .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(22.dp))
                                 .background(pillBgColor)
                                 .tactileSpringPress(
                                     pressedScale = 0.94f,
@@ -402,7 +394,7 @@ fun LiquidGlassBottomNav(
                                         onSelectDestination(destination)
                                     }
                                 )
-                                .padding(horizontal = 6.dp, vertical = 8.dp)
+                                .padding(horizontal = 8.dp, vertical = 8.dp)
                                 .testTag(destination.tag),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically

@@ -17,13 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.MainViewModel
 import com.example.ui.navigation.DataPulseApp
-import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.DataPulseTheme
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
-
-    private val pendingTileVpnConsent = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,26 +32,19 @@ class MainActivity : ComponentActivity() {
             val appThemeMode by viewModel.appThemeMode.collectAsStateWithLifecycle()
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val iosLiquidGlassEnabled by viewModel.iosLiquidGlassEnabled.collectAsStateWithLifecycle()
-            val shouldPromptVpnConsent by pendingTileVpnConsent.collectAsStateWithLifecycle()
+            val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
 
-            com.example.ui.theme.DataPulseTheme(
+            DataPulseTheme(
                 appThemeMode = appThemeMode,
                 themeMode = themeMode,
-                iosLiquidGlassEnabled = iosLiquidGlassEnabled
+                iosLiquidGlassEnabled = iosLiquidGlassEnabled,
+                appLanguage = appLanguage
             ) {
                 // Request Phone State (for Dual SIM carrier resolution) & Notification permissions
                 val permissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestMultiplePermissions()
                 ) {
                     viewModel.loadSimCards()
-                }
-
-                val tileVpnConsentLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.StartActivityForResult()
-                ) { result ->
-                    if (result.resultCode == RESULT_OK) {
-                        viewModel.startLocalDnsVpn()
-                    }
                 }
 
                 LaunchedEffect(Unit) {
@@ -63,18 +54,6 @@ class MainActivity : ComponentActivity() {
                         permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
                     }
                     permissionLauncher.launch(permissionsToRequest.toTypedArray())
-                }
-
-                LaunchedEffect(shouldPromptVpnConsent) {
-                    if (shouldPromptVpnConsent) {
-                        pendingTileVpnConsent.value = false
-                        val prepareIntent = android.net.VpnService.prepare(this@MainActivity)
-                        if (prepareIntent == null) {
-                            viewModel.startLocalDnsVpn()
-                        } else {
-                            tileVpnConsentLauncher.launch(prepareIntent)
-                        }
-                    }
                 }
 
                 DataPulseApp(
@@ -96,15 +75,6 @@ class MainActivity : ComponentActivity() {
         val dest = intent?.getStringExtra(com.example.util.SmartAlertNotifier.EXTRA_NAV_DESTINATION)
         if (!dest.isNullOrBlank()) {
             viewModel.setTargetNavDestination(dest)
-        }
-        val requestVpn = intent?.getBooleanExtra(com.example.dns.DnsQuickSettingsTileService.EXTRA_REQUEST_VPN_CONSENT, false) == true
-        if (requestVpn) {
-            val prepareIntent = android.net.VpnService.prepare(this)
-            if (prepareIntent == null) {
-                viewModel.startLocalDnsVpn()
-            } else {
-                pendingTileVpnConsent.value = true
-            }
         }
     }
 

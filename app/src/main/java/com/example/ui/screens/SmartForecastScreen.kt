@@ -35,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,12 +77,9 @@ import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.telecomHairlineBorder
 import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
 import kotlin.math.roundToInt
 
 /**
@@ -250,8 +248,22 @@ private fun InsightHeroCurveCard(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val isArabic = (appLanguage == AppLanguage.ARABIC)
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryAccent = glassStyle.accentPrimary
+    val secondaryAccent = glassStyle.accentSecondary
     val pctClamped = (quota.usagePercent / 100f).coerceIn(0f, 1f)
+    val animatedRingPct by animateFloatAsState(
+        targetValue = pctClamped,
+        animationSpec = tween(700, easing = FastOutSlowInEasing),
+        label = "insight_hero_ring"
+    )
+
+    var chartRevealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { chartRevealed = true }
+    val chartAnimProgress by animateFloatAsState(
+        targetValue = if (chartRevealed) 1f else 0f,
+        animationSpec = tween(750, easing = FastOutSlowInEasing),
+        label = "insight_curve_reveal"
+    )
 
     TelecomCard(
         modifier = Modifier.fillMaxWidth(),
@@ -301,7 +313,7 @@ private fun InsightHeroCurveCard(
                         val pad = sw
                         val sz = size.minDimension - pad * 2f
                         drawArc(
-                            color = if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill,
+                            color = glassStyle.progressTrackBg,
                             startAngle = -90f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -309,15 +321,17 @@ private fun InsightHeroCurveCard(
                             size = Size(sz, sz),
                             style = Stroke(width = sw)
                         )
-                        drawArc(
-                            color = CyanTelecom,
-                            startAngle = -90f,
-                            sweepAngle = 360f * pctClamped.coerceAtLeast(0.03f),
-                            useCenter = false,
-                            topLeft = Offset(pad, pad),
-                            size = Size(sz, sz),
-                            style = Stroke(width = sw, cap = StrokeCap.Round)
-                        )
+                        if (animatedRingPct > 0.005f) {
+                            drawArc(
+                                color = secondaryAccent,
+                                startAngle = -90f,
+                                sweepAngle = 360f * animatedRingPct,
+                                useCenter = false,
+                                topLeft = Offset(pad, pad),
+                                size = Size(sz, sz),
+                                style = Stroke(width = sw, cap = StrokeCap.Round)
+                            )
+                        }
                     }
                     Text(
                         text = "${quota.usagePercent.roundToInt()}%",
@@ -331,9 +345,9 @@ private fun InsightHeroCurveCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Multi-point Pace vs Ideal Safe Runway Curve (Screenshot 1 Insight Line Chart)
-            val currentFrac = (forecast.usedBytes.toFloat() / forecast.planLimitBytes.coerceAtLeast(1L).toFloat()).coerceIn(0.05f, 1f)
-            val projectedFrac = (forecast.projectedEndOfCycleUsageBytes.toFloat() / forecast.planLimitBytes.coerceAtLeast(1L).toFloat()).coerceIn(0.05f, 1.15f)
+            // Multi-point Pace vs Ideal Safe Runway Curve
+            val currentFrac = ((forecast.usedBytes.toFloat() / forecast.planLimitBytes.coerceAtLeast(1L).toFloat()).coerceIn(0.02f, 1f)) * chartAnimProgress
+            val projectedFrac = ((forecast.projectedEndOfCycleUsageBytes.toFloat() / forecast.planLimitBytes.coerceAtLeast(1L).toFloat()).coerceIn(0.02f, 1.15f)) * chartAnimProgress
             val cycleFrac = forecast.cycleProgressPercent.coerceIn(0.1f, 1f)
 
             Canvas(
@@ -364,7 +378,12 @@ private fun InsightHeroCurveCard(
                 }
                 drawPath(
                     path = idealPath,
-                    color = CyanTelecom,
+                    color = secondaryAccent.copy(alpha = 0.22f),
+                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+                drawPath(
+                    path = idealPath,
+                    color = secondaryAccent,
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
 
@@ -385,7 +404,7 @@ private fun InsightHeroCurveCard(
                 drawPath(
                     path = actualFill,
                     brush = Brush.verticalGradient(
-                        listOf(primaryBlue.copy(alpha = 0.16f), Color.Transparent)
+                        listOf(primaryAccent.copy(alpha = 0.20f), Color.Transparent)
                     )
                 )
 
@@ -397,12 +416,22 @@ private fun InsightHeroCurveCard(
                 }
                 drawPath(
                     path = actualLine,
-                    color = primaryBlue,
+                    color = primaryAccent.copy(alpha = 0.24f),
+                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+                drawPath(
+                    path = actualLine,
+                    color = primaryAccent,
                     style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
 
-                // Today intersection marker dot
-                drawCircle(color = primaryBlue, radius = 5.5.dp.toPx(), center = Offset(midX, midY))
+                // Today intersection marker dot with glow
+                drawCircle(
+                    color = primaryAccent.copy(alpha = 0.28f),
+                    radius = 9.dp.toPx(),
+                    center = Offset(midX, midY)
+                )
+                drawCircle(color = primaryAccent, radius = 5.5.dp.toPx(), center = Offset(midX, midY))
                 drawCircle(color = Color.White, radius = 2.5.dp.toPx(), center = Offset(midX, midY))
             }
 
@@ -417,7 +446,7 @@ private fun InsightHeroCurveCard(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(primaryBlue)
+                        .background(primaryAccent)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -431,7 +460,7 @@ private fun InsightHeroCurveCard(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(CyanTelecom)
+                        .background(secondaryAccent)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
@@ -452,7 +481,8 @@ private fun CycleRunwayCard(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryBlue = glassStyle.accentPrimary
+    val secondaryAccent = glassStyle.accentSecondary
 
     val velocityColor = when {
         forecast.status == ForecastStatus.CRITICAL_DEPLETION || forecast.status == ForecastStatus.EXHAUSTED -> glassStyle.statusDanger
@@ -531,7 +561,7 @@ private fun CycleRunwayCard(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "${forecast.daysRemainingInCycle} ${AppStrings.forecastDays(forecast.daysRemainingInCycle, appLanguage).split(" ").last()}",
+                    text = AppStrings.forecastDays(forecast.daysRemainingInCycle, appLanguage),
                     fontFamily = HyperMonoFontFamily,
                     color = primaryBlue,
                     fontSize = 11.5.sp,
@@ -546,19 +576,21 @@ private fun CycleRunwayCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(CircleShape)
-                    .background(if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill)
+                    .background(glassStyle.progressTrackBg)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progressAnimated)
-                        .height(8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(CyanTelecom, primaryBlue)
+                if (progressAnimated > 0.005f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progressAnimated)
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(secondaryAccent, primaryBlue)
+                                )
                             )
-                        )
-                )
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -569,7 +601,7 @@ private fun CycleRunwayCard(
             ) {
                 RunwaySubMetricBox(
                     label = AppStrings.safeRunwayBudget(appLanguage),
-                    value = forecast.recommendedSafeDailyFormatted,
+                    value = forecast.recommendedSafeDailyFormatted(appLanguage),
                     subtext = AppStrings.safeRunwayDesc(forecast.daysRemainingInCycle, appLanguage),
                     accentColor = glassStyle.statusSafe,
                     modifier = Modifier.weight(1f)
@@ -582,7 +614,7 @@ private fun CycleRunwayCard(
                 }
                 RunwaySubMetricBox(
                     label = AppStrings.forecastBurnRate(appLanguage),
-                    value = forecast.dailyBurnRateFormatted,
+                    value = forecast.dailyBurnRateFormatted(appLanguage),
                     subtext = burnSubtext,
                     accentColor = if (forecast.willDepleteBeforeCycleEnd) glassStyle.statusWarning else primaryBlue,
                     modifier = Modifier.weight(1f)
@@ -593,6 +625,11 @@ private fun CycleRunwayCard(
 
             val burnRatio = (forecast.dailyBurnRateBytes.toFloat() / forecast.recommendedSafeDailyBytes.coerceAtLeast(1L).toFloat())
             val clampedRatio = burnRatio.coerceIn(0f, 1.5f) / 1.5f
+            val animatedClampedRatio by animateFloatAsState(
+                targetValue = clampedRatio,
+                animationSpec = tween(600, easing = FastOutSlowInEasing),
+                label = "burn_ratio_bar"
+            )
             val safeMarkerFrac = (1f / 1.5f)
             val burnBarColor = when {
                 burnRatio > 1.25f -> glassStyle.statusDanger
@@ -630,17 +667,19 @@ private fun CycleRunwayCard(
                         .clip(CircleShape)
                         .background(glassStyle.progressTrackBg)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(clampedRatio.coerceAtLeast(0.03f))
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(CyanTelecom, burnBarColor)
+                    if (animatedClampedRatio > 0.005f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animatedClampedRatio)
+                                .height(8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(secondaryAccent, burnBarColor)
+                                    )
                                 )
-                            )
-                    )
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(safeMarkerFrac)
@@ -672,8 +711,15 @@ private fun WhatIfRunwaySimulatorCard(
 
     val bytesPerGb = 1024f * 1024f * 1024f
     val actualDailyGb = (forecast.dailyBurnRateBytes.toFloat() / bytesPerGb).coerceIn(0.25f, 15.0f)
-    var simulatedDailyGb by remember(forecast.dailyBurnRateBytes) {
+    var hasUserAdjusted by remember { mutableStateOf(false) }
+    var simulatedDailyGb by remember {
         mutableFloatStateOf(actualDailyGb)
+    }
+
+    LaunchedEffect(actualDailyGb) {
+        if (!hasUserAdjusted) {
+            simulatedDailyGb = actualDailyGb
+        }
     }
 
     val simulatedBytesPerDay = (simulatedDailyGb * bytesPerGb).toLong().coerceAtLeast(1L)
@@ -685,7 +731,7 @@ private fun WhatIfRunwaySimulatorCard(
     val simColor = when {
         remainingBytes <= 0L || simulatedDays <= 2 -> glassStyle.statusDanger
         simulatedDays < cycleDaysLeft -> glassStyle.statusWarning
-        else -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+        else -> glassStyle.accentPrimary
     }
 
     GlassContainer(
@@ -734,13 +780,14 @@ private fun WhatIfRunwaySimulatorCard(
                 IosLiquidGlassIconButton(
                     onClick = {
                         haptics.performSegmentSwitch()
+                        hasUserAdjusted = false
                         simulatedDailyGb = actualDailyGb
                     },
                     icon = Icons.Default.Refresh,
                     contentDescription = "Reset Pace",
                     visualSize = 36.dp,
                     iconSize = 16.dp,
-                    tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                    tintColor = glassStyle.accentPrimary,
                     shape = CircleShape
                 )
             }
@@ -783,7 +830,10 @@ private fun WhatIfRunwaySimulatorCard(
 
             Slider(
                 value = simulatedDailyGb,
-                onValueChange = { simulatedDailyGb = it },
+                onValueChange = {
+                    hasUserAdjusted = true
+                    simulatedDailyGb = it
+                },
                 valueRange = 0.25f..15.0f,
                 colors = SliderDefaults.colors(
                     thumbColor = simColor,
@@ -884,7 +934,7 @@ private fun SmartRunwayTipsCard(
         ForecastStatus.EARLY_DEPLETION ->
             Triple(AppStrings.recWarning(appLanguage), glassStyle.statusWarning, Icons.Default.Speed)
         ForecastStatus.SUSTAINABLE ->
-            Triple(AppStrings.recSafe(appLanguage), if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive, Icons.Default.AutoAwesome)
+            Triple(AppStrings.recSafe(appLanguage), glassStyle.accentPrimary, Icons.Default.AutoAwesome)
     }
 
     GlassContainer(

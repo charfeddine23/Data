@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,11 +66,9 @@ import com.example.model.AppStrings
 import com.example.model.DataForecastCalculator
 import com.example.model.DataPlanQuota
 import com.example.model.FormatUtils
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
+import com.example.ui.theme.contrastOnColor
 
 /**
  * Crisp Pure-White Telecom Bottom Sheet for configuring:
@@ -90,7 +90,7 @@ fun UnifiedPlanConfigSheet(
     val haptics = rememberAppHaptics()
     val focusManager = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryAccent = glassStyle.accentPrimary
 
     var limitValue by remember(quota.planLimitGB) {
         mutableStateOf(quota.planLimitGB.coerceIn(0.5f, 1000f))
@@ -114,7 +114,7 @@ fun UnifiedPlanConfigSheet(
         targetValue = when {
             previewPct >= 95f -> glassStyle.statusDanger
             previewPct >= 80f -> glassStyle.statusWarning
-            else -> primaryBlue
+            else -> primaryAccent
         },
         animationSpec = tween(240),
         label = "preview_status_color"
@@ -170,7 +170,7 @@ fun UnifiedPlanConfigSheet(
                         contentDescription = AppStrings.planConfigSheetTitle(appLanguage),
                         size = 40.dp,
                         iconSize = 20.dp,
-                        tintColor = primaryBlue,
+                        tintColor = primaryAccent,
                         shape = RoundedCornerShape(12.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -210,10 +210,7 @@ fun UnifiedPlanConfigSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(sectionShape)
-                    .background(
-                        if (glassStyle.isDark) previewStatusColor.copy(alpha = 0.12f)
-                        else RoyalBlueLightPill.copy(alpha = 0.45f)
-                    )
+                    .background(telecomSoftPillBackground(glassStyle, previewStatusColor))
                     .border(1.dp, previewStatusColor.copy(alpha = 0.35f), sectionShape)
                     .padding(14.dp)
             ) {
@@ -278,6 +275,12 @@ fun UnifiedPlanConfigSheet(
 
                     Spacer(modifier = Modifier.height(9.dp))
 
+                    val animatedPreviewWidth by animateFloatAsState(
+                        targetValue = (previewPct / 100f).coerceIn(0f, 1f),
+                        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+                        label = "plan_preview_bar"
+                    )
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -285,17 +288,19 @@ fun UnifiedPlanConfigSheet(
                             .clip(CircleShape)
                             .background(glassStyle.progressTrackBg)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth((previewPct / 100f).coerceIn(0.02f, 1f))
-                                .height(7.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(CyanTelecom, previewStatusColor)
+                        if (animatedPreviewWidth > 0.005f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animatedPreviewWidth)
+                                    .height(7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(glassStyle.accentSecondary, previewStatusColor)
+                                        )
                                     )
-                                )
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -319,7 +324,7 @@ fun UnifiedPlanConfigSheet(
                                 textInput = newVal
                                 val parsed = newVal.toFloatOrNull()
                                 if (parsed != null && parsed in 0.1f..10000f) {
-                                    limitValue = parsed.coerceIn(1f, 1000f)
+                                    limitValue = parsed.coerceIn(0.5f, 1000f)
                                 }
                             }
                         },
@@ -334,7 +339,7 @@ fun UnifiedPlanConfigSheet(
                             Text(
                                 text = "GB",
                                 fontFamily = HyperMonoFontFamily,
-                                color = primaryBlue,
+                                color = primaryAccent,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(end = 12.dp)
                             )
@@ -349,7 +354,7 @@ fun UnifiedPlanConfigSheet(
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = primaryBlue,
+                            focusedBorderColor = primaryAccent,
                             unfocusedBorderColor = telecomHairlineBorder(glassStyle),
                             focusedContainerColor = telecomCardBackground(glassStyle),
                             unfocusedContainerColor = telecomCardBackground(glassStyle),
@@ -379,8 +384,8 @@ fun UnifiedPlanConfigSheet(
                                     .border(1.dp, telecomHairlineBorder(glassStyle), chipShape)
                                     .clickable {
                                         haptics.performSegmentSwitch()
-                                        val next = (parsedCapGB + delta).coerceIn(1f, 10000f)
-                                        limitValue = next.coerceIn(1f, 1000f)
+                                        val next = (parsedCapGB + delta).coerceIn(0.5f, 10000f)
+                                        limitValue = next.coerceIn(0.5f, 1000f)
                                         textInput = if (next % 1f == 0f) next.toInt().toString() else "%.1f".format(next)
                                     },
                                 contentAlignment = Alignment.Center
@@ -388,7 +393,7 @@ fun UnifiedPlanConfigSheet(
                                 Text(
                                     text = label,
                                     fontFamily = HyperMonoFontFamily,
-                                    color = primaryBlue,
+                                    color = primaryAccent,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -399,15 +404,15 @@ fun UnifiedPlanConfigSheet(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Slider(
-                        value = limitValue.coerceIn(1f, 1000f),
+                        value = limitValue.coerceIn(0.5f, 1000f),
                         onValueChange = {
                             limitValue = it
                             textInput = if (it % 1f == 0f) it.toInt().toString() else "%.1f".format(it)
                         },
-                        valueRange = 1f..1000f,
+                        valueRange = 0.5f..1000f,
                         colors = SliderDefaults.colors(
-                            thumbColor = primaryBlue,
-                            activeTrackColor = primaryBlue,
+                            thumbColor = primaryAccent,
+                            activeTrackColor = primaryAccent,
                             inactiveTrackColor = glassStyle.progressTrackBg
                         ),
                         modifier = Modifier
@@ -430,15 +435,12 @@ fun UnifiedPlanConfigSheet(
                                     .defaultMinSize(minHeight = 36.dp)
                                     .clip(presetShape)
                                     .background(
-                                        when {
-                                            isSelected && !glassStyle.isDark -> RoyalBlueLightPill
-                                            isSelected -> primaryBlue.copy(alpha = 0.25f)
-                                            else -> telecomCardBackground(glassStyle)
-                                        }
+                                        if (isSelected) telecomSoftPillBackground(glassStyle, primaryAccent)
+                                        else telecomCardBackground(glassStyle)
                                     )
                                     .border(
                                         1.dp,
-                                        if (isSelected) primaryBlue else telecomHairlineBorder(glassStyle),
+                                        if (isSelected) primaryAccent else telecomHairlineBorder(glassStyle),
                                         presetShape
                                     )
                                     .clickable {
@@ -451,7 +453,7 @@ fun UnifiedPlanConfigSheet(
                                 Text(
                                     text = if (preset >= 1000f) "1T" else "${preset.toInt()}G",
                                     fontFamily = HyperMonoFontFamily,
-                                    color = if (isSelected) primaryBlue else glassStyle.textSecondary,
+                                    color = if (isSelected) primaryAccent else glassStyle.textSecondary,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -487,7 +489,7 @@ fun UnifiedPlanConfigSheet(
                                 contentDescription = null,
                                 size = 32.dp,
                                 iconSize = 16.dp,
-                                tintColor = primaryBlue,
+                                tintColor = primaryAccent,
                                 shape = RoundedCornerShape(10.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -516,14 +518,14 @@ fun UnifiedPlanConfigSheet(
                                 contentDescription = "Decrease Day",
                                 visualSize = 36.dp,
                                 iconSize = 17.dp,
-                                tintColor = primaryBlue,
+                                tintColor = primaryAccent,
                                 shape = CircleShape
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "$cycleDay",
                                 fontFamily = HyperMonoFontFamily,
-                                color = primaryBlue,
+                                color = primaryAccent,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -537,7 +539,7 @@ fun UnifiedPlanConfigSheet(
                                 contentDescription = "Increase Day",
                                 visualSize = 36.dp,
                                 iconSize = 17.dp,
-                                tintColor = primaryBlue,
+                                tintColor = primaryAccent,
                                 shape = CircleShape
                             )
                         }
@@ -646,14 +648,16 @@ fun UnifiedPlanConfigSheet(
                     )
                 }
 
+                val saveBtnBg = glassStyle.accentPrimary
+                val saveBtnFg = contrastOnColor(saveBtnBg)
                 IosLiquidGlassButton(
                     onClick = {
                         haptics.performConfirm()
                         onSave(parsedCapGB, cycleDay, alert80, alert95)
                         onDismiss()
                     },
-                    containerColor = CyanTelecom,
-                    contentColor = Color.White,
+                    containerColor = saveBtnBg,
+                    contentColor = saveBtnFg,
                     isFilledAccent = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1.4f)
@@ -661,13 +665,13 @@ fun UnifiedPlanConfigSheet(
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = saveBtnFg,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = AppStrings.saveConfigBtn(appLanguage),
-                        color = Color.White,
+                        color = saveBtnFg,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )

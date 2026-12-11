@@ -28,8 +28,16 @@ data class SmartDataForecast(
     val dailyBurnRateFormatted: String
         get() = "${FormatUtils.formatBytes(dailyBurnRateBytes)} / day"
 
+    fun dailyBurnRateFormatted(lang: AppLanguage): String =
+        if (lang == AppLanguage.ARABIC) "${FormatUtils.formatBytes(dailyBurnRateBytes)} / يوم"
+        else "${FormatUtils.formatBytes(dailyBurnRateBytes)} / day"
+
     val recommendedSafeDailyFormatted: String
         get() = "${FormatUtils.formatBytes(recommendedSafeDailyBytes)} / day"
+
+    fun recommendedSafeDailyFormatted(lang: AppLanguage): String =
+        if (lang == AppLanguage.ARABIC) "${FormatUtils.formatBytes(recommendedSafeDailyBytes)} / يوم"
+        else "${FormatUtils.formatBytes(recommendedSafeDailyBytes)} / day"
 
     val isSurplus: Boolean
         get() = projectedSurplusDeficitBytes >= 0L
@@ -80,6 +88,7 @@ object DataForecastCalculator {
 
         // Check if already exhausted
         if (planLimitBytes > 0L && usedMobileBytes >= planLimitBytes) {
+            val projectedTotal = usedMobileBytes + (burnRate * daysRemainingInCycle.coerceAtLeast(0))
             return SmartDataForecast(
                 dailyBurnRateBytes = burnRate,
                 predictedDaysRemaining = 0,
@@ -89,8 +98,8 @@ object DataForecastCalculator {
                 recommendedSafeDailyBytes = 0L,
                 burnRateVelocityRatio = 9.9f,
                 willDepleteBeforeCycleEnd = true,
-                projectedEndOfCycleUsageBytes = usedMobileBytes + (burnRate * daysRemainingInCycle),
-                projectedSurplusDeficitBytes = -usedMobileBytes,
+                projectedEndOfCycleUsageBytes = projectedTotal,
+                projectedSurplusDeficitBytes = planLimitBytes - projectedTotal,
                 status = ForecastStatus.EXHAUSTED,
                 planLimitBytes = planLimitBytes,
                 usedBytes = usedMobileBytes,

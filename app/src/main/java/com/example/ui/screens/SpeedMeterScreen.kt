@@ -2,8 +2,9 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,13 +84,9 @@ import com.example.ui.components.tactileSpringPress
 import com.example.ui.components.telecomCardBackground
 import com.example.ui.components.telecomHairlineBorder
 import com.example.ui.navigation.LocalFloatingChromePadding
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueDeep
-import com.example.ui.theme.RoyalBlueLightPill
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
@@ -131,7 +128,12 @@ fun SpeedMeterScreen(
 
     val isOffline = (speedSample.connectionType == NetworkType.OFFLINE)
     val peakPrefix = if (appLanguage == AppLanguage.ARABIC) "الذروة: " else "Peak: "
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryBlue = glassStyle.accentPrimary
+    val pingText = if (speedSample.pingMs >= 0L) {
+        "${speedSample.pingMs} ${AppStrings.ms(appLanguage)}"
+    } else {
+        "--"
+    }
 
     Column(
         modifier = modifier
@@ -146,7 +148,7 @@ fun SpeedMeterScreen(
             headerContent = {
                 RoyalTopBarRow(
                     title = AppStrings.speedMeterTitle(appLanguage),
-                    subtitle = "${speedSample.connectionName} • ${speedSample.pingMs} ${AppStrings.ms(appLanguage)}",
+                    subtitle = "${speedSample.connectionName} • $pingText",
                     appLanguage = appLanguage
                 )
             },
@@ -197,7 +199,7 @@ fun SpeedMeterScreen(
                         speed = speedSample.uploadFormatted,
                         peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
                         icon = Icons.Default.ArrowUpward,
-                        accentColor = CyanTelecom,
+                        accentColor = glassStyle.accentSecondary,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -219,7 +221,7 @@ fun SpeedMeterScreen(
                         speed = speedSample.uploadFormatted,
                         peak = "$peakPrefix${FormatUtils.formatSpeed(speedSample.peakUploadBps)}",
                         icon = Icons.Default.ArrowUpward,
-                        accentColor = CyanTelecom,
+                        accentColor = glassStyle.accentSecondary,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -256,7 +258,7 @@ fun NetworkDiagnosticsCard(
     modifier: Modifier = Modifier
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryBlue = glassStyle.accentPrimary
 
     val connectionNameTranslated = if (appLanguage == AppLanguage.ARABIC) {
         when (speedSample.connectionType) {
@@ -295,8 +297,11 @@ fun NetworkDiagnosticsCard(
         }
     }
 
-    val interfaceDisplay = if (speedSample.connectionName == "Disconnected") disconnectedLabel else speedSample.connectionName
-    val ipDisplay = if (speedSample.ipAddress == "Unknown") unknownLabel else speedSample.ipAddress
+    val hasValidIface = speedSample.connectionName != "Disconnected" && speedSample.connectionName.isNotBlank()
+    val hasValidIp = speedSample.ipAddress != "Unknown" && speedSample.ipAddress.isNotBlank()
+    val interfaceDisplay = if (!hasValidIface) disconnectedLabel else speedSample.connectionName
+    val ipDisplay = if (!hasValidIp) unknownLabel else speedSample.ipAddress
+    val pingDisplay = if (speedSample.pingMs >= 0L) "${speedSample.pingMs} $latencyUnit" else "--"
 
     GlassContainer(
         modifier = modifier.fillMaxWidth(),
@@ -311,32 +316,36 @@ fun NetworkDiagnosticsCard(
                 value = interfaceDisplay,
                 useMono = false,
                 copiedBadgeText = if (copiedKey == "iface") AppStrings.copiedShort(appLanguage) else null,
-                onCopyClick = {
-                    haptics.performConfirm()
-                    clipboardManager.setText(AnnotatedString(interfaceDisplay))
-                    copiedKey = "iface"
-                }
+                onCopyClick = if (hasValidIface) {
+                    {
+                        haptics.performConfirm()
+                        clipboardManager.setText(AnnotatedString(interfaceDisplay))
+                        copiedKey = "iface"
+                    }
+                } else null
             )
             IosLiquidGlassInsetDivider()
             DiagnosticRow(
                 icon = Icons.Default.Public,
-                tint = CyanTelecom,
+                tint = glassStyle.accentSecondary,
                 label = AppStrings.localIp(appLanguage),
                 value = ipDisplay,
                 useMono = true,
                 copiedBadgeText = if (copiedKey == "ip") AppStrings.copiedShort(appLanguage) else null,
-                onCopyClick = {
-                    haptics.performConfirm()
-                    clipboardManager.setText(AnnotatedString(ipDisplay))
-                    copiedKey = "ip"
-                }
+                onCopyClick = if (hasValidIp) {
+                    {
+                        haptics.performConfirm()
+                        clipboardManager.setText(AnnotatedString(ipDisplay))
+                        copiedKey = "ip"
+                    }
+                } else null
             )
             IosLiquidGlassInsetDivider()
             DiagnosticRow(
                 icon = Icons.Default.NetworkCheck,
                 tint = glassStyle.statusWarning,
                 label = AppStrings.estimatedLatency(appLanguage),
-                value = "${speedSample.pingMs} $latencyUnit",
+                value = pingDisplay,
                 useMono = true
             )
             IosLiquidGlassInsetDivider()
@@ -361,15 +370,27 @@ fun SpeedometerDial(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueDeep
-    val trackColor = if (glassStyle.isDark) glassStyle.progressTrackBg else Color(0xFFE2E8F0)
+    val primaryAccent = glassStyle.accentPrimary
+    val secondaryAccent = glassStyle.accentSecondary
+    val trackColor = glassStyle.progressTrackBg
 
-    val currentMbps = (currentSpeedBps / 1_000_000.0).toFloat().coerceIn(0f, 100f)
-    val sweepFraction = (currentMbps / 100f).coerceIn(0.02f, 1f)
+    val currentMbps = (currentSpeedBps / 1_000_000.0).toFloat().coerceAtLeast(0f)
+    val scaleMaxMbps = when {
+        currentMbps <= 10f -> 10f
+        currentMbps <= 50f -> 50f
+        currentMbps <= 100f -> 100f
+        currentMbps <= 250f -> 250f
+        currentMbps <= 500f -> 500f
+        else -> 1000f
+    }
+    val sweepFraction = if (currentSpeedBps <= 0.0) 0f else (currentMbps / scaleMaxMbps).coerceIn(0f, 1f)
 
     val animatedSweep by animateFloatAsState(
         targetValue = sweepFraction,
-        animationSpec = tween(durationMillis = 550),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "speedometer_sweep"
     )
 
@@ -390,9 +411,9 @@ fun SpeedometerDial(
                 val rad = Math.toRadians(deg.toDouble())
                 val isMajor = i % 6 == 0
                 val innerR = tickOuterR - (if (isMajor) 7.dp.toPx() else 4.dp.toPx())
-                val isLit = frac <= animatedSweep
+                val isLit = animatedSweep > 0.005f && frac <= animatedSweep
                 drawLine(
-                    color = if (isLit) primaryBlue else glassStyle.textTertiary.copy(alpha = 0.25f),
+                    color = if (isLit) primaryAccent else glassStyle.textTertiary.copy(alpha = 0.25f),
                     start = Offset(
                         center.x + innerR * cos(rad).toFloat(),
                         center.y + innerR * sin(rad).toFloat()
@@ -416,36 +437,47 @@ fun SpeedometerDial(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
 
-            val activeSweep = 240f * animatedSweep
-            drawArc(
-                brush = Brush.sweepGradient(
-                    0.4f to primaryBlue,
-                    0.8f to CyanTelecom,
-                    1.0f to primaryBlue
-                ),
-                startAngle = 150f,
-                sweepAngle = activeSweep,
-                useCenter = false,
-                topLeft = topLeft,
-                size = Size(arcSize, arcSize),
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-            )
+            if (animatedSweep > 0.005f) {
+                val activeSweep = 240f * animatedSweep
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        0.35f to primaryAccent,
+                        0.75f to secondaryAccent,
+                        1.0f to primaryAccent
+                    ),
+                    startAngle = 150f,
+                    sweepAngle = activeSweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = Size(arcSize, arcSize),
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                )
 
-            val angleRad = Math.toRadians((150f + activeSweep).toDouble())
-            val radius = arcSize / 2f
-            val cx = center.x + radius * cos(angleRad).toFloat()
-            val cy = center.y + radius * sin(angleRad).toFloat()
+                val angleRad = Math.toRadians((150f + activeSweep).toDouble())
+                val radius = arcSize / 2f
+                val cx = center.x + radius * cos(angleRad).toFloat()
+                val cy = center.y + radius * sin(angleRad).toFloat()
 
-            drawCircle(
-                color = primaryBlue,
-                radius = 7.dp.toPx(),
-                center = Offset(cx, cy)
-            )
-            drawCircle(
-                color = Color.White,
-                radius = 4.dp.toPx(),
-                center = Offset(cx, cy)
-            )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(secondaryAccent.copy(alpha = 0.42f), Color.Transparent),
+                        center = Offset(cx, cy),
+                        radius = 16.dp.toPx()
+                    ),
+                    radius = 16.dp.toPx(),
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    color = primaryAccent,
+                    radius = 7.dp.toPx(),
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = 3.5.dp.toPx(),
+                    center = Offset(cx, cy)
+                )
+            }
         }
 
         val speedTestLabel = if (appLanguage == AppLanguage.ARABIC) "قياس سرعة الإنترنت" else "Test Internet Speed"
@@ -472,7 +504,7 @@ fun SpeedometerDial(
                 Icon(
                     imageVector = Icons.Default.Speed,
                     contentDescription = speedTestLabel,
-                    tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                    tint = primaryAccent,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.height(3.dp))
@@ -497,7 +529,7 @@ fun SpeedometerDial(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = speedTestLabel,
-                        tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                        tint = primaryAccent,
                         modifier = Modifier.size(10.dp)
                     )
                 }

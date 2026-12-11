@@ -11,7 +11,6 @@ object AppStrings {
     fun navUsage(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الاستهلاك" else "Usage"
     fun navSpeed(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "عداد السرعة" else "Speed Meter"
     fun navForecast(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "التحليل الذكي" else "Smart Forecast"
-    fun navDns(lang: AppLanguage) = "DNS"
     fun navRank(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الرتبة" else "Rank"
     fun navSettings(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الإعدادات" else "Settings"
 
@@ -99,7 +98,10 @@ object AppStrings {
     fun appLanguageSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لغة التطبيق" else "APP LANGUAGE"
     fun themeSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع الليلي والنهاري" else "DARK & LIGHT MODE"
     fun multiThemeEngineSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محرك المظاهر المتعددة (Multi-Theme Engine)" else "Multi-Theme Engine"
-    fun multiThemeEngineSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "٦ ثيمات متكاملة (نيومورفيزم نهاري وليلي، لؤلؤي، زجاجي، نيون، AMOLED)" else "6 Craft Themes (Light & Dark Neumorphism, Pearl, Glass, Neon, AMOLED)"
+    fun multiThemeEngineSubtitle(lang: AppLanguage): String {
+        val count = AppThemeMode.values().size
+        return if (lang == AppLanguage.ARABIC) "$count ثيماً احترافياً (نيومورفيزم، لؤلؤي، زجاجي سائل، ثيمات المطورين)" else "$count Curated Themes (Neumorphism, Pearl, Liquid Glass & Developer Palettes)"
+    }
     fun themeSystem(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تلقائي (الهاتف)" else "Auto"
     fun themeSystemSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تلقائي" else "Follow System"
     fun themeLight(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع النهاري" else "Light"
@@ -155,9 +157,9 @@ object AppStrings {
     fun appVersionInfo(lang: AppLanguage): String {
         val v = com.example.BuildConfig.VERSION_NAME
         return if (lang == AppLanguage.ARABIC) {
-            "الإصدار $v (v$v) | آخر تحديث نوفمبر 2026"
+            "الإصدار $v (v$v)"
         } else {
-            "Version $v (v$v) | Last Updated November 2026"
+            "Version $v (v$v)"
         }
     }
     fun appDescription(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مصمم بنمط الزجاج السائل المتطور (Liquid Glass) للوضعين النهاري والليلي، مع واجهات Jetpack Compose الحديثة، وتتبع NetworkStatsManager، ودعم الشريحة المزدوجة Dual SIM. متوافق كلياً مع التثبيت فوق الإصدارات السابقة." else "Crafted with Liquid Glass aesthetics for Light & Dark mode, modern Jetpack Compose UI, NetworkStatsManager tracking, Dual SIM readiness, and guaranteed seamless update installation."
@@ -221,62 +223,6 @@ object AppStrings {
     fun openSettingsMenu(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الإعدادات العامة" else "Open Settings"
     fun backToPrevious(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "رجوع" else "Back"
 
-    // Private DNS (DoT)
-    fun privateDnsTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "نظام أسماء النطاقات الخاص (Private DNS)" else "Private DNS (DoT)"
-    fun privateDnsSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تشفير حركة البيانات وحظر الإعلانات والتعقب على مستوى النظام" else "System-wide DNS encryption, ad-blocking & tracker prevention"
-    fun privateDnsActive(hostname: String, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع النشط: $hostname" else "Active: $hostname"
-    fun privateDnsOff(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "افتراضي النظام (معطل)" else "System Default (Off)"
-    fun privateDnsAdGuard(lang: AppLanguage) = "AdGuard DNS"
-    fun privateDnsCloudflare(lang: AppLanguage) = "Cloudflare (1.1.1.1)"
-    fun privateDnsGoogle(lang: AppLanguage) = "Google Public DNS"
-    fun privateDnsQuad9(lang: AppLanguage) = "Quad9 DNS"
-    fun privateDnsOpenDns(lang: AppLanguage) = "Cisco OpenDNS"
-    fun privateDnsCustom(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مضيف مخصص" else "Custom Hostname"
-    fun privateDnsAdGuardBadge(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "★ موصى به • حظر الإعلانات" else "★ RECOMMENDED • BLOCKS ADS"
-    fun privateDnsAdGuardDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "يحظر الإعلانات وأدوات التعقب الضارة ويوفر استهلاك الباقة (dns.adguard.com)" else "Blocks ads, trackers & saves cellular quota (dns.adguard.com)"
-    fun privateDnsCloudflareDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استجابة سريعة جداً وحماية الخصوصية وتشفير DoT (one.one.one.one)" else "Ultra-fast response with privacy DoT encryption (one.one.one.one)"
-    fun privateDnsGoogleDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "خوادم غوغل العالمية عالية الاعتمادية والاستقرار (dns.google)" else "Global high-reliability Anycast DNS infrastructure (dns.google)"
-    fun privateDnsQuad9Desc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حماية أمنية متقدمة ضد البرمجيات الخبيثة والتصيد (dns.quad9.net)" else "Threat-blocking security DNS against malware & phishing (dns.quad9.net)"
-    fun privateDnsOpenDnsDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تصفية موثوقة للشبكات والحماية السحابية من سيسكو (dns.opendns.com)" else "Enterprise-grade cloud filtering & reliability by Cisco (dns.opendns.com)"
-    fun privateDnsOffDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استخدام DNS الافتراضي التلقائي لشبكة الاتصال دون تشفير مخصص" else "Use network default DNS assigned by mobile carrier / Wi-Fi"
-    fun privateDnsCustomDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إدخال اسم مضيف DoT مخصص من اختيارك" else "Enter your custom TLS DNS provider hostname"
-    fun privateDnsCopiedNotice(hostname: String, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم نسخ «$hostname» إلى الحافظة!" else "Copied \"$hostname\" to clipboard!"
-    fun privateDnsGuide(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "افتح إعدادات أندرويد ➔ الشبكة والإنترنت ➔ نظام DNS الخاص ➔ اختر «اسم مضيف موفر DNS الخاص» والصق الرابط" else "Open Android Settings ➔ Network & internet ➔ Private DNS ➔ Select 'Private DNS provider hostname' and paste"
-    fun privateDnsOpenSettingsBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تطبيق في إعدادات أندرويد" else "Apply in Android Settings"
-    fun privateDnsCustomPlaceholder(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مثال: dns.quad9.net" else "e.g. dns.quad9.net"
-    fun privateDnsApplyBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تطبيق" else "Apply"
-
-    // Local VPN DNS Shield & Quick Settings Tile
-    fun dnsVpnShieldTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "درع DNS المحلي (VPN محلي)" else "Local DNS Shield (VPN)"
-    fun dnsVpnActiveLabel(host: String, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "نشط الآن • $host" else "Active Shield • $host"
-    fun dnsVpnInactiveLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "متوقف — فعّل الحماية الفورية بضغطة واحدة" else "Inactive — Tap switch for instant DNS protection"
-    fun dnsVpnQueriesCount(count: Long, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الاستعلامات المؤمّنة: $count" else "Queries secured: $count"
-    fun dnsQuickTileHint(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "متاح أيضاً في لوحة الإعدادات السريعة للهاتف (Quick Settings Tile)" else "Also accessible from your phone's Quick Settings Tile"
-
-    // Dedicated DNS Control Screen
-    fun dnsScreenTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "درع DNS الذكي" else "Smart DNS Shield"
-    fun dnsScreenSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حظر الإعلانات وتشفير الاستعلامات بنفق محلي فائق السرعة" else "Local split-DNS tunnel for ad-blocking & privacy protection"
-    fun dnsShieldActiveBadge(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الحماية نشطة" else "SHIELD ACTIVE"
-    fun dnsShieldStandbyBadge(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "وضع الاستعداد" else "STANDBY"
-    fun dnsTapOrbHint(lang: AppLanguage, active: Boolean) = if (lang == AppLanguage.ARABIC) {
-        if (active) "اضغط على الدرع لإيقاف الحماية المحلية" else "اضغط على الدرع لتفعيل الحماية بضغطة واحدة"
-    } else {
-        if (active) "Tap shield core to pause local DNS tunnel" else "Tap shield core for instant 1-tap DNS protection"
-    }
-    fun dnsFilterEngineLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محرك التصفية" else "Filter Engine"
-    fun dnsTunnelModeLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "بروتوكول النفق" else "Tunnel Mode"
-    fun dnsAdFilterMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حظر الإعلانات والتعقب" else "Ads & Trackers Block"
-    fun dnsFastPrivacyMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "خصوصية فائقة السرعة" else "Ultra-Fast Privacy"
-    fun dnsGlobalSpeedMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استجابة عالمية موثوقة" else "Global Anycast DNS"
-    fun dnsThreatGuardMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حماية ضد التهديدات" else "Threat & Malware Shield"
-    fun dnsOpenDnsMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حماية سيسكو السحابية" else "Cisco Cloud Filter"
-    fun dnsCustomMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مضيف مخصص" else "Custom Resolver"
-    fun dnsIspMode(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "افتراضي المزود" else "ISP Default"
-    fun dnsProvidersSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "خوادم DNS المدمجة" else "INTEGRATED DNS SERVERS"
-    fun dnsPingLatencyBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "فحص السرعة" else "Ping"
-    fun dnsSystemDotTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "المزامنة مع DNS الخاص بالنظام (DoT)" else "System Private DNS (DoT) Sync"
-    fun dnsOpenDedicatedPage(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "فتح صفحة DNS" else "Open DNS Page"
-
     // Unified Plan Config & Dashboard Enhancements
     fun planConfigSheetTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ضبط الباقة والدورة الذكية" else "Plan & Cycle Config"
     fun planConfigLivePreview(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "معاينة فورية" else "LIVE PREVIEW"
@@ -296,11 +242,9 @@ object AppStrings {
     fun stackedDistributionTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "توزيع الحصة لأعلى التطبيقات" else "Top Apps Share Distribution"
     fun othersLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أخرى" else "Others"
 
-    // Speed Meter, Diagnostics & DNS Comparison
+    // Speed Meter & Diagnostics
     fun copiedShort(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم النسخ ✓" else "Copied ✓"
     fun tapToCopyHint(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اضغط لنسخ العنوان" else "Tap to copy"
-    fun dnsFastestBadge(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "⚡ الأسرع" else "⚡ FASTEST"
-    fun pasteBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لصق" else "Paste"
 
     // Forecast What-If Simulator & Appearance Studio
     fun whatIfTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محاكي السيناريو (ماذا لو؟)" else "What-If Runway Simulator"

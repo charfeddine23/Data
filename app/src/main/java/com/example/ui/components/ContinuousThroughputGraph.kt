@@ -47,11 +47,8 @@ import androidx.compose.ui.unit.sp
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
 import com.example.model.FormatUtils
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
 import kotlin.math.sin
 
 /**
@@ -71,8 +68,8 @@ fun ContinuousThroughputGraph(
     currentUploadBps: Double = 0.0
 ) {
     val glassStyle = LocalLiquidGlass.current
-    val downloadColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
-    val uploadColor = CyanTelecom
+    val downloadColor = glassStyle.accentPrimary
+    val uploadColor = glassStyle.accentSecondary
 
     val targetDownloadColor = if (isOffline) glassStyle.textTertiary else downloadColor
     val animatedDownloadColor by animateColorAsState(
@@ -90,6 +87,15 @@ fun ContinuousThroughputGraph(
             repeatMode = RepeatMode.Restart
         ),
         label = "wave_phase"
+    )
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.40f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "live_pill_pulse"
     )
 
     GlassContainer(
@@ -139,17 +145,26 @@ fun ContinuousThroughputGraph(
                     }
                 }
 
-                // Live Download Rate Pill
-                Box(
+                // Live Download Rate Pill with pulsing telemetry dot
+                Row(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(
                             if (isOffline) telecomWellBackground(glassStyle)
-                            else if (glassStyle.isDark) downloadColor.copy(alpha = 0.16f)
-                            else RoyalBlueLightPill
+                            else telecomSoftPillBackground(glassStyle, downloadColor)
                         )
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (!isOffline) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(animatedDownloadColor.copy(alpha = pulseAlpha))
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
                     Text(
                         text = if (isOffline) {
                             if (appLanguage == AppLanguage.ARABIC) "متوقف" else "Offline"
@@ -231,6 +246,11 @@ fun ContinuousThroughputGraph(
                             }
                             drawPath(
                                 path = upPath,
+                                color = uploadColor.copy(alpha = 0.20f),
+                                style = Stroke(width = 6.5.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                            drawPath(
+                                path = upPath,
                                 color = uploadColor,
                                 style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
                             )
@@ -242,7 +262,7 @@ fun ContinuousThroughputGraph(
                             )
                         }
 
-                        // Download curve (Royal Blue #0D47CC)
+                        // Download curve (theme accentPrimary)
                         val stepX = w / (dataPoints.size - 1).coerceAtLeast(1)
                         val points = dataPoints.mapIndexed { i, value ->
                             val x = i * stepX
@@ -274,12 +294,18 @@ fun ContinuousThroughputGraph(
                             path = fillPath,
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    animatedDownloadColor.copy(alpha = 0.18f),
+                                    animatedDownloadColor.copy(alpha = 0.22f),
                                     Color.Transparent
                                 )
                             )
                         )
 
+                        // Ambient glow under download curve
+                        drawPath(
+                            path = wavePath,
+                            color = animatedDownloadColor.copy(alpha = 0.20f),
+                            style = Stroke(width = 7.5.dp.toPx(), cap = StrokeCap.Round)
+                        )
                         drawPath(
                             path = wavePath,
                             color = animatedDownloadColor,

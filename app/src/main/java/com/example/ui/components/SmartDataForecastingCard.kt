@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,11 +46,8 @@ import com.example.model.AppStrings
 import com.example.model.ForecastStatus
 import com.example.model.FormatUtils
 import com.example.model.SmartDataForecast
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
 
 /**
  * Clean Crisp Pure-White Telecom Fintech "Smart Data Forecasting" Card.
@@ -63,7 +64,7 @@ fun SmartDataForecastingCard(
     val statusColor = when (forecast.status) {
         ForecastStatus.CRITICAL_DEPLETION, ForecastStatus.EXHAUSTED -> glassStyle.statusDanger
         ForecastStatus.EARLY_DEPLETION -> glassStyle.statusWarning
-        ForecastStatus.SUSTAINABLE -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+        ForecastStatus.SUSTAINABLE -> glassStyle.accentPrimary
     }
 
     GlassContainer(
@@ -125,11 +126,7 @@ fun SmartDataForecastingCard(
 
                 TelecomBadgePill(
                     text = statusLabel,
-                    containerColor = if (forecast.status == ForecastStatus.SUSTAINABLE && !glassStyle.isDark) {
-                        RoyalBlueLightPill
-                    } else {
-                        statusColor.copy(alpha = 0.14f)
-                    },
+                    containerColor = telecomSoftPillBackground(glassStyle, statusColor),
                     contentColor = statusColor
                 )
             }
@@ -234,10 +231,20 @@ fun SmartDataForecastingCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4. Clean Consumption Runway Bar
+            // 4. Clean Consumption Runway Bar (Animated)
             val limit = forecast.planLimitBytes.toFloat().coerceAtLeast(1f)
-            val currentUsedFraction = (forecast.usedBytes.toFloat() / limit).coerceIn(0f, 1f)
-            val projectedFraction = (forecast.projectedEndOfCycleUsageBytes.toFloat() / limit).coerceIn(0f, 1.25f)
+            val targetUsedFraction = (forecast.usedBytes.toFloat() / limit).coerceIn(0f, 1f)
+            val targetProjectedFraction = (forecast.projectedEndOfCycleUsageBytes.toFloat() / limit).coerceIn(0f, 1f)
+            val animatedUsedFraction by animateFloatAsState(
+                targetValue = targetUsedFraction,
+                animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+                label = "forecast_card_used"
+            )
+            val animatedProjectedFraction by animateFloatAsState(
+                targetValue = targetProjectedFraction,
+                animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+                label = "forecast_card_projected"
+            )
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -276,10 +283,10 @@ fun SmartDataForecastingCard(
                         .clip(CircleShape)
                         .background(glassStyle.progressTrackBg)
                 ) {
-                    if (projectedFraction > currentUsedFraction) {
+                    if (animatedProjectedFraction > animatedUsedFraction) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(projectedFraction.coerceAtMost(1f))
+                                .fillMaxWidth(animatedProjectedFraction)
                                 .height(9.dp)
                                 .clip(CircleShape)
                                 .background(statusColor.copy(alpha = 0.25f))
@@ -288,13 +295,13 @@ fun SmartDataForecastingCard(
 
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(currentUsedFraction)
+                            .fillMaxWidth(animatedUsedFraction)
                             .height(9.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        CyanTelecom,
+                                        glassStyle.accentSecondary,
                                         statusColor
                                     )
                                 )
@@ -312,15 +319,15 @@ fun SmartDataForecastingCard(
             ) {
                 IosLiquidGlassButton(
                     onClick = onConfigurePlanClick,
-                    containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
-                    contentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                    containerColor = glassStyle.accentPrimary,
+                    contentColor = glassStyle.accentPrimary,
                     isFilledAccent = false,
                     shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = "${AppStrings.editCap(appLanguage)} (${forecast.planLimitGB.toInt()} GB)",
-                        color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                        color = glassStyle.accentPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )

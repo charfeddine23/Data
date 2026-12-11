@@ -183,12 +183,14 @@ class AppUpdateManager(private val context: Context) {
         // Verify SHA-256 checksum if attached in the GitHub release
         if (!info.sha256Url.isNullOrBlank()) {
             val expectedHash = fetchExpectedSha256(info.sha256Url)
-            if (expectedHash != null) {
-                val actualHash = computeSha256(tempFile)
-                if (!actualHash.equals(expectedHash, ignoreCase = true)) {
+                ?: run {
                     tempFile.delete()
-                    throw SecurityException("APK SHA-256 verification failed")
+                    throw SecurityException("Unable to verify APK SHA-256 checksum")
                 }
+            val actualHash = computeSha256(tempFile)
+            if (!actualHash.equals(expectedHash, ignoreCase = true)) {
+                tempFile.delete()
+                throw SecurityException("APK SHA-256 verification failed")
             }
         }
 

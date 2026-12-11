@@ -24,10 +24,6 @@ class DataPlanPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_ALERT_95, true)
         set(value) = prefs.edit().putBoolean(KEY_ALERT_95, value).apply()
 
-    var selectedSimSubId: Int
-        get() = prefs.getInt(KEY_SELECTED_SIM, -1)
-        set(value) = prefs.edit().putInt(KEY_SELECTED_SIM, value).apply()
-
     var selectedSimIndex: Int
         get() = prefs.getInt(KEY_SELECTED_SIM_INDEX, 0)
         set(value) = prefs.edit().putInt(KEY_SELECTED_SIM_INDEX, value).apply()
@@ -73,9 +69,15 @@ class DataPlanPreferences(context: Context) {
         prefs.edit().putLong("sim_${slotIndex}_mobile_month_bytes", bytes).apply()
     }
 
-    var lastNotifiedThreshold: Int
-        get() = prefs.getInt(KEY_LAST_NOTIFIED_THRESHOLD, 0)
-        set(value) = prefs.edit().putInt(KEY_LAST_NOTIFIED_THRESHOLD, value).apply()
+    fun getLastNotifiedThreshold(slotIndex: Int): Int {
+        val key = if (slotIndex == 0) KEY_LAST_NOTIFIED_THRESHOLD else "${KEY_LAST_NOTIFIED_THRESHOLD}_sim$slotIndex"
+        return prefs.getInt(key, 0)
+    }
+
+    fun setLastNotifiedThreshold(slotIndex: Int, value: Int) {
+        val key = if (slotIndex == 0) KEY_LAST_NOTIFIED_THRESHOLD else "${KEY_LAST_NOTIFIED_THRESHOLD}_sim$slotIndex"
+        prefs.edit().putInt(key, value).apply()
+    }
 
     var themeMode: String
         get() = prefs.getString(KEY_THEME_MODE, "LIGHT") ?: "LIGHT"
@@ -106,20 +108,11 @@ class DataPlanPreferences(context: Context) {
         }
         set(value) = prefs.edit().putString(KEY_SAVED_TIME_RANGE, value.name).apply()
 
-    var privateDnsPreset: String
-        get() = prefs.getString(KEY_PRIVATE_DNS_PRESET, "OFF") ?: "OFF"
-        set(value) = prefs.edit().putString(KEY_PRIVATE_DNS_PRESET, value).apply()
-
-    var privateDnsCustomHostname: String
-        get() = prefs.getString(KEY_PRIVATE_DNS_CUSTOM, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_PRIVATE_DNS_CUSTOM, value).apply()
-
     companion object {
         private const val KEY_PLAN_LIMIT_GB = "plan_limit_gb"
         private const val KEY_BILLING_CYCLE_DAY = "billing_cycle_day"
         private const val KEY_ALERT_80 = "alert_80_enabled"
         private const val KEY_ALERT_95 = "alert_95_enabled"
-        private const val KEY_SELECTED_SIM = "selected_sim_sub_id"
         private const val KEY_SELECTED_SIM_INDEX = "selected_sim_index"
         private const val KEY_LAST_NOTIFIED_THRESHOLD = "last_notified_threshold"
         private const val KEY_THEME_MODE = "theme_mode_preference"
@@ -128,7 +121,5 @@ class DataPlanPreferences(context: Context) {
         private const val KEY_DAILY_APP_QUOTA_GB = "daily_app_quota_gb"
         private const val KEY_DAILY_APP_ALERT_ENABLED = "daily_app_alert_enabled"
         private const val KEY_SAVED_TIME_RANGE = "saved_time_range_filter"
-        private const val KEY_PRIVATE_DNS_PRESET = "private_dns_preset"
-        private const val KEY_PRIVATE_DNS_CUSTOM = "private_dns_custom_hostname"
     }
 }

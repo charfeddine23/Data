@@ -6,6 +6,8 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +15,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -56,8 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -86,14 +87,13 @@ import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomSoftPillBackground
 import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
+import com.example.util.CachedAppIcon
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -215,20 +215,20 @@ fun AnalyticsScreen(
                                     AppQuickFilter.CUSTOM_LIMITED to AppStrings.quickFilterLimited(appLanguage)
                                 ).forEach { (filterOption, label) ->
                                     val isSelected = (quickFilter == filterOption)
-                                    val pillBg = when {
-                                        isSelected && !glassStyle.isDark -> RoyalBlueLightPill
-                                        isSelected -> glassStyle.accentPrimary.copy(alpha = 0.22f)
-                                        else -> telecomWellBackground(glassStyle)
+                                    val pillBg = if (isSelected) {
+                                        telecomSoftPillBackground(glassStyle, glassStyle.accentPrimary)
+                                    } else {
+                                        telecomWellBackground(glassStyle)
                                     }
-                                    val pillBorder = when {
-                                        isSelected && !glassStyle.isDark -> RoyalBlueActive.copy(alpha = 0.35f)
-                                        isSelected -> glassStyle.accentPrimary.copy(alpha = 0.5f)
-                                        else -> telecomHairlineBorder(glassStyle)
+                                    val pillBorder = if (isSelected) {
+                                        glassStyle.accentPrimary.copy(alpha = 0.45f)
+                                    } else {
+                                        telecomHairlineBorder(glassStyle)
                                     }
-                                    val pillText = when {
-                                        isSelected && !glassStyle.isDark -> RoyalBlueActive
-                                        isSelected -> glassStyle.accentPrimary
-                                        else -> glassStyle.textSecondary
+                                    val pillText = if (isSelected) {
+                                        glassStyle.accentPrimary
+                                    } else {
+                                        glassStyle.textSecondary
                                     }
 
                                     Box(
@@ -287,7 +287,7 @@ fun AnalyticsScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(
-                            color = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+                            color = glassStyle.accentPrimary
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
@@ -354,8 +354,8 @@ fun AnalyticsScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     TelecomBadgePill(
                         text = FormatUtils.formatBytes(totalFilteredBytes),
-                        containerColor = if (glassStyle.isDark) glassStyle.accentPrimary.copy(alpha = 0.16f) else RoyalBlueLightPill,
-                        contentColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+                        containerColor = telecomSoftPillBackground(glassStyle, glassStyle.accentPrimary),
+                        contentColor = glassStyle.accentPrimary
                     )
                 }
             }
@@ -449,10 +449,10 @@ private fun TopUsageStackedDistributionCard(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val segmentColors = listOf(
-        if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
-        CyanTelecom,
+        glassStyle.accentPrimary,
+        glassStyle.accentSecondary,
         Color(0xFF60A5FA),
-        Color(0xFF10B981),
+        glassStyle.statusSafe,
         glassStyle.textTertiary.copy(alpha = 0.55f)
     )
 
@@ -499,7 +499,7 @@ private fun TopUsageStackedDistributionCard(
                         contentDescription = null,
                         size = 28.dp,
                         iconSize = 15.dp,
-                        tintColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
+                        tintColor = glassStyle.accentPrimary,
                         shape = CircleShape
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -600,7 +600,7 @@ fun CyclingTimeRangeButton(
         TimeRange.MONTH -> 2
     }
 
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryBlue = glassStyle.accentPrimary
 
     Box(
         modifier = modifier
@@ -696,9 +696,9 @@ fun CyclingInterfaceFilterButton(
     }
 
     val targetTint = when (currentFilter) {
-        InterfaceFilter.ALL -> if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
-        InterfaceFilter.MOBILE -> CyanTelecom
-        InterfaceFilter.WIFI -> Color(0xFF10B981)
+        InterfaceFilter.ALL -> glassStyle.accentPrimary
+        InterfaceFilter.MOBILE -> glassStyle.accentSecondary
+        InterfaceFilter.WIFI -> glassStyle.statusSafe
     }
 
     val animatedTint by animateColorAsState(
@@ -797,7 +797,7 @@ fun AppUsageCard(
     val glassStyle = LocalLiquidGlass.current
     val dimensions = LocalAppDimensions.current
     val haptics = rememberAppHaptics()
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryBlue = glassStyle.accentPrimary
 
     GlassContainer(
         modifier = modifier
@@ -830,7 +830,13 @@ fun AppUsageCard(
                         .border(1.dp, telecomHairlineBorder(glassStyle), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    AppIconImage(drawable = item.icon, appName = item.appName)
+                    CachedAppIcon(
+                        packageName = item.packageName,
+                        appName = item.appName,
+                        drawable = item.icon,
+                        fallbackAccent = primaryBlue,
+                        size = dimensions.appItemIconSize
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -885,7 +891,7 @@ fun AppUsageCard(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (glassStyle.isDark) primaryBlue.copy(alpha = 0.16f) else RoyalBlueLightPill)
+                                .background(telecomSoftPillBackground(glassStyle, primaryBlue))
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Icon(
@@ -953,7 +959,7 @@ fun AppUsageCard(
                     Icon(
                         imageVector = Icons.Default.Wifi,
                         contentDescription = AppStrings.filterWifi(appLanguage),
-                        tint = CyanTelecom,
+                        tint = glassStyle.accentSecondary,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -969,70 +975,34 @@ fun AppUsageCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val barFraction = item.percentageOfTotal.coerceIn(0.02f, 1f)
+            val barFraction by animateFloatAsState(
+                targetValue = item.percentageOfTotal.coerceIn(0f, 1f),
+                animationSpec = tween(550, easing = FastOutSlowInEasing),
+                label = "app_usage_bar"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(5.dp)
                     .clip(CircleShape)
-                    .background(if (glassStyle.isDark) glassStyle.progressTrackBg else RoyalBlueLightPill)
+                    .background(glassStyle.progressTrackBg)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(barFraction)
-                        .height(5.dp)
-                        .clip(CircleShape)
-                        .background(primaryBlue)
-                )
+                if (barFraction > 0.005f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(barFraction)
+                            .height(5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(glassStyle.accentSecondary, primaryBlue)
+                                )
+                            )
+                    )
+                }
             }
         }
     }
 }
 
-@Composable
-fun AppIconImage(drawable: Drawable?, appName: String) {
-    val glassStyle = LocalLiquidGlass.current
-    val dimensions = LocalAppDimensions.current
-    val bitmap = remember(drawable) {
-        drawableToBitmap(drawable)
-    }
 
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = appName,
-            modifier = Modifier
-                .size(dimensions.appItemIconSize)
-                .clip(RoundedCornerShape(10.dp))
-        )
-    } else {
-        Box(
-            modifier = Modifier
-                .size(dimensions.appItemIconSize)
-                .clip(RoundedCornerShape(10.dp))
-                .background(telecomWellBackground(glassStyle)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Apps,
-                contentDescription = appName,
-                tint = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive,
-                modifier = Modifier.size(dimensions.appItemIconSize * 0.55f)
-            )
-        }
-    }
-}
-
-fun drawableToBitmap(drawable: Drawable?): Bitmap? {
-    if (drawable == null) return null
-    if (drawable is BitmapDrawable && drawable.bitmap != null) {
-        return drawable.bitmap
-    }
-    val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 72
-    val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 72
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    drawable.setBounds(0, 0, canvas.width, canvas.height)
-    drawable.draw(canvas)
-    return bitmap
-}

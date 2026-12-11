@@ -508,6 +508,7 @@ fun DataPulseTheme(
     appThemeMode: AppThemeMode = AppThemeMode.LIGHT_MODE,
     themeMode: ThemeMode? = null,
     iosLiquidGlassEnabled: Boolean = true,
+    appLanguage: AppLanguage = AppLanguage.ARABIC,
     content: @Composable () -> Unit
 ) {
     val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
@@ -536,10 +537,16 @@ fun DataPulseTheme(
 
     val dimensions = rememberAppDimensions()
 
+    val layoutDirection = if (appLanguage == AppLanguage.ARABIC) {
+        LayoutDirection.Rtl
+    } else {
+        LayoutDirection.Ltr
+    }
+
     CompositionLocalProvider(
         LocalLiquidGlass provides liquidGlassStyle,
         LocalAppDimensions provides dimensions,
-        LocalLayoutDirection provides LayoutDirection.Ltr
+        LocalLayoutDirection provides layoutDirection
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -547,20 +554,4 @@ fun DataPulseTheme(
             content = content
         )
     }
-}
-
-/**
- * Backward compatibility wrapper for existing MyApplicationTheme calls
- */
-@Composable
-fun MyApplicationTheme(
-    themeMode: ThemeMode = ThemeMode.LIGHT,
-    appThemeMode: AppThemeMode = AppThemeMode.LIGHT_MODE,
-    appLanguage: AppLanguage = AppLanguage.ARABIC,
-    content: @Composable () -> Unit
-) {
-    DataPulseTheme(
-        appThemeMode = appThemeMode,
-        content = content
-    )
 }

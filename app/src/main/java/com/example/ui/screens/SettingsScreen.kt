@@ -1,15 +1,8 @@
 package com.example.ui.screens
 
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,13 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Language
@@ -50,7 +41,6 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -63,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -79,7 +68,6 @@ import com.example.model.AppLanguage
 import com.example.model.AppStrings
 import com.example.model.AppThemeMode
 import com.example.model.FormatUtils
-import com.example.model.PrivateDnsPreset
 import com.example.model.ThemeCategory
 import com.example.model.ThemeMode
 import com.example.ui.MainViewModel
@@ -102,10 +90,10 @@ import com.example.ui.components.neumorphicDepth
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.components.telecomHairlineBorder
+import com.example.ui.components.telecomSoftPillBackground
 import com.example.ui.components.telecomWellBackground
 import com.example.ui.navigation.LocalFloatingChromePadding
 import com.example.ui.theme.AmoledPitchBlackPrimary
-import com.example.ui.theme.CyanTelecom
 import com.example.ui.theme.HyperMonoFontFamily
 import com.example.ui.theme.LightModePrimary
 import com.example.ui.theme.LiquidGlassDefaultPrimary
@@ -114,31 +102,8 @@ import com.example.ui.theme.LocalAppDimensions
 import com.example.ui.theme.LocalLiquidGlass
 import com.example.ui.theme.NeumorphicColors
 import com.example.ui.theme.NeumorphicDarkColors
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
 import com.example.ui.theme.contrastOnColor
 import com.example.update.AppUpdateUiState
-
-/**
- * Safely launches the system's Private DNS or Wireless settings activity across all Android versions.
- */
-fun openPrivateDnsSettings(context: Context) {
-    val intents = listOf(
-        Intent("android.settings.NETWORK_PROVIDER_SETTINGS"),
-        Intent(Settings.ACTION_WIRELESS_SETTINGS),
-        Intent("android.settings.PRIVATE_DNS_SETTINGS"),
-        Intent(Settings.ACTION_SETTINGS)
-    )
-    for (intent in intents) {
-        try {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-            return
-        } catch (_: Exception) {
-            // Fallback to next candidate
-        }
-    }
-}
 
 @Composable
 fun SettingsScreen(
@@ -146,7 +111,6 @@ fun SettingsScreen(
     onRequestUsagePermission: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onNavigateBack: (() -> Unit)? = null,
-    onNavigateToDns: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (onNavigateBack != null) {
@@ -160,11 +124,6 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val powerSavingMode by viewModel.powerSavingMode.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
-    val privateDnsPreset by viewModel.privateDnsPreset.collectAsStateWithLifecycle()
-    val privateDnsCustomHostname by viewModel.privateDnsCustomHostname.collectAsStateWithLifecycle()
-    val dnsVpnActive by viewModel.dnsVpnActive.collectAsStateWithLifecycle()
-    val dnsVpnHost by viewModel.dnsVpnHost.collectAsStateWithLifecycle()
-    val dnsQueriesForwarded by viewModel.dnsQueriesForwarded.collectAsStateWithLifecycle()
     val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
     val iosLiquidGlassEnabled by viewModel.iosLiquidGlassEnabled.collectAsStateWithLifecycle()
 
@@ -176,7 +135,7 @@ fun SettingsScreen(
     var showThemeGallery by remember { mutableStateOf(false) }
     var showPlanConfigSheet by remember { mutableStateOf(false) }
 
-    val primaryBlue = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val primaryBlue = glassStyle.accentPrimary
 
     // 1. Language Card
     val languageCard: @Composable () -> Unit = {
@@ -280,7 +239,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .size(11.dp)
                                     .clip(CircleShape)
-                                    .background(CyanTelecom)
+                                    .background(glassStyle.accentSecondary)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Box(
@@ -315,9 +274,9 @@ fun SettingsScreen(
                                 appHaptics.performConfirm()
                                 showThemeGallery = true
                             },
-                            containerColor = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueLightPill,
+                            containerColor = telecomSoftPillBackground(glassStyle, primaryBlue),
                             contentColor = primaryBlue,
-                            isFilledAccent = !glassStyle.isDark,
+                            isFilledAccent = true,
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.testTag("open_theme_gallery_button")
@@ -563,104 +522,7 @@ fun SettingsScreen(
         }
     }
 
-    // 3. Smart DNS Shield Shortcut Card
-    val dnsShortcutCard: @Composable () -> Unit = {
-        val emeraldAdGuard = glassStyle.statusSafe
-        val isShieldHighlighted = dnsVpnActive || privateDnsPreset == PrivateDnsPreset.ADGUARD
-        val resolvedHost = when {
-            dnsVpnActive -> dnsVpnHost
-            privateDnsPreset == PrivateDnsPreset.CUSTOM && privateDnsCustomHostname.isNotBlank() -> privateDnsCustomHostname
-            privateDnsPreset.hostname != null -> privateDnsPreset.hostname!!
-            else -> AppStrings.dnsIspMode(appLanguage)
-        }
-
-        Column(modifier = Modifier.fillMaxWidth()) {
-            IosLiquidGlassSectionHeader(
-                title = AppStrings.dnsScreenTitle(appLanguage)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            TelecomCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 20.dp,
-                borderColor = if (isShieldHighlighted) emeraldAdGuard.copy(alpha = 0.45f) else telecomHairlineBorder(glassStyle),
-                contentPadding = PaddingValues(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        IosLiquidGlassIconBadge(
-                            icon = if (isShieldHighlighted) Icons.Default.Shield else Icons.Default.Dns,
-                            contentDescription = AppStrings.dnsScreenTitle(appLanguage),
-                            size = 38.dp,
-                            iconSize = 19.dp,
-                            tintColor = if (isShieldHighlighted) emeraldAdGuard else primaryBlue,
-                            shape = RoundedCornerShape(11.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = AppStrings.dnsScreenTitle(appLanguage),
-                                color = glassStyle.textPrimary,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (dnsVpnActive) {
-                                    "${AppStrings.dnsVpnActiveLabel(resolvedHost, appLanguage)} • $dnsQueriesForwarded"
-                                } else {
-                                    resolvedHost
-                                },
-                                fontFamily = HyperMonoFontFamily,
-                                color = if (dnsVpnActive) emeraldAdGuard else glassStyle.textSecondary,
-                                fontSize = 10.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    val btnContainer = if (isShieldHighlighted) emeraldAdGuard else primaryBlue
-                    val btnFg = contrastOnColor(btnContainer)
-                    IosLiquidGlassButton(
-                        onClick = {
-                            appHaptics.performConfirm()
-                            onNavigateToDns()
-                        },
-                        containerColor = btnContainer,
-                        contentColor = btnFg,
-                        isFilledAccent = true,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
-                        modifier = Modifier.testTag("settings_open_dns_button")
-                    ) {
-                        Text(
-                            text = AppStrings.dnsOpenDedicatedPage(appLanguage),
-                            color = btnFg,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = btnFg,
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    // 4. Grouped Plan, Cycle & Alerts Card
+    // 3. Grouped Plan, Cycle & Alerts Card
     val planCapLabel = if (quota.planLimitGB % 1f == 0f) {
         "${quota.planLimitGB.toInt()} GB"
     } else {
@@ -718,13 +580,15 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
+                        val capEditBg = glassStyle.accentSecondary
+                        val capEditFg = contrastOnColor(capEditBg)
                         IosLiquidGlassButton(
                             onClick = {
                                 appHaptics.performConfirm()
                                 showPlanConfigSheet = true
                             },
-                            containerColor = CyanTelecom,
-                            contentColor = Color.White,
+                            containerColor = capEditBg,
+                            contentColor = capEditFg,
                             isFilledAccent = true,
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
@@ -732,13 +596,13 @@ fun SettingsScreen(
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = capEditFg,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = AppStrings.editCap(appLanguage),
-                                color = Color.White,
+                                color = capEditFg,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -899,7 +763,7 @@ fun SettingsScreen(
                             appHaptics.performConfirm()
                             viewModel.sendTestNotification()
                         },
-                        containerColor = if (glassStyle.isDark) glassStyle.cardSubtleBg else RoyalBlueLightPill.copy(alpha = 0.55f),
+                        containerColor = telecomSoftPillBackground(glassStyle, primaryBlue),
                         contentColor = primaryBlue,
                         isFilledAccent = true,
                         shape = RoundedCornerShape(14.dp),
@@ -1161,6 +1025,7 @@ fun SettingsScreen(
 
                 val isCheckingUpdate = (appUpdateState is AppUpdateUiState.Checking)
                 val isUpToDate = (appUpdateState is AppUpdateUiState.UpToDate)
+                val updateBtnFg = contrastOnColor(primaryBlue)
                 IosLiquidGlassButton(
                     onClick = {
                         appHaptics.performConfirm()
@@ -1168,7 +1033,7 @@ fun SettingsScreen(
                     },
                     enabled = !isCheckingUpdate,
                     containerColor = primaryBlue,
-                    contentColor = Color.White,
+                    contentColor = updateBtnFg,
                     isFilledAccent = true,
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
@@ -1179,7 +1044,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = if (isUpToDate) Icons.Default.CheckCircle else Icons.Default.SystemUpdate,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = updateBtnFg,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1189,7 +1054,7 @@ fun SettingsScreen(
                             isUpToDate -> if (appLanguage == AppLanguage.ARABIC) "أنت تستخدم أحدث إصدار ✓" else "You're on the latest version ✓"
                             else -> if (appLanguage == AppLanguage.ARABIC) "التحقق من التحديثات التلقائية" else "Check for In-App Updates"
                         },
-                        color = Color.White,
+                        color = updateBtnFg,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1256,20 +1121,22 @@ fun SettingsScreen(
                             }
                         }
 
+                        val heroBtnBg = glassStyle.accentSecondary
+                        val heroBtnFg = contrastOnColor(heroBtnBg)
                         IosLiquidGlassButton(
                             onClick = {
                                 appHaptics.performConfirm()
                                 showPlanConfigSheet = true
                             },
-                            containerColor = CyanTelecom,
-                            contentColor = Color.White,
+                            containerColor = heroBtnBg,
+                            contentColor = heroBtnFg,
                             isFilledAccent = true,
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(
                                 text = AppStrings.editCap(appLanguage),
-                                color = Color.White,
+                                color = heroBtnFg,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1295,7 +1162,6 @@ fun SettingsScreen(
                     ) {
                         languageCard()
                         appearanceStudioCard()
-                        dnsShortcutCard()
                     }
                     Column(
                         modifier = Modifier.weight(1f),
@@ -1313,7 +1179,6 @@ fun SettingsScreen(
                 ) {
                     languageCard()
                     appearanceStudioCard()
-                    dnsShortcutCard()
                     quotasAlertsGroupCard()
                     systemBatteryGroupCard()
                     developerCard()
@@ -1346,71 +1211,6 @@ fun SettingsScreen(
                 viewModel.saveUnifiedPlanConfig(limitGB, billingDay, alert80, alert95)
             }
         )
-    }
-}
-
-@Composable
-fun LanguagePillOption(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val glassStyle = LocalLiquidGlass.current
-    val shape = RoundedCornerShape(11.dp)
-    val activeAccent = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
-
-    val animatedBg by animateColorAsState(
-        targetValue = when {
-            isSelected && glassStyle.isDark -> activeAccent.copy(alpha = 0.22f)
-            isSelected -> RoyalBlueLightPill
-            else -> Color.Transparent
-        },
-        animationSpec = tween(durationMillis = 220),
-        label = "lang_bg"
-    )
-    val animatedBorder by animateColorAsState(
-        targetValue = if (isSelected) activeAccent else Color.Transparent,
-        animationSpec = tween(durationMillis = 220),
-        label = "lang_border"
-    )
-    val animatedTextColor by animateColorAsState(
-        targetValue = if (isSelected) activeAccent else glassStyle.textSecondary,
-        animationSpec = tween(durationMillis = 200),
-        label = "lang_text"
-    )
-
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .tactileSpringPress(pressedScale = 0.96f, onClick = onClick)
-            .clip(shape)
-            .background(animatedBg)
-            .border(
-                width = if (isSelected) 1.2.dp else 0.dp,
-                color = animatedBorder,
-                shape = shape
-            )
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        AnimatedContent(
-            targetState = label,
-            transitionSpec = {
-                fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-            },
-            label = "language_pill_text"
-        ) { targetText ->
-            Text(
-                text = targetText,
-                color = animatedTextColor,
-                fontSize = 13.5.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                letterSpacing = 0.25.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }
 

@@ -2,9 +2,13 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.AppQuotaPreferences
+import com.example.data.DataPlanPreferences
+import com.example.model.AppLanguage
+import com.example.model.AppStrings
+import com.example.model.DataForecastCalculator
+import com.example.model.ForecastStatus
 import com.example.model.FormatUtils
-import com.example.ui.components.BiologicalHeartCalculator
-import com.example.ui.components.BiologicalHeartState
 import com.example.ui.navigation.NavDestination
 import com.example.ui.navigation.getLabel
 import kotlinx.coroutines.flow.first
@@ -36,35 +40,23 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify 30-level biological living and freezing heart engine states`() {
-    // 1. Living State (Levels 1 to 15)
-    val living0 = BiologicalHeartCalculator.calculate(0f)
-    assertEquals(1, living0.level)
-    assertEquals(BiologicalHeartState.LIVING, living0.biologicalState)
-    assertEquals(1400, living0.cycleDurationMs)
-    assertEquals(0f, living0.freezeFactor, 0.01f)
+  fun `verify exhausted forecast deficit and localized daily rate formatting`() {
+    val gb = 1024L * 1024L * 1024L
+    val forecast = DataForecastCalculator.calculate(
+      usedMobileBytes = 15L * gb,
+      planLimitGB = 10.0f,
+      billingCycleStartDay = 1,
+      daysRemainingInCycle = 10,
+      mobileTodayBytes = 2L * gb
+    )
 
-    val living30 = BiologicalHeartCalculator.calculate(30f)
-    assertTrue(living30.level in 1..15)
-    assertEquals(BiologicalHeartState.LIVING, living30.biologicalState)
-
-    // 2. Straining State (Levels 16 to 27)
-    val strain60 = BiologicalHeartCalculator.calculate(60f)
-    assertTrue(strain60.level in 16..27)
-    assertEquals(BiologicalHeartState.STRAINING, strain60.biologicalState)
-    assertTrue(strain60.strainFactor > 0f)
-    assertTrue(strain60.cycleDurationMs in 500..1000)
-
-    // 3. Frozen State (Levels 28 to 30)
-    val frozen95 = BiologicalHeartCalculator.calculate(95f)
-    assertTrue(frozen95.level in 28..30)
-    assertEquals(BiologicalHeartState.FROZEN, frozen95.biologicalState)
-    assertTrue(frozen95.freezeFactor > 0f)
-
-    val frozen100 = BiologicalHeartCalculator.calculate(100f)
-    assertEquals(30, frozen100.level)
-    assertEquals(BiologicalHeartState.FROZEN, frozen100.biologicalState)
-    assertEquals(1.0f, frozen100.freezeFactor, 0.01f)
+    assertEquals(ForecastStatus.EXHAUSTED, forecast.status)
+    assertTrue(forecast.projectedSurplusDeficitBytes < 0L)
+    assertTrue(!forecast.isSurplus)
+    assertTrue(forecast.dailyBurnRateFormatted(AppLanguage.ARABIC).endsWith("/ يوم"))
+    assertTrue(forecast.dailyBurnRateFormatted(AppLanguage.ENGLISH).endsWith("/ day"))
+    assertTrue(forecast.recommendedSafeDailyFormatted(AppLanguage.ARABIC).endsWith("/ يوم"))
+    assertTrue(forecast.recommendedSafeDailyFormatted(AppLanguage.ENGLISH).endsWith("/ day"))
   }
 
   @Test
@@ -197,62 +189,43 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify private dns presets including adguard recommendation`() {
-    val presets = com.example.model.PrivateDnsPreset.values()
-    assertEquals(7, presets.size)
-    assertEquals(5, com.example.model.PrivateDnsPreset.integratedServers.size)
+  fun `verify navigation destinations without dns in arabic and english`() {
+    val destinations = NavDestination.values()
+    assertEquals(6, destinations.size)
+    assertTrue(destinations.none { it.name == "DNS" })
 
-    val adguard = com.example.model.PrivateDnsPreset.ADGUARD
-    assertEquals("dns.adguard.com", adguard.hostname)
-    assertEquals("94.140.14.14", adguard.primaryIp)
-    assertEquals("94.140.15.15", adguard.secondaryIp)
-    assertTrue(adguard.isRecommended)
-    assertEquals("AdGuard DNS", adguard.getDisplayName(com.example.model.AppLanguage.ENGLISH))
-    assertEquals("AdGuard DNS", adguard.getDisplayName(com.example.model.AppLanguage.ARABIC))
-
-    val cloudflare = com.example.model.PrivateDnsPreset.CLOUDFLARE
-    assertEquals("one.one.one.one", cloudflare.hostname)
-    assertEquals("1.1.1.1", cloudflare.primaryIp)
-    assertEquals("1.0.0.1", cloudflare.secondaryIp)
-    assertEquals("Cloudflare (1.1.1.1)", cloudflare.getDisplayName(com.example.model.AppLanguage.ENGLISH))
-    assertEquals(false, cloudflare.isRecommended)
-
-    val google = com.example.model.PrivateDnsPreset.GOOGLE
-    assertEquals("dns.google", google.hostname)
-    assertEquals("8.8.8.8", google.primaryIp)
-    assertEquals("8.8.4.4", google.secondaryIp)
-    assertEquals("Google Public DNS", google.getDisplayName(com.example.model.AppLanguage.ENGLISH))
-
-    val quad9 = com.example.model.PrivateDnsPreset.QUAD9
-    assertEquals("dns.quad9.net", quad9.hostname)
-    assertEquals("9.9.9.9", quad9.primaryIp)
-    assertEquals("149.112.112.112", quad9.secondaryIp)
-    assertEquals("Quad9 DNS", quad9.getDisplayName(com.example.model.AppLanguage.ENGLISH))
-
-    val openDns = com.example.model.PrivateDnsPreset.OPENDNS
-    assertEquals("dns.opendns.com", openDns.hostname)
-    assertEquals("208.67.222.222", openDns.primaryIp)
-    assertEquals("208.67.220.220", openDns.secondaryIp)
-    assertEquals("Cisco OpenDNS", openDns.getDisplayName(com.example.model.AppLanguage.ENGLISH))
-
-    val off = com.example.model.PrivateDnsPreset.OFF
-    assertEquals(null, off.hostname)
-
-    val custom = com.example.model.PrivateDnsPreset.CUSTOM
-    assertEquals(null, custom.hostname)
-
-    assertTrue(com.example.model.AppStrings.privateDnsAdGuardBadge(com.example.model.AppLanguage.ARABIC).contains("موصى به"))
-    assertTrue(com.example.model.AppStrings.privateDnsAdGuardBadge(com.example.model.AppLanguage.ENGLISH).contains("RECOMMENDED"))
+    assertEquals("النبض", NavDestination.DASHBOARD.getLabel(AppLanguage.ARABIC))
+    assertEquals("Pulse", NavDestination.DASHBOARD.getLabel(AppLanguage.ENGLISH))
+    assertEquals("الاستهلاك", NavDestination.USAGE.getLabel(AppLanguage.ARABIC))
+    assertEquals("Usage", NavDestination.USAGE.getLabel(AppLanguage.ENGLISH))
+    assertEquals("عداد السرعة", NavDestination.SPEED.getLabel(AppLanguage.ARABIC))
+    assertEquals("Speed Meter", NavDestination.SPEED.getLabel(AppLanguage.ENGLISH))
+    assertEquals("التحليل الذكي", NavDestination.FORECAST.getLabel(AppLanguage.ARABIC))
+    assertEquals("Smart Forecast", NavDestination.FORECAST.getLabel(AppLanguage.ENGLISH))
+    assertEquals("الإعدادات", NavDestination.SETTINGS.getLabel(AppLanguage.ARABIC))
+    assertEquals("Settings", NavDestination.SETTINGS.getLabel(AppLanguage.ENGLISH))
+    assertEquals("الرتبة", NavDestination.RANK.getLabel(AppLanguage.ARABIC))
+    assertEquals("Rank", NavDestination.RANK.getLabel(AppLanguage.ENGLISH))
   }
 
   @Test
-  fun `verify dns navigation destination and dedicated dns screen strings`() {
-    assertEquals("DNS", com.example.ui.navigation.NavDestination.DNS.getLabel(com.example.model.AppLanguage.ENGLISH))
-    assertEquals("DNS", com.example.ui.navigation.NavDestination.DNS.getLabel(com.example.model.AppLanguage.ARABIC))
-    assertEquals("التحليل الذكي", NavDestination.FORECAST.getLabel(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Smart Forecast", NavDestination.FORECAST.getLabel(com.example.model.AppLanguage.ENGLISH))
-    assertEquals("درع DNS الذكي", com.example.model.AppStrings.dnsScreenTitle(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Smart DNS Shield", com.example.model.AppStrings.dnsScreenTitle(com.example.model.AppLanguage.ENGLISH))
+  fun `verify per sim threshold isolation and sanitized custom app quota lookup`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val planPrefs = DataPlanPreferences(context)
+    planPrefs.setLastNotifiedThreshold(0, 80)
+    planPrefs.setLastNotifiedThreshold(1, 95)
+    assertEquals(80, planPrefs.getLastNotifiedThreshold(0))
+    assertEquals(95, planPrefs.getLastNotifiedThreshold(1))
+
+    val appQuotaPrefs = AppQuotaPreferences(context)
+    runBlocking {
+      appQuotaPrefs.saveAppCustomLimit("com.example.video", 4.5f, alertEnabled = false)
+      val limitsMap = appQuotaPrefs.allCustomLimitsFlow.first()
+      val config = limitsMap["com.example.video".replace('.', '_')]
+      assertTrue(config != null)
+      assertEquals(4.5f, config!!.dailyLimitGB, 0.01f)
+      assertEquals(false, config.alertEnabled)
+    }
   }
 
   @Test

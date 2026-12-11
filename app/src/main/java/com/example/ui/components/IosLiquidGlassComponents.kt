@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -73,18 +74,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.RoyalBlueActive
-import com.example.ui.theme.RoyalBlueLightPill
-import com.example.ui.theme.TelecomBorder
-import com.example.ui.theme.TelecomCardWhite
-import com.example.ui.theme.TelecomWellBg
 import com.example.ui.theme.contrastOnColor
 import kotlin.math.roundToInt
 
 /**
- * Clean Crisp Fintech Surface Modifier (replaces translucent glass blur & rim smears).
- * Uses solid elevated pure white (#FFFFFF) in light mode or theme surface color in dark mode,
- * crisp 1dp border, and subtle soft shadow.
+ * Theme-Adaptive Liquid Glass / Crisp Surface Modifier across all 67 themes.
+ * Honors [glassStyle.iosLiquidGlassEnabled] for translucent glass surfaces and specular rim borders.
  */
 fun Modifier.iosLiquidGlassSurface(
     shape: Shape = RoundedCornerShape(18.dp),
@@ -104,18 +99,14 @@ fun Modifier.iosLiquidGlassSurface(
         isFilledAccent -> resolvedTint
         tintColor != Color.Unspecified && bodyAlphaOverride != null ->
             resolvedTint.copy(alpha = bodyAlphaOverride)
-        else -> if (glassStyle.isDark) glassStyle.cardSubtleBg else TelecomWellBg
-    }
-
-    val borderColor = when {
-        isFilledAccent -> Color.Transparent
-        tintColor != Color.Unspecified && tintColor != glassStyle.accentPrimary ->
-            tintColor.copy(alpha = 0.28f)
-        else -> if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
+        glassStyle.iosLiquidGlassEnabled && isPressed ->
+            resolvedTint.copy(alpha = if (glassStyle.isDark) 0.22f else 0.14f)
+        glassStyle.iosLiquidGlassEnabled -> glassStyle.surfaceTranslucent
+        else -> glassStyle.cardSubtleBg
     }
 
     val effectiveElevation = if (useInteriorShadow && !glassStyle.isNeumorphic && elevation > 0.dp) {
-        elevation.coerceAtMost(4.dp)
+        elevation.coerceAtMost(5.dp)
     } else {
         0.dp
     }
@@ -124,28 +115,41 @@ fun Modifier.iosLiquidGlassSurface(
         Modifier.shadow(
             elevation = effectiveElevation,
             shape = shape,
-            spotColor = Color(0x160F172A),
+            spotColor = if (isFilledAccent) resolvedTint.copy(alpha = 0.28f) else Color(0x160F172A),
             ambientColor = Color(0x0A0F172A)
         )
     } else {
         Modifier
     }
 
+    val borderMod = when {
+        isFilledAccent && glassStyle.iosLiquidGlassEnabled ->
+            Modifier.border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.48f), resolvedTint.copy(alpha = 0.85f))
+                ),
+                shape = shape
+            )
+        isFilledAccent -> Modifier
+        glassStyle.iosLiquidGlassEnabled && isPressed ->
+            Modifier.border(1.2.dp, resolvedTint.copy(alpha = 0.65f), shape)
+        glassStyle.iosLiquidGlassEnabled ->
+            Modifier.border(1.dp, glassStyle.rimLightBrush, shape)
+        tintColor != Color.Unspecified && tintColor != glassStyle.accentPrimary ->
+            Modifier.border(1.dp, tintColor.copy(alpha = 0.30f), shape)
+        else -> Modifier.border(1.dp, telecomHairlineBorder(glassStyle), shape)
+    }
+
     this
         .then(shadowMod)
         .clip(shape)
         .background(bgColor, shape)
-        .then(
-            if (borderColor != Color.Transparent) {
-                Modifier.border(1.dp, borderColor, shape)
-            } else {
-                Modifier
-            }
-        )
+        .then(borderMod)
 }
 
 /**
- * Crisp Fintech Icon Badge (clean circular or rounded well with 1dp border or solid accent fill).
+ * Theme-Adaptive Icon Badge with specular rim highlight when Liquid Glass is active.
  */
 @Composable
 fun IosLiquidGlassIconBadge(
@@ -159,10 +163,16 @@ fun IosLiquidGlassIconBadge(
     isFilled: Boolean = false
 ) {
     val glassStyle = LocalLiquidGlass.current
+    val badgeBrush = if (isFilled && glassStyle.iosLiquidGlassEnabled) {
+        Brush.linearGradient(
+            listOf(tintColor.copy(alpha = 0.92f), tintColor)
+        )
+    } else {
+        null
+    }
     val badgeBg = when {
         isFilled -> tintColor
-        !glassStyle.isDark && tintColor == RoyalBlueActive -> RoyalBlueLightPill
-        else -> tintColor.copy(alpha = if (glassStyle.isDark) 0.16f else 0.11f)
+        else -> tintColor.copy(alpha = if (glassStyle.isDark) 0.18f else 0.13f)
     }
     val resolvedIconColor = if (isFilled) contrastOnColor(tintColor) else tintColor
 
@@ -170,16 +180,23 @@ fun IosLiquidGlassIconBadge(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(badgeBg, shape)
+            .then(
+                if (badgeBrush != null) Modifier.background(badgeBrush, shape)
+                else Modifier.background(badgeBg, shape)
+            )
             .then(
                 if (!isFilled) {
                     Modifier.border(
                         width = 1.dp,
-                        color = if (!glassStyle.isDark && tintColor == RoyalBlueActive) {
-                            RoyalBlueActive.copy(alpha = 0.18f)
-                        } else {
-                            tintColor.copy(alpha = 0.22f)
-                        },
+                        color = tintColor.copy(alpha = if (glassStyle.iosLiquidGlassEnabled) 0.32f else 0.20f),
+                        shape = shape
+                    )
+                } else if (glassStyle.iosLiquidGlassEnabled) {
+                    Modifier.border(
+                        width = 0.9.dp,
+                        brush = Brush.linearGradient(
+                            listOf(Color.White.copy(alpha = 0.50f), Color.Transparent)
+                        ),
                         shape = shape
                     )
                 } else {
@@ -198,7 +215,7 @@ fun IosLiquidGlassIconBadge(
 }
 
 /**
- * Clean Tactile Icon Button with 48dp minimum accessible hit target.
+ * Tactile Icon Button with 48dp minimum accessible hit target & Liquid Glass specular polish.
  */
 @Composable
 fun IosLiquidGlassIconButton(
@@ -228,19 +245,20 @@ fun IosLiquidGlassIconButton(
 
     val containerBg = when {
         isFilled -> tintColor
-        glassStyle.isDark -> glassStyle.surfaceColor
-        else -> TelecomCardWhite
-    }
-    val borderCol = when {
-        isFilled -> Color.Transparent
-        glassStyle.isDark -> glassStyle.borderColor.copy(alpha = 0.45f)
-        else -> TelecomBorder
+        glassStyle.iosLiquidGlassEnabled -> glassStyle.surfaceTranslucent
+        else -> glassStyle.surfaceColor
     }
 
     val resolvedIconColor = when {
         !enabled -> glassStyle.textTertiary
         isFilled -> contrastOnColor(tintColor)
         else -> tintColor
+    }
+
+    val borderMod = when {
+        isFilled -> Modifier
+        glassStyle.iosLiquidGlassEnabled -> Modifier.border(1.dp, glassStyle.rimLightBrush, shape)
+        else -> Modifier.border(1.dp, telecomHairlineBorder(glassStyle), shape)
     }
 
     Box(
@@ -265,13 +283,7 @@ fun IosLiquidGlassIconButton(
                 .shadow(elevation = if (enabled) 2.dp else 0.dp, shape = shape, spotColor = Color(0x160F172A))
                 .clip(shape)
                 .background(containerBg, shape)
-                .then(
-                    if (borderCol != Color.Transparent) {
-                        Modifier.border(1.dp, borderCol, shape)
-                    } else {
-                        Modifier
-                    }
-                ),
+                .then(borderMod),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -285,7 +297,7 @@ fun IosLiquidGlassIconButton(
 }
 
 /**
- * Clean Solid Pill / Capsule CTA Button (solid Cobalt / Cyan filled or clean outlined white).
+ * Pill / Capsule CTA Button supporting all 67 themes + Liquid Glass highlights.
  */
 @Composable
 fun IosLiquidGlassButton(
@@ -316,18 +328,24 @@ fun IosLiquidGlassButton(
         targetValue = when {
             !enabled -> glassStyle.cardSubtleBg
             isFilledAccent -> containerColor
-            glassStyle.isDark -> glassStyle.surfaceColor
-            else -> TelecomCardWhite
+            glassStyle.iosLiquidGlassEnabled -> glassStyle.surfaceTranslucent
+            else -> glassStyle.surfaceColor
         },
         label = "clean_btn_bg"
     )
 
-    val borderCol = when {
-        !enabled -> TelecomBorder.copy(alpha = 0.5f)
-        isFilledAccent -> Color.Transparent
-        containerColor != glassStyle.accentPrimary -> containerColor.copy(alpha = 0.45f)
-        glassStyle.isDark -> glassStyle.borderColor.copy(alpha = 0.55f)
-        else -> TelecomBorder
+    val borderMod = when {
+        !enabled -> Modifier.border(1.dp, telecomHairlineBorder(glassStyle).copy(alpha = 0.5f), shape)
+        isFilledAccent && glassStyle.iosLiquidGlassEnabled ->
+            Modifier.border(
+                1.dp,
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent)),
+                shape
+            )
+        isFilledAccent -> Modifier
+        glassStyle.iosLiquidGlassEnabled -> Modifier.border(1.dp, glassStyle.rimLightBrush, shape)
+        containerColor != glassStyle.accentPrimary -> Modifier.border(1.dp, containerColor.copy(alpha = 0.45f), shape)
+        else -> Modifier.border(1.dp, telecomHairlineBorder(glassStyle), shape)
     }
 
     val resolvedContentColor = when {
@@ -347,17 +365,11 @@ fun IosLiquidGlassButton(
             .shadow(
                 elevation = if (isFilledAccent && enabled) 3.dp else 1.dp,
                 shape = shape,
-                spotColor = Color(0x1E0A3FC4)
+                spotColor = if (isFilledAccent) containerColor.copy(alpha = 0.25f) else Color(0x120F172A)
             )
             .clip(shape)
             .background(animatedBg, shape)
-            .then(
-                if (borderCol != Color.Transparent) {
-                    Modifier.border(1.dp, borderCol, shape)
-                } else {
-                    Modifier
-                }
-            )
+            .then(borderMod)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = resolvedContentColor),
@@ -376,7 +388,7 @@ fun IosLiquidGlassButton(
 }
 
 /**
- * Clean Crisp Pill Search Input matching the Telecom Fintech card aesthetic.
+ * Theme-Adaptive Search Input Pill.
  */
 @Composable
 fun IosLiquidGlassSearchBar(
@@ -389,8 +401,12 @@ fun IosLiquidGlassSearchBar(
 ) {
     val glassStyle = LocalLiquidGlass.current
     val pillShape = RoundedCornerShape(16.dp)
-    val inputBg = if (glassStyle.isDark) glassStyle.cardSubtleBg else TelecomWellBg
-    val borderCol = if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
+    val inputBg = telecomWellBackground(glassStyle)
+    val borderMod = if (glassStyle.iosLiquidGlassEnabled) {
+        Modifier.border(1.dp, glassStyle.rimLightBrush, pillShape)
+    } else {
+        Modifier.border(1.dp, telecomHairlineBorder(glassStyle), pillShape)
+    }
 
     Row(
         modifier = modifier
@@ -398,7 +414,7 @@ fun IosLiquidGlassSearchBar(
             .height(48.dp)
             .clip(pillShape)
             .background(inputBg)
-            .border(1.dp, borderCol, pillShape)
+            .then(borderMod)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -447,8 +463,8 @@ fun IosLiquidGlassSearchBar(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(if (glassStyle.isDark) glassStyle.surfaceColor else Color.White)
-                    .border(1.dp, borderCol, CircleShape)
+                    .background(telecomCardBackground(glassStyle))
+                    .border(1.dp, telecomHairlineBorder(glassStyle), CircleShape)
                     .clickable { onQueryChange("") },
                 contentAlignment = Alignment.Center
             ) {
@@ -464,9 +480,7 @@ fun IosLiquidGlassSearchBar(
 }
 
 /**
- * Crisp Fintech Segmented Picker matching Screenshot 1 ("Daily / Weekly"):
- * Clean white/slate outer capsule track with smooth sliding Soft Ice Blue pill (#DBEAFE) in light mode
- * and bold Royal Blue (#0D47CC) active text.
+ * Theme-Adaptive Segmented Picker with spring-animated sliding capsule thumb.
  */
 @Composable
 fun IosLiquidGlassSegmentedControl(
@@ -495,14 +509,14 @@ fun IosLiquidGlassSegmentedControl(
         )
     }
 
-    val trackBg = if (glassStyle.isDark) glassStyle.cardSubtleBg else TelecomCardWhite
-    val trackBorder = if (glassStyle.isDark) glassStyle.borderColor.copy(alpha = 0.45f) else TelecomBorder
-    val activePillBg = if (glassStyle.isDark) {
-        glassStyle.accentPrimary.copy(alpha = 0.22f)
+    val trackBg = telecomWellBackground(glassStyle)
+    val trackBorderMod = if (glassStyle.iosLiquidGlassEnabled) {
+        Modifier.border(1.dp, glassStyle.rimLightBrush, outerShape)
     } else {
-        RoyalBlueLightPill
+        Modifier.border(1.dp, telecomHairlineBorder(glassStyle), outerShape)
     }
-    val activeTextCol = if (glassStyle.isDark) glassStyle.accentPrimary else RoyalBlueActive
+    val activePillBg = telecomSoftPillBackground(glassStyle)
+    val activeTextCol = glassStyle.accentPrimary
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(
@@ -511,7 +525,7 @@ fun IosLiquidGlassSegmentedControl(
                 .height(48.dp)
                 .clip(outerShape)
                 .background(trackBg)
-                .border(1.dp, trackBorder, outerShape)
+                .then(trackBorderMod)
                 .padding(4.dp)
         ) {
             val totalInnerWidthPx = with(density) { maxWidth.toPx() }
@@ -519,7 +533,6 @@ fun IosLiquidGlassSegmentedControl(
             val slotWidthDp = with(density) { slotWidthPx.toDp() }
             val currentOffsetPx = thumbIndexAnim.value * slotWidthPx
 
-            // Active Soft Ice-Blue Capsule
             Box(
                 modifier = Modifier
                     .offset { IntOffset(currentOffsetPx.roundToInt(), 0) }
@@ -527,6 +540,13 @@ fun IosLiquidGlassSegmentedControl(
                     .fillMaxHeight()
                     .clip(thumbShape)
                     .background(activePillBg)
+                    .then(
+                        if (glassStyle.iosLiquidGlassEnabled) {
+                            Modifier.border(0.75.dp, activeTextCol.copy(alpha = 0.30f), thumbShape)
+                        } else {
+                            Modifier
+                        }
+                    )
             )
 
             Row(
@@ -574,8 +594,7 @@ fun IosLiquidGlassSegmentedControl(
 }
 
 /**
- * Bold Royal Blue Pill Switch matching Screenshot 1 & 2:
- * Solid #0D47CC track when active, #CBD5E1 off, and pure-white circular thumb.
+ * Theme-Adaptive Pill Switch with spring-damped thumb and specular rim border.
  */
 @Composable
 fun IosLiquidGlassSwitch(
@@ -617,6 +636,17 @@ fun IosLiquidGlassSwitch(
                     .size(width = 52.dp, height = 30.dp)
                     .clip(CircleShape)
                     .background(trackColor)
+                    .then(
+                        if (glassStyle.iosLiquidGlassEnabled) {
+                            Modifier.border(
+                                0.8.dp,
+                                if (checked) Color.White.copy(alpha = 0.35f) else telecomHairlineBorder(glassStyle),
+                                CircleShape
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(3.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -666,7 +696,7 @@ fun IosLiquidGlassSectionHeader(
 }
 
 /**
- * Crisp 1dp hairline divider inside grouped cards (#E2E8F0 light / slate dark).
+ * Crisp 1dp hairline divider inside grouped cards.
  */
 @Composable
 fun IosLiquidGlassInsetDivider(
