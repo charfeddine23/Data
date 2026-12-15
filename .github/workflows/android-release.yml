@@ -189,21 +189,49 @@ jobs:
             "$SDK_MANAGER" "platforms;android-36.1" "build-tools;36.0.0" >/dev/null 2>&1 || true
           fi
 
-          # Remove legacy deleted files if still present on the remote repository
-          rm -rf app/src/main/java/com/example/dns
-          rm -f app/src/main/java/com/example/model/PrivateDnsPreset.kt \
-                app/src/main/java/com/example/ui/components/PerAppCustomLimitDialog.kt \
-                app/src/main/java/com/example/ui/screens/DnsControlScreen.kt \
-                app/src/main/java/com/example/ui/components/GlassComponents.kt \
-                app/src/main/java/com/example/ui/components/IosLiquidGlassComponents.kt \
-                app/src/main/java/com/example/ui/components/NeumorphicComponents.kt \
-                app/src/main/java/com/example/ui/components/TelecomHeroComponents.kt \
-                app/src/main/java/com/example/ui/components/ThemeGalleryDialog.kt \
-                app/src/main/java/com/example/ui/components/ElasticFlamePullToRefresh.kt \
-                app/src/main/java/com/example/ui/components/ContinuousThroughputGraph.kt \
-                app/src/main/java/com/example/ui/components/SmartDataForecastingCard.kt \
-                app/src/main/java/com/example/ui/theme/ExtendedThemePalettes.kt \
-                app/src/main/java/com/example/ui/theme/NeumorphicColors.kt
+          # Prune any legacy/orphaned source files still present on the remote repository
+          while IFS= read -r f; do
+            case "$f" in
+              app/src/main/java/com/example/MainActivity.kt|\
+              app/src/main/java/com/example/data/AppQuotaPreferences.kt|\
+              app/src/main/java/com/example/data/DataPlanPreferences.kt|\
+              app/src/main/java/com/example/data/NetworkStatsRepository.kt|\
+              app/src/main/java/com/example/data/ThemePreferences.kt|\
+              app/src/main/java/com/example/model/AppThemeMode.kt|\
+              app/src/main/java/com/example/model/DataForecastModel.kt|\
+              app/src/main/java/com/example/model/DataModels.kt|\
+              app/src/main/java/com/example/model/Localization.kt|\
+              app/src/main/java/com/example/ui/MainViewModel.kt|\
+              app/src/main/java/com/example/ui/components/AppInspectorBottomSheet.kt|\
+              app/src/main/java/com/example/ui/components/AppUpdateDialog.kt|\
+              app/src/main/java/com/example/ui/components/HapticFeedbackHelper.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryCharts.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryComponents.kt|\
+              app/src/main/java/com/example/ui/components/PermissionDialogs.kt|\
+              app/src/main/java/com/example/ui/components/UnifiedPlanConfigSheet.kt|\
+              app/src/main/java/com/example/ui/navigation/DataPulseNav.kt|\
+              app/src/main/java/com/example/ui/screens/AnalyticsScreen.kt|\
+              app/src/main/java/com/example/ui/screens/DashboardScreen.kt|\
+              app/src/main/java/com/example/ui/screens/RankScreen.kt|\
+              app/src/main/java/com/example/ui/screens/SettingsScreen.kt|\
+              app/src/main/java/com/example/ui/screens/SmartForecastScreen.kt|\
+              app/src/main/java/com/example/ui/screens/SpeedMeterScreen.kt|\
+              app/src/main/java/com/example/ui/theme/AdaptiveDimensions.kt|\
+              app/src/main/java/com/example/ui/theme/Color.kt|\
+              app/src/main/java/com/example/ui/theme/Theme.kt|\
+              app/src/main/java/com/example/ui/theme/Type.kt|\
+              app/src/main/java/com/example/update/AppUpdateManager.kt|\
+              app/src/main/java/com/example/util/AppIconCache.kt|\
+              app/src/main/java/com/example/util/LiveSpeedMonitor.kt|\
+              app/src/main/java/com/example/util/NotificationActionReceiver.kt|\
+              app/src/main/java/com/example/util/SmartAlertNotifier.kt) ;;
+              *)
+                echo "Removing orphaned legacy file: $f"
+                rm -f "$f"
+                ;;
+            esac
+          done < <(find app/src/main/java -type f)
+          find app/src/main/java -type d -empty -delete
 
           ./gradlew assembleRelease --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
 
