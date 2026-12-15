@@ -52,6 +52,9 @@ import com.example.model.AppStrings
 import com.example.model.AppThemeMode
 import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
+import com.example.ui.components.AnimatedMetricValue
+import com.example.ui.components.BentoProgressTrack
+import com.example.ui.components.LivePulseDot
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryHairlineDivider
@@ -148,6 +151,116 @@ fun SettingsScreen(
             },
             leftContentDescription = AppStrings.backToPrevious(appLanguage)
         )
+
+        // 0. Bento Quick-Status Summary Strip
+        val planLimitBytes = (quota.planLimitGB * 1024L * 1024L * 1024L).toLong().coerceAtLeast(1L)
+        val usedFraction = (quota.usedBytes.toDouble() / planLimitBytes.toDouble()).toFloat().coerceIn(0f, 1f)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimensions.screenPaddingHorizontal),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LuxuryCard(
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("settings_bento_plan"),
+                cornerRadius = 20.dp,
+                contentPadding = PaddingValues(14.dp),
+                onClick = {
+                    haptics.performConfirm()
+                    showPlanConfigSheet = true
+                }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LuxuryIconBadge(
+                        icon = Icons.Default.PieChart,
+                        contentDescription = null,
+                        size = 26.dp,
+                        iconSize = 14.dp,
+                        shape = CircleShape
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = AppStrings.monthlyPlanTitle(appLanguage),
+                        color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                AnimatedMetricValue(
+                    text = FormatUtils.formatGb(quota.planLimitGB),
+                    color = theme.textPrimary,
+                    fontFamily = HyperMonoFontFamily,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                BentoProgressTrack(
+                    fraction = usedFraction,
+                    fillColor = theme.accentPrimary,
+                    height = 4.dp
+                )
+            }
+
+            LuxuryCard(
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("settings_bento_status"),
+                cornerRadius = 20.dp,
+                contentPadding = PaddingValues(14.dp),
+                onClick = {
+                    haptics.performSegmentSwitch()
+                    if (!hasUsagePerm) {
+                        onRequestUsagePermission()
+                    } else {
+                        viewModel.togglePowerSavingMode(!powerSavingMode)
+                    }
+                }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LivePulseDot(
+                        color = if (hasUsagePerm) theme.statusSafe else theme.statusWarning,
+                        isActive = hasUsagePerm,
+                        size = 6.dp
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = AppStrings.usageAccess(appLanguage),
+                        color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                LuxuryBadgePill(
+                    text = if (hasUsagePerm) {
+                        if (powerSavingMode) (if (isArabic) "توفير الطاقة" else "Eco Active")
+                        else (if (isArabic) "مفعّل" else "Active")
+                    } else {
+                        AppStrings.grantPerm(appLanguage)
+                    },
+                    containerColor = if (hasUsagePerm) theme.statusSafe.copy(alpha = 0.14f) else theme.statusWarning.copy(alpha = 0.14f),
+                    contentColor = if (hasUsagePerm) theme.statusSafe else theme.statusWarning
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = AppStrings.daysRemaining(quota.daysRemaining, appLanguage),
+                    color = theme.textTertiary,
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
 
         // 1. Language & Appearance Card
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {

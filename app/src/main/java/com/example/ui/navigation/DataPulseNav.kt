@@ -3,15 +3,21 @@ package com.example.ui.navigation
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,8 +27,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -179,7 +189,9 @@ fun DataPulseApp(
                 AnimatedContent(
                     targetState = currentDestination,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(220)) + slideInVertically(animationSpec = tween(220)) { it / 28 }) togetherWith
+                        (fadeIn(animationSpec = tween(240)) +
+                            scaleIn(initialScale = 0.985f, animationSpec = tween(240)) +
+                            slideInVertically(animationSpec = tween(240)) { it / 32 }) togetherWith
                             fadeOut(animationSpec = tween(150))
                     },
                     label = "screen_animated_transition"
@@ -191,7 +203,8 @@ fun DataPulseApp(
                             onOpenAppInfo = onOpenAppInfo,
                             onNavigateToForecast = { navigateTo(NavDestination.FORECAST) },
                             onNavigateToRank = { navigateTo(NavDestination.RANK) },
-                            onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) }
+                            onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) },
+                            onNavigateToSpeed = { navigateTo(NavDestination.SPEED) }
                         )
                         NavDestination.USAGE -> AnalyticsScreen(
                             viewModel = viewModel,
@@ -285,6 +298,10 @@ fun ObsidianFloatingDock(
     }
 
     val dockShape = RoundedCornerShape(32.dp)
+    val selectedDockIndex = dockItems.indexOf(currentDestination)
+    val rimBorderBrush = Brush.verticalGradient(
+        colors = listOf(Color.White.copy(alpha = 0.24f), theme.dockBorder)
+    )
 
     Box(
         modifier = modifier
@@ -293,66 +310,123 @@ fun ObsidianFloatingDock(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = dimensions.bottomNavMaxWidth)
                 .shadow(
-                    elevation = 18.dp,
+                    elevation = 20.dp,
                     shape = dockShape,
-                    ambientColor = Color(0x45090D1A),
-                    spotColor = Color(0x55090D1A)
+                    ambientColor = Color(0x4A090D1A),
+                    spotColor = Color(0x60090D1A)
                 )
                 .clip(dockShape)
                 .background(theme.dockBackground)
-                .border(1.dp, theme.dockBorder, dockShape)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+                .border(1.dp, rimBorderBrush, dockShape)
+                .padding(horizontal = 8.dp, vertical = 7.dp)
         ) {
-            dockItems.forEach { destination ->
-                val isSelected = destination == currentDestination
-                val itemTint by animateColorAsState(
-                    targetValue = if (isSelected) theme.dockActiveTint else theme.dockInactiveTint,
-                    animationSpec = tween(180),
-                    label = "dock_item_tint"
-                )
-                val label = destination.getDockLabel(appLanguage)
+            val itemCount = dockItems.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / itemCount
+            val hasSelection = selectedDockIndex >= 0
+            val safeIndex = selectedDockIndex.coerceIn(0, itemCount - 1)
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * safeIndex,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+                label = "dock_sliding_pill"
+            )
+            val indicatorAlpha by animateFloatAsState(
+                targetValue = if (hasSelection) 1f else 0f,
+                animationSpec = tween(200),
+                label = "dock_pill_alpha"
+            )
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .tactileSpringPress(
-                            pressedScale = 0.92f,
-                            onClick = {
-                                haptics.performSegmentSwitch()
-                                onSelectDestination(destination)
-                            }
+            // Sliding glowing halo capsule behind active dock item
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .height(48.dp)
+                    .graphicsLayer { alpha = indicatorAlpha }
+                    .padding(horizontal = 3.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                theme.dockActiveTint.copy(alpha = 0.24f),
+                                theme.dockActiveTint.copy(alpha = 0.10f)
+                            )
                         )
-                        .padding(vertical = 4.dp)
-                        .testTag(destination.tag),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = label,
-                        tint = itemTint,
-                        modifier = Modifier.size(21.dp)
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = label,
-                        color = itemTint,
-                        fontFamily = HyperDisplayFontFamily,
-                        fontSize = 10.5.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                    .border(
+                        width = 0.8.dp,
+                        color = theme.dockActiveTint.copy(alpha = 0.38f),
+                        shape = RoundedCornerShape(24.dp)
                     )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                dockItems.forEach { destination ->
+                    val isSelected = destination == currentDestination
+                    val itemTint by animateColorAsState(
+                        targetValue = if (isSelected) Color.White else theme.dockInactiveTint,
+                        animationSpec = tween(180),
+                        label = "dock_item_tint"
+                    )
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) theme.dockActiveTint else theme.dockInactiveTint,
+                        animationSpec = tween(180),
+                        label = "dock_icon_tint"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.12f else 1f,
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+                        label = "dock_icon_scale"
+                    )
+                    val label = destination.getDockLabel(appLanguage)
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .tactileSpringPress(
+                                pressedScale = 0.92f,
+                                onClick = {
+                                    haptics.performSegmentSwitch()
+                                    onSelectDestination(destination)
+                                }
+                            )
+                            .padding(vertical = 4.dp)
+                            .testTag(destination.tag),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = destination.icon,
+                            contentDescription = label,
+                            tint = iconTint,
+                            modifier = Modifier
+                                .size(21.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = label,
+                            color = itemTint,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

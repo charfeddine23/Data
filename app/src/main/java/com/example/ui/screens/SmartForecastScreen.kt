@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.DataUsage
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timeline
@@ -37,9 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +49,8 @@ import com.example.model.AppStrings
 import com.example.model.ForecastStatus
 import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
+import com.example.ui.components.AnimatedMetricValue
+import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.ConcentricDottedRadialGauge
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
@@ -190,6 +191,10 @@ fun SmartForecastScreen(
 
         // 2. Burn Rate & Safe Daily Runway Dual Cards
         item(key = "forecast_two_cards") {
+            val burnRatio = (dataForecast.dailyBurnRateBytes.toFloat() /
+                dataForecast.recommendedSafeDailyBytes.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+            val burnAccent = if (dataForecast.burnRateVelocityRatio > 1.05f) theme.statusWarning else theme.accentPrimary
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -221,14 +226,12 @@ fun SmartForecastScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(
+                    AnimatedMetricValue(
                         text = dataForecast.dailyBurnRateFormatted(appLanguage),
                         color = theme.textPrimary,
                         fontFamily = HyperMonoFontFamily,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -242,6 +245,12 @@ fun SmartForecastScreen(
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    BentoProgressTrack(
+                        fraction = burnRatio,
+                        fillColor = burnAccent,
+                        height = 4.dp
                     )
                 }
 
@@ -270,14 +279,12 @@ fun SmartForecastScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(
+                    AnimatedMetricValue(
                         text = dataForecast.recommendedSafeDailyFormatted(appLanguage),
                         color = theme.textPrimary,
                         fontFamily = HyperMonoFontFamily,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -286,6 +293,91 @@ fun SmartForecastScreen(
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    BentoProgressTrack(
+                        fraction = runwayFraction,
+                        fillColor = theme.statusSafe,
+                        height = 4.dp
+                    )
+                }
+            }
+        }
+
+        // 2b. Compact Bento Quick-Summary Strip (Remaining Allowance & Projected End Balance)
+        item(key = "forecast_bento_strip") {
+            val projectedUsageRemaining = dataForecast.dailyBurnRateBytes * dataForecast.daysRemainingInCycle.toLong()
+            val projectedMarginBytes = quota.remainingBytes - projectedUsageRemaining
+            val isSurplus = projectedMarginBytes >= 0L
+            val absMarginBytes = kotlin.math.abs(projectedMarginBytes)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = dimensions.screenPaddingHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LuxuryCard(
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 18.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.DataUsage,
+                            contentDescription = null,
+                            tint = theme.accentPrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = AppStrings.remaining(appLanguage),
+                            color = theme.textSecondary,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    AnimatedMetricValue(
+                        text = FormatUtils.formatBytes(quota.remainingBytes),
+                        color = theme.textPrimary,
+                        fontFamily = HyperMonoFontFamily,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                LuxuryCard(
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 18.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.EventAvailable,
+                            contentDescription = null,
+                            tint = if (isSurplus) theme.statusSafe else theme.statusWarning,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isArabic) "توقع نهاية الدورة" else "Cycle Margin",
+                            color = theme.textSecondary,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    AnimatedMetricValue(
+                        text = (if (isSurplus) "+" else "-") + FormatUtils.formatBytes(absMarginBytes),
+                        color = if (isSurplus) theme.statusSafe else theme.statusWarning,
+                        fontFamily = HyperMonoFontFamily,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -326,23 +418,11 @@ fun SmartForecastScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(theme.ringTrack)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(dataForecast.cycleProgressPercent.coerceAtLeast(0.04f))
-                                .height(8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(listOf(theme.accentPrimary, theme.accentBright))
-                                )
-                        )
-                    }
+                    BentoProgressTrack(
+                        fraction = dataForecast.cycleProgressPercent.coerceAtLeast(0.04f),
+                        fillColor = theme.accentPrimary,
+                        height = 8.dp
+                    )
 
                     Spacer(modifier = Modifier.height(14.dp))
                     LuxuryHairlineDivider()

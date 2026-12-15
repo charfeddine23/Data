@@ -23,12 +23,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -60,10 +62,14 @@ import com.example.model.AppStrings
 import com.example.model.FormatUtils
 import com.example.model.NetworkType
 import com.example.ui.MainViewModel
+import com.example.ui.components.AnimatedMetricValue
+import com.example.ui.components.BentoProgressTrack
+import com.example.ui.components.LivePulseDot
 import com.example.ui.components.LiveTrafficSparklineCard
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
+import com.example.ui.components.LuxuryIconBadge
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
@@ -208,6 +214,82 @@ fun SpeedMeterScreen(
             }
         }
 
+        // 2b. Compact Bento Upload & Peak Download Pair
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = dimensions.screenPaddingHorizontal),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LuxuryCard(
+                modifier = Modifier.weight(1f),
+                cornerRadius = 20.dp,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LuxuryIconBadge(
+                        icon = Icons.Default.ArrowUpward,
+                        contentDescription = null,
+                        size = 26.dp,
+                        iconSize = 14.dp,
+                        tintColor = theme.chartSparkline,
+                        shape = CircleShape
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = AppStrings.upload(appLanguage),
+                        color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                AnimatedMetricValue(
+                    text = speedSample.uploadFormatted,
+                    color = theme.textPrimary,
+                    fontFamily = HyperMonoFontFamily,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            LuxuryCard(
+                modifier = Modifier.weight(1f),
+                cornerRadius = 20.dp,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LuxuryIconBadge(
+                        icon = Icons.Default.TrendingUp,
+                        contentDescription = null,
+                        size = 26.dp,
+                        iconSize = 14.dp,
+                        tintColor = theme.accentPrimary,
+                        shape = CircleShape
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = AppStrings.peak(appLanguage),
+                        color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                AnimatedMetricValue(
+                    text = FormatUtils.formatSpeed(speedSample.peakDownloadBps),
+                    color = theme.textPrimary,
+                    fontFamily = HyperMonoFontFamily,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
         // 3. Live Network Traffic Area Sparkline Card (matching Screen 3 middle card)
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LiveTrafficSparklineCard(
@@ -250,7 +332,7 @@ fun SpeedMeterScreen(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    AnimatedMetricValue(
                         text = "$utilPct%",
                         color = theme.accentPrimary,
                         fontFamily = HyperMonoFontFamily,
@@ -259,25 +341,11 @@ fun SpeedMeterScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(7.dp)
-                        .clip(CircleShape)
-                        .background(theme.ringTrack)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(utilization.coerceAtLeast(0.04f))
-                            .height(7.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(theme.accentPrimary, theme.accentBright)
-                                )
-                            )
-                    )
-                }
+                BentoProgressTrack(
+                    fraction = utilization.coerceAtLeast(0.04f),
+                    fillColor = theme.accentPrimary,
+                    height = 7.dp
+                )
             }
         }
     }
@@ -356,26 +424,36 @@ private fun NetworkModuleShowcaseBanner(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
-                    Text(
+                    AnimatedMetricValue(
                         text = downloadFormatted,
                         color = theme.textPrimary,
                         fontFamily = HyperMonoFontFamily,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        text = if (isOffline) AppStrings.disconnected(appLanguage) else connectionName,
-                        color = theme.textSecondary,
-                        fontFamily = HyperDisplayFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LivePulseDot(
+                            color = if (isOffline) theme.statusDanger else theme.statusSafe,
+                            isActive = !isOffline,
+                            size = 6.dp
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = if (isOffline) AppStrings.disconnected(appLanguage) else connectionName,
+                            color = theme.textSecondary,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
             Box(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 40.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(CircleShape)
                     .background(theme.cardBackground)
                     .border(1.dp, theme.borderColor, CircleShape)

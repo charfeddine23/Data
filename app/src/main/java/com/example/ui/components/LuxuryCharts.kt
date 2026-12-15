@@ -1,10 +1,16 @@
 package com.example.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,16 +27,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -42,8 +49,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,9 +91,19 @@ fun ConcentricDottedRadialGauge(
         animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
         label = "radial_gauge_progress"
     )
+    val glowTransition = rememberInfiniteTransition(label = "gauge_ambient_glow")
+    val glowAlpha by glowTransition.animateFloat(
+        initialValue = if (theme.isDark) 0.14f else 0.10f,
+        targetValue = if (theme.isDark) 0.24f else 0.18f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glow_alpha"
+    )
 
     Box(
-        modifier = modifier.size(236.dp),
+        modifier = modifier.size(242.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -90,6 +111,21 @@ fun ConcentricDottedRadialGauge(
             val outerDotRadius = size.minDimension * 0.455f
             val mainRingRadius = size.minDimension * 0.375f
             val innerDashRadius = size.minDimension * 0.325f
+
+            // 0. Soft Ambient Radial Glow behind the hero gauge
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        statusColor.copy(alpha = glowAlpha),
+                        theme.accentPrimary.copy(alpha = glowAlpha * 0.55f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = size.minDimension * 0.52f
+                ),
+                radius = size.minDimension * 0.52f,
+                center = center
+            )
 
             // 1. Outer orbit of 40 crisp circular dots
             val totalDots = 40
@@ -99,7 +135,7 @@ fun ConcentricDottedRadialGauge(
                 val x = center.x + (outerDotRadius * cos(angleRad)).toFloat()
                 val y = center.y + (outerDotRadius * sin(angleRad)).toFloat()
                 val isLit = i < litDots
-                val dotColor = if (isLit) theme.accentPrimary.copy(alpha = 0.72f) else theme.ringDotLit.copy(alpha = 0.25f)
+                val dotColor = if (isLit) theme.accentPrimary.copy(alpha = 0.78f) else theme.ringDotLit.copy(alpha = 0.25f)
                 val dotRadius = if (i % 10 == 0) 3.4.dp.toPx() else 2.4.dp.toPx()
                 drawCircle(color = dotColor, radius = dotRadius, center = Offset(x, y))
             }
@@ -115,9 +151,9 @@ fun ConcentricDottedRadialGauge(
                 )
             )
 
-            // 3. Main ring background + active Electric Blue progress arc
+            // 3. Main ring background + active Electric Blue progress arc + luminous tip orb
             drawCircle(
-                color = theme.cardBackground.copy(alpha = if (theme.isDark) 0.5f else 0.82f),
+                color = theme.cardBackground.copy(alpha = if (theme.isDark) 0.56f else 0.86f),
                 radius = mainRingRadius,
                 center = center
             )
@@ -138,7 +174,20 @@ fun ConcentricDottedRadialGauge(
                     useCenter = false,
                     topLeft = Offset(center.x - mainRingRadius, center.y - mainRingRadius),
                     size = Size(mainRingRadius * 2f, mainRingRadius * 2f),
-                    style = Stroke(width = 5.5.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                )
+                val tipAngleRad = ((-90f + animatedProgress * 360f) * PI / 180.0)
+                val tipX = center.x + (mainRingRadius * cos(tipAngleRad)).toFloat()
+                val tipY = center.y + (mainRingRadius * sin(tipAngleRad)).toFloat()
+                drawCircle(
+                    color = theme.accentBright.copy(alpha = 0.35f),
+                    radius = 7.dp.toPx(),
+                    center = Offset(tipX, tipY)
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = 3.dp.toPx(),
+                    center = Offset(tipX, tipY)
                 )
             }
         }
@@ -164,14 +213,12 @@ fun ConcentricDottedRadialGauge(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
+            AnimatedMetricValue(
                 text = heroValue,
                 color = theme.textPrimary,
                 fontFamily = HyperDisplayFontFamily,
                 fontSize = 31.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.6).sp,
-                maxLines = 1
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = subtitle,
@@ -229,12 +276,26 @@ fun SegmentedArchGauge(
             val innerR = size.minDimension * 0.305f
             val litCount = (totalSegments * animatedFraction).roundToInt()
 
-            // 16 thick capsule-like arc segments
+            // Soft ambient halo behind arch
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        theme.accentPrimary.copy(alpha = if (theme.isDark) 0.16f else 0.11f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = size.minDimension * 0.56f
+                ),
+                radius = size.minDimension * 0.56f,
+                center = center
+            )
+
+            // 16 thick capsule-like arc segments with smooth gradient
             for (i in 0 until totalSegments) {
                 val segStart = startAngle + i * segmentPitch
                 val isLit = i < litCount
                 val segColor = if (isLit) {
-                    if (i % 2 == 0) theme.accentPrimary else theme.accentBright
+                    lerp(theme.accentPrimary, theme.accentBright, i.toFloat() / totalSegments.toFloat())
                 } else {
                     if (theme.isDark) theme.wellBackground else Color.White.copy(alpha = 0.85f)
                 }
@@ -278,14 +339,12 @@ fun SegmentedArchGauge(
                 maxLines = 1
             )
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
+            AnimatedMetricValue(
                 text = centerValue,
                 color = theme.textPrimary,
                 fontFamily = HyperDisplayFontFamily,
                 fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-                maxLines = 1
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = bottomCaption,
@@ -318,6 +377,24 @@ fun DualSeriesGridChartCard(
 ) {
     val theme = LocalLuxuryTheme.current
 
+    val normPrimary = remember(primarySeries) {
+        when {
+            primarySeries.isEmpty() -> List(6) { 0f }
+            primarySeries.size == 1 -> listOf(primarySeries[0], primarySeries[0])
+            else -> primarySeries
+        }
+    }
+    val normSecondary = remember(secondarySeries) {
+        when {
+            secondarySeries.isEmpty() -> List(6) { 0f }
+            secondarySeries.size == 1 -> listOf(secondarySeries[0], secondarySeries[0])
+            else -> secondarySeries
+        }
+    }
+    val pointCount = normPrimary.size.coerceAtLeast(2)
+    var scrubbedIndex by remember(normPrimary, normSecondary) { mutableStateOf<Int?>(null) }
+    var canvasWidthPx by remember { mutableFloatStateOf(1f) }
+
     LuxuryCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 22.dp,
@@ -335,12 +412,23 @@ fun DualSeriesGridChartCard(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             )
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = null,
-                tint = theme.textTertiary,
-                modifier = Modifier.size(16.dp)
-            )
+            val activeIdx = scrubbedIndex
+            if (activeIdx != null && activeIdx in normPrimary.indices) {
+                val pVal = normPrimary.getOrElse(activeIdx) { 0f }
+                val sVal = normSecondary.getOrElse(activeIdx) { 0f }
+                LuxuryBadgePill(
+                    text = "${FormatUtils.formatDecimal(pVal, 1)} / ${FormatUtils.formatDecimal(sVal, 1)} MB",
+                    containerColor = theme.accentSoftPill,
+                    contentColor = theme.accentPrimary
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = null,
+                    tint = theme.textTertiary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -350,14 +438,12 @@ fun DualSeriesGridChartCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.width(86.dp)) {
-                Text(
+                AnimatedMetricValue(
                     text = headlineValue,
                     color = theme.textPrimary,
                     fontFamily = HyperMonoFontFamily,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = headlineUnit,
@@ -375,6 +461,29 @@ fun DualSeriesGridChartCard(
                 modifier = Modifier
                     .weight(1f)
                     .height(104.dp)
+                    .onSizeChanged { canvasWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+                    .pointerInput(pointCount) {
+                        detectTapGestures { offset ->
+                            val frac = (offset.x / canvasWidthPx).coerceIn(0f, 1f)
+                            val idx = (frac * (pointCount - 1)).roundToInt().coerceIn(0, pointCount - 1)
+                            scrubbedIndex = if (scrubbedIndex == idx) null else idx
+                        }
+                    }
+                    .pointerInput(pointCount) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { offset ->
+                                val frac = (offset.x / canvasWidthPx).coerceIn(0f, 1f)
+                                scrubbedIndex = (frac * (pointCount - 1)).roundToInt().coerceIn(0, pointCount - 1)
+                            },
+                            onHorizontalDrag = { change, _ ->
+                                change.consume()
+                                val frac = (change.position.x / canvasWidthPx).coerceIn(0f, 1f)
+                                scrubbedIndex = (frac * (pointCount - 1)).roundToInt().coerceIn(0, pointCount - 1)
+                            },
+                            onDragEnd = { scrubbedIndex = null },
+                            onDragCancel = { scrubbedIndex = null }
+                        )
+                    }
             ) {
                 val w = size.width
                 val h = size.height
@@ -401,16 +510,6 @@ fun DualSeriesGridChartCard(
                     )
                 }
 
-                val normPrimary = when {
-                    primarySeries.isEmpty() -> List(6) { 0f }
-                    primarySeries.size == 1 -> listOf(primarySeries[0], primarySeries[0])
-                    else -> primarySeries
-                }
-                val normSecondary = when {
-                    secondarySeries.isEmpty() -> List(6) { 0f }
-                    secondarySeries.size == 1 -> listOf(secondarySeries[0], secondarySeries[0])
-                    else -> secondarySeries
-                }
                 val maxVal = (normPrimary + normSecondary).maxOrNull()?.coerceAtLeast(0.05f) ?: 1f
 
                 fun drawCurve(points: List<Float>, lineColor: Color) {
@@ -440,21 +539,26 @@ fun DualSeriesGridChartCard(
                 drawCurve(normSecondary, theme.chartSecondary)
                 drawCurve(normPrimary, theme.accentPrimary)
 
-                // Highlight marker near right end only when primary series has actual usage
-                if (normPrimary.size >= 2 && normPrimary.any { it > 0f }) {
-                    val idx = (normPrimary.size - 2).coerceAtLeast(0)
+                val markerIdx = scrubbedIndex ?: if (normPrimary.any { it > 0f }) (normPrimary.size - 2).coerceAtLeast(0) else null
+                if (markerIdx != null && markerIdx in normPrimary.indices) {
                     val stepX = w / (normPrimary.size - 1).coerceAtLeast(1)
-                    val x = idx * stepX
-                    val norm = (normPrimary[idx] / maxVal).coerceIn(0.04f, 0.92f)
-                    val y = h - norm * h * 0.82f - h * 0.08f
+                    val x = markerIdx * stepX
+                    val pNorm = (normPrimary[markerIdx] / maxVal).coerceIn(0.04f, 0.92f)
+                    val pY = h - pNorm * h * 0.82f - h * 0.08f
                     drawLine(
-                        color = theme.accentPrimary.copy(alpha = 0.35f),
+                        color = theme.accentPrimary.copy(alpha = if (scrubbedIndex != null) 0.55f else 0.35f),
                         start = Offset(x, 0f),
                         end = Offset(x, h),
                         strokeWidth = 1.2.dp.toPx()
                     )
-                    drawCircle(color = theme.cardBackground, radius = 4.dp.toPx(), center = Offset(x, y))
-                    drawCircle(color = theme.accentPrimary, radius = 2.6.dp.toPx(), center = Offset(x, y))
+                    if (scrubbedIndex != null && markerIdx in normSecondary.indices) {
+                        val sNorm = (normSecondary[markerIdx] / maxVal).coerceIn(0.04f, 0.92f)
+                        val sY = h - sNorm * h * 0.82f - h * 0.08f
+                        drawCircle(color = theme.cardBackground, radius = 4.2.dp.toPx(), center = Offset(x, sY))
+                        drawCircle(color = theme.chartSecondary, radius = 2.8.dp.toPx(), center = Offset(x, sY))
+                    }
+                    drawCircle(color = theme.cardBackground, radius = 4.5.dp.toPx(), center = Offset(x, pY))
+                    drawCircle(color = theme.accentPrimary, radius = 2.8.dp.toPx(), center = Offset(x, pY))
                 }
             }
         }
@@ -534,6 +638,16 @@ fun LiveTrafficSparklineCard(
 ) {
     val theme = LocalLuxuryTheme.current
     val isArabic = (appLanguage == AppLanguage.ARABIC)
+    val points = remember(samples) {
+        when {
+            samples.size >= 2 -> samples
+            samples.size == 1 -> listOf(samples[0], samples[0])
+            else -> List(6) { 0f }
+        }
+    }
+    var scrubbedIndex by remember { mutableStateOf<Int?>(null) }
+    var sparkWidthPx by remember { mutableFloatStateOf(1f) }
+    val isLive = (samples.lastOrNull() ?: 0f) > 0.001f
 
     LuxuryCard(
         modifier = modifier.fillMaxWidth(),
@@ -545,19 +659,37 @@ fun LiveTrafficSparklineCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = cardTitle,
-                color = theme.textSecondary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = null,
-                tint = theme.textTertiary,
-                modifier = Modifier.size(16.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LivePulseDot(
+                    color = if (isLive) theme.statusSafe else theme.textTertiary,
+                    isActive = isLive,
+                    size = 7.dp
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = cardTitle,
+                    color = theme.textSecondary,
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            val activeIdx = scrubbedIndex
+            if (activeIdx != null && activeIdx in points.indices) {
+                val sampleBps = points[activeIdx] * 1_000_000.0
+                LuxuryBadgePill(
+                    text = FormatUtils.formatSpeed(sampleBps),
+                    containerColor = theme.chartSparkline.copy(alpha = if (theme.isDark) 0.24f else 0.14f),
+                    contentColor = theme.chartSparkline
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = null,
+                    tint = theme.textTertiary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -584,14 +716,12 @@ fun LiveTrafficSparklineCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(
+                    AnimatedMetricValue(
                         text = primarySpeed,
                         color = theme.textPrimary,
                         fontFamily = HyperMonoFontFamily,
                         fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -633,15 +763,33 @@ fun LiveTrafficSparklineCard(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        val points = when {
-            samples.size >= 2 -> samples
-            samples.size == 1 -> listOf(samples[0], samples[0])
-            else -> List(6) { 0f }
-        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(86.dp)
+                .onSizeChanged { sparkWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+                .pointerInput(points.size) {
+                    detectTapGestures { offset ->
+                        val frac = (offset.x / sparkWidthPx).coerceIn(0f, 1f)
+                        val idx = (frac * (points.size - 1)).roundToInt().coerceIn(0, points.size - 1)
+                        scrubbedIndex = if (scrubbedIndex == idx) null else idx
+                    }
+                }
+                .pointerInput(points.size) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            val frac = (offset.x / sparkWidthPx).coerceIn(0f, 1f)
+                            scrubbedIndex = (frac * (points.size - 1)).roundToInt().coerceIn(0, points.size - 1)
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val frac = (change.position.x / sparkWidthPx).coerceIn(0f, 1f)
+                            scrubbedIndex = (frac * (points.size - 1)).roundToInt().coerceIn(0, points.size - 1)
+                        },
+                        onDragEnd = { scrubbedIndex = null },
+                        onDragCancel = { scrubbedIndex = null }
+                    )
+                }
         ) {
             val w = size.width
             val h = size.height
@@ -685,6 +833,20 @@ fun LiveTrafficSparklineCard(
                 color = theme.chartSparkline,
                 style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
+
+            val activeIdx = scrubbedIndex
+            if (activeIdx != null && activeIdx in coords.indices) {
+                val pt = coords[activeIdx]
+                drawLine(
+                    color = theme.chartSparkline.copy(alpha = 0.55f),
+                    start = Offset(pt.x, 0f),
+                    end = Offset(pt.x, h),
+                    strokeWidth = 1.4.dp.toPx()
+                )
+                drawCircle(color = theme.chartSparkline.copy(alpha = 0.26f), radius = 7.dp.toPx(), center = pt)
+                drawCircle(color = theme.cardBackground, radius = 4.dp.toPx(), center = pt)
+                drawCircle(color = theme.chartSparkline, radius = 2.6.dp.toPx(), center = pt)
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))

@@ -1,11 +1,22 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +24,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -55,16 +68,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.LocalLuxuryTheme
-import com.example.ui.theme.PeriwinkleBlue
-import com.example.ui.theme.PeriwinkleBlueBright
 
 fun Modifier.tactileSpringPress(
     pressedScale: Float = 0.96f,
@@ -99,15 +112,24 @@ fun Modifier.tactileSpringPress(
 fun LuxuryCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 22.dp,
-    elevation: Dp = 6.dp,
+    elevation: Dp = 8.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
     containerColor: Color? = null,
+    highlightBorder: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val theme = LocalLuxuryTheme.current
     val shape = RoundedCornerShape(cornerRadius)
     val bg = containerColor ?: theme.cardBackground
+    val topSpec = highlightBorder ?: if (theme.isDark) {
+        Color.White.copy(alpha = 0.14f)
+    } else {
+        Color.White.copy(alpha = 0.92f)
+    }
+    val borderBrush = Brush.verticalGradient(
+        colors = listOf(topSpec, theme.borderColor)
+    )
     val baseMod = modifier
         .shadow(
             elevation = elevation,
@@ -117,7 +139,7 @@ fun LuxuryCard(
         )
         .clip(shape)
         .background(bg)
-        .border(width = 1.dp, color = theme.borderColor, shape = shape)
+        .border(width = 1.dp, brush = borderBrush, shape = shape)
         .then(
             if (onClick != null) {
                 Modifier.tactileSpringPress(pressedScale = 0.985f, onClick = onClick)
@@ -402,61 +424,75 @@ fun LuxurySegmentedControl(
 ) {
     val theme = LocalLuxuryTheme.current
     val outerShape = RoundedCornerShape(16.dp)
-
-    Row(
+    val count = options.size.coerceAtLeast(1)
+    val safeSelected = selectedIndex.coerceIn(0, count - 1)
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(outerShape)
             .background(theme.wellBackground)
             .border(1.dp, theme.borderColor, outerShape)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(4.dp)
     ) {
-        options.forEachIndexed { index, label ->
-            val isSelected = index == selectedIndex
-            val pillBg by animateColorAsState(
-                targetValue = if (isSelected) theme.cardBackground else Color.Transparent,
-                animationSpec = tween(180),
-                label = "seg_bg"
-            )
-            val textColor by animateColorAsState(
-                targetValue = if (isSelected) theme.accentPrimary else theme.textSecondary,
-                animationSpec = tween(180),
-                label = "seg_fg"
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 40.dp)
-                    .then(
-                        if (isSelected) {
-                            Modifier.shadow(
-                                elevation = 2.dp,
-                                shape = RoundedCornerShape(12.dp),
-                                ambientColor = theme.cardShadowColor,
-                                spotColor = theme.cardShadowColor
-                            )
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(pillBg)
-                    .tactileSpringPress(pressedScale = 0.96f) { onSelect(index) }
-                    .then(optionModifier?.invoke(index) ?: Modifier)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    color = textColor,
-                    fontFamily = HyperDisplayFontFamily,
-                    fontSize = 12.5.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        val segmentWidth = maxWidth / count
+        val indicatorOffset by animateDpAsState(
+            targetValue = segmentWidth * safeSelected,
+            animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMedium),
+            label = "segmented_sliding_pill"
+        )
+
+        // Sliding elevated capsule behind active item
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(segmentWidth)
+                .height(40.dp)
+                .shadow(
+                    elevation = 3.dp,
+                    shape = RoundedCornerShape(12.dp),
+                    ambientColor = theme.cardShadowColor,
+                    spotColor = theme.cardShadowColor
                 )
+                .clip(RoundedCornerShape(12.dp))
+                .background(theme.cardBackground)
+                .border(
+                    width = 0.75.dp,
+                    color = if (theme.isDark) Color.White.copy(alpha = 0.12f) else theme.borderColor,
+                    shape = RoundedCornerShape(12.dp)
+                )
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { index, label ->
+                val isSelected = index == safeSelected
+                val textColor by animateColorAsState(
+                    targetValue = if (isSelected) theme.accentPrimary else theme.textSecondary,
+                    animationSpec = tween(180),
+                    label = "seg_fg"
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .tactileSpringPress(pressedScale = 0.96f) { onSelect(index) }
+                        .then(optionModifier?.invoke(index) ?: Modifier)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = textColor,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 12.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -629,3 +665,125 @@ fun LuxuryHairlineDivider(modifier: Modifier = Modifier) {
         color = theme.dividerColor
     )
 }
+
+@Composable
+fun LivePulseDot(
+    color: Color,
+    modifier: Modifier = Modifier,
+    isActive: Boolean = true,
+    size: Dp = 8.dp
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "live_pulse_dot")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (isActive) 2.2f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pulse_scale"
+    )
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = if (isActive) 0.55f else 0f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pulse_alpha"
+    )
+
+    Box(
+        modifier = modifier.size(size * 2.2f),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isActive) {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                        alpha = pulseAlpha
+                    }
+                    .clip(CircleShape)
+                    .background(color)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(color)
+        )
+    }
+}
+
+@Composable
+fun AnimatedMetricValue(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    fontFamily: FontFamily = HyperDisplayFontFamily,
+    fontWeight: FontWeight = FontWeight.Bold
+) {
+    AnimatedContent(
+        targetState = text,
+        transitionSpec = {
+            (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 4 }) togetherWith
+                (fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 4 })
+        },
+        modifier = modifier,
+        label = "animated_metric_value"
+    ) { value ->
+        Text(
+            text = value,
+            color = color,
+            fontFamily = fontFamily,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun BentoProgressTrack(
+    fraction: Float,
+    fillColor: Color,
+    modifier: Modifier = Modifier,
+    height: Dp = 5.dp,
+    trackColor: Color? = null
+) {
+    val theme = LocalLuxuryTheme.current
+    val animated by animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "bento_progress_track"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(CircleShape)
+            .background(trackColor ?: theme.ringTrack.copy(alpha = 0.7f))
+    ) {
+        if (animated > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(animated.coerceAtLeast(0.03f))
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(fillColor, fillColor.copy(alpha = 0.78f))
+                        )
+                    )
+            )
+        }
+    }
+}
+

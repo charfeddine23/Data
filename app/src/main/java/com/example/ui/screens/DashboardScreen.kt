@@ -55,8 +55,11 @@ import com.example.model.FormatUtils
 import com.example.model.NetworkType
 import com.example.model.QuotaStatus
 import com.example.ui.MainViewModel
+import com.example.ui.components.AnimatedMetricValue
 import com.example.ui.components.AppInspectorBottomSheet
+import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.ConcentricDottedRadialGauge
+import com.example.ui.components.LivePulseDot
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryDashboardHeader
@@ -86,6 +89,7 @@ fun DashboardScreen(
     onNavigateToForecast: () -> Unit,
     onNavigateToRank: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
+    onNavigateToSpeed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val speedSample by viewModel.speedSample.collectAsStateWithLifecycle()
@@ -283,14 +287,68 @@ fun DashboardScreen(
                 }
             }
 
-            // 2. Hero Concentric Dotted Radial Ring Gauge + Electric Blue Pill CTA
+            // 2. Live Speed Telemetry Pill + Hero Concentric Dotted Radial Ring Gauge + Electric Blue Pill CTA
             item(key = "hero_radial_gauge") {
+                val isOnline = speedSample.connectionType != NetworkType.OFFLINE
+                val pingLabel = if (isOnline && speedSample.pingMs >= 0L) {
+                    " · ${speedSample.pingMs} ${AppStrings.ms(appLanguage)}"
+                } else {
+                    ""
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = dimensions.screenPaddingHorizontal),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(CircleShape)
+                            .background(theme.cardBackground)
+                            .border(1.dp, theme.borderColor, CircleShape)
+                            .tactileSpringPress(pressedScale = 0.96f) {
+                                haptics.performSegmentSwitch()
+                                onNavigateToSpeed()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag("dashboard_live_speed_pill"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LivePulseDot(
+                            color = if (isOnline) theme.statusSafe else theme.statusDanger,
+                            isActive = isOnline,
+                            size = 7.dp
+                        )
+                        AnimatedMetricValue(
+                            text = if (isOnline) speedSample.downloadFormatted else AppStrings.disconnected(appLanguage),
+                            color = theme.textPrimary,
+                            fontSize = 13.sp,
+                            fontFamily = HyperMonoFontFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (pingLabel.isNotEmpty()) {
+                            Text(
+                                text = pingLabel,
+                                color = theme.textSecondary,
+                                fontFamily = HyperMonoFontFamily,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = AppStrings.navSpeed(appLanguage),
+                            tint = theme.textTertiary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     ConcentricDottedRadialGauge(
                         progressFraction = healthFraction,
                         centerIcon = centerIcon,
@@ -315,15 +373,18 @@ fun DashboardScreen(
                 }
             }
 
-            // 3. Two-Column White Metric Summary Cards (matching Screen 1)
+            // 3. Two-Column Bento Metric Summary Cards
             item(key = "summary_two_cards") {
+                val totalTodayBytes = (usageSummary.mobileTodayBytes + usageSummary.wifiTodayBytes).coerceAtLeast(1L)
+                val mobileShare = (usageSummary.mobileTodayBytes.toFloat() / totalTodayBytes.toFloat()).coerceIn(0f, 1f)
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = dimensions.screenPaddingHorizontal),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Left Card: Today Cellular + Wi-Fi caption
+                    // Left Card: Today Cellular + Wi-Fi caption + share track
                     LuxuryCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = 22.dp,
@@ -353,14 +414,12 @@ fun DashboardScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(14.dp))
-                        Text(
+                        AnimatedMetricValue(
                             text = FormatUtils.formatBytes(usageSummary.mobileTodayBytes),
                             color = theme.textPrimary,
                             fontFamily = HyperMonoFontFamily,
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -372,9 +431,15 @@ fun DashboardScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        BentoProgressTrack(
+                            fraction = mobileShare,
+                            fillColor = theme.accentPrimary,
+                            height = 4.dp
+                        )
                     }
 
-                    // Right Card: Remaining Quota + Cycle Days caption
+                    // Right Card: Remaining Quota + Cycle Days caption + remaining track
                     LuxuryCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = 22.dp,
@@ -405,14 +470,12 @@ fun DashboardScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(14.dp))
-                        Text(
+                        AnimatedMetricValue(
                             text = FormatUtils.formatBytes(remainingBytes),
                             color = theme.textPrimary,
                             fontFamily = HyperMonoFontFamily,
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -423,6 +486,12 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        BentoProgressTrack(
+                            fraction = healthFraction,
+                            fillColor = statusColor,
+                            height = 4.dp
                         )
                     }
                 }

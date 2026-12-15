@@ -487,7 +487,7 @@ private fun SlimCyclePill(
     val theme = LocalLuxuryTheme.current
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clip(CircleShape)
             .background(theme.cardBackground)
             .border(1.dp, theme.borderColor, CircleShape)
