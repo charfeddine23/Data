@@ -201,8 +201,12 @@ fun DataPulseTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = Color.Transparent.toArgb()
-                window.navigationBarColor = Color.Transparent.toArgb()
+                if (android.os.Build.VERSION.SDK_INT < 35) {
+                    @Suppress("DEPRECATION")
+                    window.statusBarColor = Color.Transparent.toArgb()
+                    @Suppress("DEPRECATION")
+                    window.navigationBarColor = Color.Transparent.toArgb()
+                }
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = !luxuryStyle.isDark
                 insetsController.isAppearanceLightNavigationBars = !luxuryStyle.isDark

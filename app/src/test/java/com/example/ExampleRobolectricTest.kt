@@ -196,4 +196,33 @@ class ExampleRobolectricTest {
       assertEquals(false, config.alertEnabled)
     }
   }
+
+  @Test
+  fun `verify billing cycle days remaining clamps properly on days 29 to 31`() {
+    val repoClass = com.example.data.NetworkStatsRepository
+
+    // Feb 20 (non-leap 2025, 28 days), cycleStartDay = 31 -> reset Feb 28 -> 8 days remaining
+    val feb20 = java.util.Calendar.getInstance().apply {
+      set(2025, java.util.Calendar.FEBRUARY, 20, 12, 0, 0)
+    }
+    assertEquals(8, repoClass.calculateDaysRemainingInCycle(31, feb20))
+
+    // Feb 28 (non-leap 2025, 28 days), cycleStartDay = 31 -> next reset Mar 31 -> 31 days remaining
+    val feb28 = java.util.Calendar.getInstance().apply {
+      set(2025, java.util.Calendar.FEBRUARY, 28, 12, 0, 0)
+    }
+    assertEquals(31, repoClass.calculateDaysRemainingInCycle(31, feb28))
+
+    // Jan 31 (31 days), cycleStartDay = 31 -> next reset Feb 28 (2025) -> 28 days remaining
+    val jan31 = java.util.Calendar.getInstance().apply {
+      set(2025, java.util.Calendar.JANUARY, 31, 12, 0, 0)
+    }
+    assertEquals(28, repoClass.calculateDaysRemainingInCycle(31, jan31))
+
+    // Apr 29 (30 days), cycleStartDay = 31 -> reset Apr 30 -> 1 day remaining
+    val apr29 = java.util.Calendar.getInstance().apply {
+      set(2025, java.util.Calendar.APRIL, 29, 12, 0, 0)
+    }
+    assertEquals(1, repoClass.calculateDaysRemainingInCycle(31, apr29))
+  }
 }

@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -131,13 +131,25 @@ fun AnalyticsScreen(
 
     val mobileSeries = remember(apps) {
         val top = apps.take(8)
-        if (top.isEmpty()) listOf(0.2f, 0.4f, 0.35f, 0.6f, 0.5f, 0.7f)
-        else top.reversed().map { (it.mobileBytes / (1024f * 1024f)).coerceAtLeast(0.5f) }
+        when {
+            top.isEmpty() -> emptyList()
+            top.size == 1 -> {
+                val mb = (top[0].mobileBytes / (1024f * 1024f)).coerceAtLeast(0f)
+                listOf(mb, mb)
+            }
+            else -> top.reversed().map { (it.mobileBytes / (1024f * 1024f)).coerceAtLeast(0f) }
+        }
     }
     val wifiSeries = remember(apps) {
         val top = apps.take(8)
-        if (top.isEmpty()) listOf(0.15f, 0.3f, 0.45f, 0.4f, 0.55f, 0.6f)
-        else top.reversed().map { (it.wifiBytes / (1024f * 1024f)).coerceAtLeast(0.5f) }
+        when {
+            top.isEmpty() -> emptyList()
+            top.size == 1 -> {
+                val mb = (top[0].wifiBytes / (1024f * 1024f)).coerceAtLeast(0f)
+                listOf(mb, mb)
+            }
+            else -> top.reversed().map { (it.wifiBytes / (1024f * 1024f)).coerceAtLeast(0f) }
+        }
     }
 
     val rangeLabel = when (timeRange) {
@@ -170,7 +182,7 @@ fun AnalyticsScreen(
                     leftContentDescription = AppStrings.backToPrevious(appLanguage),
                     rightAction = {
                         LuxuryCircleButton(
-                            icon = Icons.Default.HelpOutline,
+                            icon = Icons.AutoMirrored.Filled.HelpOutline,
                             contentDescription = "Tips",
                             onClick = {
                                 haptics.performSegmentSwitch()

@@ -186,11 +186,7 @@ class NetworkStatsRepository(private val context: Context) {
         if (!hasPhonePerm) return null
         return try {
             val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            val subTm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                tm?.createForSubscriptionId(subId)
-            } else {
-                tm
-            }
+            val subTm = tm?.createForSubscriptionId(subId)
             subTm?.subscriberId?.takeIf { it.isNotBlank() }
         } catch (_: SecurityException) {
             null
@@ -217,7 +213,7 @@ class NetworkStatsRepository(private val context: Context) {
             emptyList<ApplicationInfo>()
         }
 
-        val items = mutableListOf<AppUsageItem>()
+        val rawItems = mutableListOf<RawUidUsage>()
         var grandTotalBytes = 0L
 
         // Group apps by UID, including all installed packages to ensure exact synchronization
@@ -241,18 +237,11 @@ class NetworkStatsRepository(private val context: Context) {
                     primaryApp.packageName
                 }
 
-                val icon = try {
-                    packageManager.getApplicationIcon(primaryApp)
-                } catch (_: Exception) {
-                    null
-                }
-
                 grandTotalBytes += total
-                items.add(
-                    AppUsageItem(
-                        packageName = primaryApp.packageName,
+                rawItems.add(
+                    RawUidUsage(
+                        appInfo = primaryApp,
                         appName = name,
-                        icon = icon,
                         mobileBytes = mobileBytes,
                         wifiBytes = wifiBytes,
                         totalBytes = total
@@ -261,12 +250,29 @@ class NetworkStatsRepository(private val context: Context) {
             }
         }
 
-        // Calculate percentage of total and sort descending
-        val sorted = items.sortedByDescending { it.totalBytes }
+        // Sort descending first, then load icons only for top entries
+        val sorted = rawItems.sortedByDescending { it.totalBytes }
         val finalTotal = if (grandTotalBytes > 0L) grandTotalBytes else (deviceMobileTotal + deviceWifiTotal).coerceAtLeast(1L)
-        
-        sorted.map { item ->
-            item.copy(percentageOfTotal = (item.totalBytes.toFloat() / finalTotal.toFloat()).coerceIn(0f, 1f))
+
+        sorted.mapIndexed { index, raw ->
+            val icon = if (index < MAX_EAGER_ICONS) {
+                try {
+                    packageManager.getApplicationIcon(raw.appInfo)
+                } catch (_: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            AppUsageItem(
+                packageName = raw.appInfo.packageName,
+                appName = raw.appName,
+                icon = icon,
+                mobileBytes = raw.mobileBytes,
+                wifiBytes = raw.wifiBytes,
+                totalBytes = raw.totalBytes,
+                percentageOfTotal = (raw.totalBytes.toFloat() / finalTotal.toFloat()).coerceIn(0f, 1f)
+            )
         }
     }
 
@@ -289,7 +295,7 @@ class NetworkStatsRepository(private val context: Context) {
             emptyList<ApplicationInfo>()
         }
 
-        val items = mutableListOf<AppUsageItem>()
+        val rawItems = mutableListOf<RawUidUsage>()
         var grandTotalBytes = 0L
         val uidToApps = installedApps.groupBy { it.uid }
 
@@ -307,18 +313,11 @@ class NetworkStatsRepository(private val context: Context) {
                     primaryApp.packageName
                 }
 
-                val icon = try {
-                    packageManager.getApplicationIcon(primaryApp)
-                } catch (_: Exception) {
-                    null
-                }
-
                 grandTotalBytes += totalCombined
-                items.add(
-                    AppUsageItem(
-                        packageName = primaryApp.packageName,
+                rawItems.add(
+                    RawUidUsage(
+                        appInfo = primaryApp,
                         appName = name,
-                        icon = icon,
                         mobileBytes = mobileBytes,
                         wifiBytes = wifiBytes,
                         totalBytes = totalCombined
@@ -327,14 +326,39 @@ class NetworkStatsRepository(private val context: Context) {
             }
         }
 
-        // Strict descending sort by total combined (Cellular + Wi-Fi)
-        val sorted = items.sortedByDescending { it.totalBytes }
+        // Strict descending sort by total combined (Cellular + Wi-Fi), then load icons for top entries
+        val sorted = rawItems.sortedByDescending { it.totalBytes }
         val finalTotal = if (grandTotalBytes > 0L) grandTotalBytes else 1L
 
-        sorted.map { item ->
-            item.copy(percentageOfTotal = (item.totalBytes.toFloat() / finalTotal.toFloat()).coerceIn(0f, 1f))
+        sorted.mapIndexed { index, raw ->
+            val icon = if (index < MAX_EAGER_ICONS) {
+                try {
+                    packageManager.getApplicationIcon(raw.appInfo)
+                } catch (_: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            AppUsageItem(
+                packageName = raw.appInfo.packageName,
+                appName = raw.appName,
+                icon = icon,
+                mobileBytes = raw.mobileBytes,
+                wifiBytes = raw.wifiBytes,
+                totalBytes = raw.totalBytes,
+                percentageOfTotal = (raw.totalBytes.toFloat() / finalTotal.toFloat()).coerceIn(0f, 1f)
+            )
         }
     }
+
+    private data class RawUidUsage(
+        val appInfo: ApplicationInfo,
+        val appName: String,
+        val mobileBytes: Long,
+        val wifiBytes: Long,
+        val totalBytes: Long
+    )
 
     private fun queryBytes(networkType: Int, startTime: Long, endTime: Long, subscriberId: String? = null): Long {
         return try {
@@ -381,30 +405,56 @@ class NetworkStatsRepository(private val context: Context) {
     }
 
     private fun getStartOfBillingCycle(cycleStartDay: Int): Long {
-        val cal = Calendar.getInstance()
-        val currentDay = cal.get(Calendar.DAY_OF_MONTH)
-        if (currentDay < cycleStartDay) {
-            // Previous month
-            cal.add(Calendar.MONTH, -1)
-        }
-        val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val validDay = cycleStartDay.coerceAtMost(maxDays)
-        cal.set(Calendar.DAY_OF_MONTH, validDay)
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        return cal.timeInMillis
+        return calculateStartOfBillingCycle(cycleStartDay)
     }
 
     fun getDaysRemainingInCycle(cycleStartDay: Int): Int {
-        val cal = Calendar.getInstance()
-        val currentDay = cal.get(Calendar.DAY_OF_MONTH)
-        return if (currentDay < cycleStartDay) {
-            cycleStartDay - currentDay
-        } else {
+        return calculateDaysRemainingInCycle(cycleStartDay)
+    }
+
+    companion object {
+        private const val MAX_EAGER_ICONS = 60
+
+        fun calculateStartOfBillingCycle(
+            cycleStartDay: Int,
+            referenceCal: Calendar = Calendar.getInstance()
+        ): Long {
+            val cal = referenceCal.clone() as Calendar
+            val currentDay = cal.get(Calendar.DAY_OF_MONTH)
+            val maxDaysThisMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val resetDayThisMonth = cycleStartDay.coerceIn(1, maxDaysThisMonth)
+            if (currentDay < resetDayThisMonth) {
+                cal.set(Calendar.DAY_OF_MONTH, 1)
+                cal.add(Calendar.MONTH, -1)
+            }
             val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-            (maxDays - currentDay) + cycleStartDay
+            val validDay = cycleStartDay.coerceIn(1, maxDays)
+            cal.set(Calendar.DAY_OF_MONTH, validDay)
+            cal.set(Calendar.HOUR_OF_DAY, 0)
+            cal.set(Calendar.MINUTE, 0)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            return cal.timeInMillis
+        }
+
+        fun calculateDaysRemainingInCycle(
+            cycleStartDay: Int,
+            referenceCal: Calendar = Calendar.getInstance()
+        ): Int {
+            val maxDaysThisMonth = referenceCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val currentDay = referenceCal.get(Calendar.DAY_OF_MONTH)
+            val resetDayThisMonth = cycleStartDay.coerceIn(1, maxDaysThisMonth)
+            return if (currentDay < resetDayThisMonth) {
+                resetDayThisMonth - currentDay
+            } else {
+                val nextCal = (referenceCal.clone() as Calendar).apply {
+                    set(Calendar.DAY_OF_MONTH, 1)
+                    add(Calendar.MONTH, 1)
+                }
+                val maxDaysNextMonth = nextCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                val resetDayNextMonth = cycleStartDay.coerceIn(1, maxDaysNextMonth)
+                (maxDaysThisMonth - currentDay) + resetDayNextMonth
+            }
         }
     }
 }

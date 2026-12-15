@@ -2,6 +2,7 @@ package com.example
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -14,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.MainViewModel
 import com.example.ui.navigation.DataPulseApp
@@ -46,12 +48,26 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(Unit) {
-                    val permissionsToRequest = mutableListOf<String>()
-                    permissionsToRequest.add(Manifest.permission.READ_PHONE_STATE)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+                    val permissionsToRequest = buildList {
+                        if (ContextCompat.checkSelfPermission(
+                                this@MainActivity,
+                                Manifest.permission.READ_PHONE_STATE
+                            ) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            add(Manifest.permission.READ_PHONE_STATE)
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(
+                                this@MainActivity,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            add(Manifest.permission.POST_NOTIFICATIONS)
+                        }
                     }
-                    permissionLauncher.launch(permissionsToRequest.toTypedArray())
+                    if (permissionsToRequest.isNotEmpty()) {
+                        permissionLauncher.launch(permissionsToRequest.toTypedArray())
+                    }
                 }
 
                 DataPulseApp(
@@ -76,11 +92,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.setForegroundMonitoringActive(true)
+    }
+
     override fun onResume() {
         super.onResume()
         // Refresh stats automatically when returning from Settings or background
         viewModel.refreshAll()
-        viewModel.resumePendingInstallIfPermitted(this)
+        viewModel.resumePendingInstallIfPermitted()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        viewModel.setForegroundMonitoringActive(false)
     }
 
     private fun openUsageAccessSettings() {

@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -121,7 +120,6 @@ fun DataPulseApp(
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val targetNavDestination by viewModel.targetNavDestination.collectAsStateWithLifecycle()
     val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val density = LocalDensity.current
 
     fun navigateTo(dest: NavDestination) {
@@ -259,9 +257,9 @@ fun DataPulseApp(
             state = appUpdateState,
             appLanguage = appLanguage,
             onDismiss = { viewModel.dismissUpdateDialog() },
-            onStartUpdate = { info -> viewModel.startInAppUpdateDownload(context, info) },
-            onInstallNow = { ready -> viewModel.installDownloadedUpdate(context, ready) },
-            onRequestInstallPermission = { viewModel.requestInstallPermission(context) }
+            onStartUpdate = { info -> viewModel.startInAppUpdateDownload(info) },
+            onInstallNow = { ready -> viewModel.installDownloadedUpdate(ready) },
+            onRequestInstallPermission = { viewModel.requestInstallPermission() }
         )
     }
 }

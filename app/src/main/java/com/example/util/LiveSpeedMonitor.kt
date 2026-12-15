@@ -6,7 +6,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.TrafficStats
-import android.os.Build
 import android.telephony.TelephonyManager
 import com.example.model.FormatUtils
 import com.example.model.LiveSpeedSample
@@ -61,6 +60,8 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     private var lastPingProbeMs = 0L
     @Volatile
     private var isProbingPing = false
+    @Volatile
+    private var isForegroundActive = true
 
     init {
         registerNetworkCallback()
@@ -152,12 +153,7 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     private fun resolveCellularGeneration(telephonyManager: TelephonyManager?): Pair<NetworkType, String> {
         if (telephonyManager == null) return NetworkType.CELLULAR_GENERIC to "Cellular"
         val dataNetType = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                telephonyManager.dataNetworkType
-            } else {
-                @Suppress("DEPRECATION")
-                telephonyManager.networkType
-            }
+            telephonyManager.dataNetworkType
         } catch (_: SecurityException) {
             TelephonyManager.NETWORK_TYPE_UNKNOWN
         }
@@ -183,17 +179,29 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
     val currentPollingIntervalMs: Long
         get() = if (isPowerSavingMode) 3000L else 1000L
 
+    fun setForegroundActive(active: Boolean) {
+        if (isForegroundActive == active) return
+        isForegroundActive = active
+        if (active) {
+            startMonitoring()
+        } else {
+            stopMonitoring()
+        }
+    }
+
     fun setPowerSaving(enabled: Boolean) {
         if (isPowerSavingMode != enabled) {
             isPowerSavingMode = enabled
             monitoringJob?.cancel()
             monitoringJob = null
-            startMonitoring()
+            if (isForegroundActive) {
+                startMonitoring()
+            }
         }
     }
 
     fun startMonitoring() {
-        if (monitoringJob != null) return
+        if (!isForegroundActive || monitoringJob != null) return
         registerNetworkCallback()
         lastRxBytes = TrafficStats.getTotalRxBytes()
         lastTxBytes = TrafficStats.getTotalTxBytes()

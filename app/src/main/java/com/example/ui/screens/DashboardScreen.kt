@@ -152,7 +152,7 @@ fun DashboardScreen(
     val healthPercent = healthFraction * 100f
 
     val dateSubtitle = remember(appLanguage) {
-        val locale = if (isArabic) Locale("ar") else Locale.ENGLISH
+        val locale = if (isArabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         SimpleDateFormat("EEEE, d MMM yyyy", locale).format(Date())
     }
 

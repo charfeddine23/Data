@@ -193,7 +193,17 @@ jobs:
           rm -rf app/src/main/java/com/example/dns
           rm -f app/src/main/java/com/example/model/PrivateDnsPreset.kt \
                 app/src/main/java/com/example/ui/components/PerAppCustomLimitDialog.kt \
-                app/src/main/java/com/example/ui/screens/DnsControlScreen.kt
+                app/src/main/java/com/example/ui/screens/DnsControlScreen.kt \
+                app/src/main/java/com/example/ui/components/GlassComponents.kt \
+                app/src/main/java/com/example/ui/components/IosLiquidGlassComponents.kt \
+                app/src/main/java/com/example/ui/components/NeumorphicComponents.kt \
+                app/src/main/java/com/example/ui/components/TelecomHeroComponents.kt \
+                app/src/main/java/com/example/ui/components/ThemeGalleryDialog.kt \
+                app/src/main/java/com/example/ui/components/ElasticFlamePullToRefresh.kt \
+                app/src/main/java/com/example/ui/components/ContinuousThroughputGraph.kt \
+                app/src/main/java/com/example/ui/components/SmartDataForecastingCard.kt \
+                app/src/main/java/com/example/ui/theme/ExtendedThemePalettes.kt \
+                app/src/main/java/com/example/ui/theme/NeumorphicColors.kt
 
           ./gradlew assembleRelease --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
 
@@ -230,7 +240,7 @@ jobs:
             **Commit:** `${{ github.sha }}`
             
             #### 🌟 Highlights & Features in this Release:
-            - **Modern Liquid Glass UI**: Pearl & Platinum Light Mode + Multi-Theme Dark Glass aesthetics.
+            - **Cloud Luxury & Obsidian Night UI**: Signature tactile surfaces, segmented arch gauges, and floating obsidian dock.
             - **Live Speed Meter**: Real-time download/upload monitoring (Kbps/Mbps) and continuous waveform sparkline.
             - **Data Tracking & Analytics**: Comprehensive breakdown for Mobile Data (Cellular) and Wi-Fi (Today & Monthly).
             - **App-by-App Usage**: Identify high-consumption applications with compact cycling filters & custom limits.

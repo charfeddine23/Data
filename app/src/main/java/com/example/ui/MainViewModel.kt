@@ -333,6 +333,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val notifiedAppsToday = ConcurrentHashMap.newKeySet<String>()
     @Volatile
     private var notifiedDateKey: Int = currentDayKey()
+    @Volatile
+    private var lastDailyQuotaCheckMs: Long = 0L
 
     private fun currentDayKey(): Int {
         val cal = Calendar.getInstance()
@@ -377,6 +379,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (notifiedDateKey != todayKey) {
             notifiedAppsToday.clear()
             notifiedDateKey = todayKey
+            lastDailyQuotaCheckMs = 0L
+        }
+
+        val isTodayRange = (_selectedTimeRange.value == TimeRange.TODAY)
+        val now = System.currentTimeMillis()
+        if (!isTodayRange && (now - lastDailyQuotaCheckMs) < 30_000L) {
+            return
         }
 
         val globalDefaultGB = _dailyAppQuotaGB.value
@@ -386,9 +395,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch(Dispatchers.IO) {
             // Query today's usage specifically to ensure accurate daily telemetry
-            val todayApps = if (_selectedTimeRange.value == TimeRange.TODAY) {
+            val todayApps = if (isTodayRange) {
                 apps
             } else {
+                lastDailyQuotaCheckMs = System.currentTimeMillis()
                 repository.fetchAppUsage(TimeRange.TODAY, preferences.billingCycleStartDay)
             }
 
@@ -421,6 +431,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             appQuotaPreferences.saveAppCustomLimit(packageName, dailyLimitGB, alertEnabled)
             notifiedAppsToday.removeIf { it.startsWith(packageName) }
+            lastDailyQuotaCheckMs = 0L
             loadAppUsage()
         }
     }
@@ -429,6 +440,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             appQuotaPreferences.removeAppCustomLimit(packageName)
             notifiedAppsToday.removeIf { it.startsWith(packageName) }
+            lastDailyQuotaCheckMs = 0L
             loadAppUsage()
         }
     }
@@ -630,6 +642,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _appLanguage.value = lang
     }
 
+    fun setForegroundMonitoringActive(active: Boolean) {
+        speedMonitor.setForegroundActive(active)
+    }
+
     override fun onCleared() {
         super.onCleared()
         speedMonitor.stopMonitoring()
@@ -654,7 +670,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startInAppUpdateDownload(
-        callerContext: android.content.Context,
         info: com.example.update.AppUpdateInfo
     ) {
         if (_appUpdateState.value is com.example.update.AppUpdateUiState.Downloading) return
@@ -676,7 +691,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (appUpdateManager.canInstallPackages()) {
                     _appUpdateState.value = com.example.update.AppUpdateUiState.ReadyToInstall(info, apkFile)
-                    appUpdateManager.triggerSystemApkInstaller(callerContext, apkFile)
+                    appUpdateManager.triggerSystemApkInstaller(getApplication<Application>(), apkFile)
                 } else {
                     _appUpdateState.value = com.example.update.AppUpdateUiState.NeedsInstallPermission(info, apkFile)
                 }
@@ -691,7 +706,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun installDownloadedUpdate(
-        callerContext: android.content.Context,
         readyState: com.example.update.AppUpdateUiState.ReadyToInstall
     ) {
         if (!appUpdateManager.canInstallPackages()) {
@@ -701,21 +715,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             return
         }
-        appUpdateManager.triggerSystemApkInstaller(callerContext, readyState.apkFile)
+        appUpdateManager.triggerSystemApkInstaller(getApplication<Application>(), readyState.apkFile)
     }
 
-    fun requestInstallPermission(callerContext: android.content.Context) {
-        appUpdateManager.launchInstallPermissionSettings(callerContext)
+    fun requestInstallPermission() {
+        appUpdateManager.launchInstallPermissionSettings(getApplication<Application>())
     }
 
-    fun resumePendingInstallIfPermitted(callerContext: android.content.Context) {
+    fun resumePendingInstallIfPermitted() {
         val current = _appUpdateState.value
         if (current is com.example.update.AppUpdateUiState.NeedsInstallPermission &&
             appUpdateManager.canInstallPackages()
         ) {
             val ready = com.example.update.AppUpdateUiState.ReadyToInstall(current.info, current.apkFile)
             _appUpdateState.value = ready
-            appUpdateManager.triggerSystemApkInstaller(callerContext, current.apkFile)
+            appUpdateManager.triggerSystemApkInstaller(getApplication<Application>(), current.apkFile)
         }
     }
 

@@ -26,8 +26,11 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -398,13 +401,24 @@ fun DualSeriesGridChartCard(
                     )
                 }
 
+                val normPrimary = when {
+                    primarySeries.isEmpty() -> List(6) { 0f }
+                    primarySeries.size == 1 -> listOf(primarySeries[0], primarySeries[0])
+                    else -> primarySeries
+                }
+                val normSecondary = when {
+                    secondarySeries.isEmpty() -> List(6) { 0f }
+                    secondarySeries.size == 1 -> listOf(secondarySeries[0], secondarySeries[0])
+                    else -> secondarySeries
+                }
+                val maxVal = (normPrimary + normSecondary).maxOrNull()?.coerceAtLeast(0.05f) ?: 1f
+
                 fun drawCurve(points: List<Float>, lineColor: Color) {
                     if (points.size < 2) return
-                    val maxVal = (primarySeries + secondarySeries).maxOrNull()?.coerceAtLeast(1f) ?: 1f
                     val path = Path()
                     val stepX = w / (points.size - 1).coerceAtLeast(1)
                     val coords = points.mapIndexed { idx, v ->
-                        val norm = (v / maxVal).coerceIn(0.05f, 0.92f)
+                        val norm = (v / maxVal).coerceIn(0.04f, 0.92f)
                         Offset(idx * stepX, h - norm * h * 0.82f - h * 0.08f)
                     }
                     path.moveTo(coords.first().x, coords.first().y)
@@ -423,16 +437,15 @@ fun DualSeriesGridChartCard(
                     )
                 }
 
-                drawCurve(secondarySeries, theme.chartSecondary)
-                drawCurve(primarySeries, theme.accentPrimary)
+                drawCurve(normSecondary, theme.chartSecondary)
+                drawCurve(normPrimary, theme.accentPrimary)
 
-                // Highlight marker near right end
-                if (primarySeries.size >= 2) {
-                    val idx = (primarySeries.size - 2).coerceAtLeast(0)
-                    val maxVal = (primarySeries + secondarySeries).maxOrNull()?.coerceAtLeast(1f) ?: 1f
-                    val stepX = w / (primarySeries.size - 1).coerceAtLeast(1)
+                // Highlight marker near right end only when primary series has actual usage
+                if (normPrimary.size >= 2 && normPrimary.any { it > 0f }) {
+                    val idx = (normPrimary.size - 2).coerceAtLeast(0)
+                    val stepX = w / (normPrimary.size - 1).coerceAtLeast(1)
                     val x = idx * stepX
-                    val norm = (primarySeries[idx] / maxVal).coerceIn(0.05f, 0.92f)
+                    val norm = (normPrimary[idx] / maxVal).coerceIn(0.04f, 0.92f)
                     val y = h - norm * h * 0.82f - h * 0.08f
                     drawLine(
                         color = theme.accentPrimary.copy(alpha = 0.35f),
@@ -620,7 +633,11 @@ fun LiveTrafficSparklineCard(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        val points = if (samples.size >= 2) samples else listOf(0f, 0.1f, 0.05f, 0.2f, 0.1f, 0.15f)
+        val points = when {
+            samples.size >= 2 -> samples
+            samples.size == 1 -> listOf(samples[0], samples[0])
+            else -> List(6) { 0f }
+        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -628,7 +645,7 @@ fun LiveTrafficSparklineCard(
         ) {
             val w = size.width
             val h = size.height
-            val maxVal = (points.maxOrNull() ?: 1f).coerceAtLeast(1f)
+            val maxVal = (points.maxOrNull() ?: 0.02f).coerceAtLeast(0.02f)
             val stepX = w / (points.size - 1).coerceAtLeast(1)
 
             val coords = points.mapIndexed { i, v ->
@@ -677,18 +694,20 @@ fun LiveTrafficSparklineCard(
         } else {
             listOf("-60s", "-45s", "-30s", "-15s", "Now")
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            ticks.forEach { tick ->
-                Text(
-                    text = tick,
-                    color = theme.textSecondary,
-                    fontFamily = HyperDisplayFontFamily,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                ticks.forEach { tick ->
+                    Text(
+                        text = tick,
+                        color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
     }

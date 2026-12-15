@@ -147,11 +147,14 @@ object DataForecastCalculator {
     private fun getStartOfBillingCycle(cycleStartDay: Int): Long {
         val cal = Calendar.getInstance()
         val currentDay = cal.get(Calendar.DAY_OF_MONTH)
-        if (currentDay < cycleStartDay) {
+        val maxDaysThisMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val resetDayThisMonth = cycleStartDay.coerceIn(1, maxDaysThisMonth)
+        if (currentDay < resetDayThisMonth) {
+            cal.set(Calendar.DAY_OF_MONTH, 1)
             cal.add(Calendar.MONTH, -1)
         }
         val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val validDay = cycleStartDay.coerceAtMost(maxDays)
+        val validDay = cycleStartDay.coerceIn(1, maxDays)
         cal.set(Calendar.DAY_OF_MONTH, validDay)
         cal.set(Calendar.HOUR_OF_DAY, 0)
         cal.set(Calendar.MINUTE, 0)

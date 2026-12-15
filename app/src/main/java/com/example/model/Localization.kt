@@ -100,14 +100,14 @@ object AppStrings {
     fun multiThemeEngineSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محرك المظاهر المتعددة (Multi-Theme Engine)" else "Multi-Theme Engine"
     fun multiThemeEngineSubtitle(lang: AppLanguage): String {
         val count = AppThemeMode.values().size
-        return if (lang == AppLanguage.ARABIC) "$count ثيماً احترافياً (نيومورفيزم، لؤلؤي، زجاجي سائل، ثيمات المطورين)" else "$count Curated Themes (Neumorphism, Pearl, Liquid Glass & Developer Palettes)"
+        return if (lang == AppLanguage.ARABIC) "$count أوضاع مظهر فاخرة (تلقائي، سحابي فاخر، وأوبسيديان ليلي)" else "$count Curated Modes (System, Cloud Luxury & Obsidian Night)"
     }
     fun themeSystem(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تلقائي (الهاتف)" else "Auto"
     fun themeSystemSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تلقائي" else "Follow System"
     fun themeLight(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع النهاري" else "Light"
     fun themeLightSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مريح للعين" else "Eye Comfort"
     fun themeDark(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع الليلي" else "Dark"
-    fun themeDarkSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "داكن زجاجي" else "Dark Mode"
+    fun themeDarkSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أوبسيديان ليلي" else "Obsidian Night"
 
     fun planLimitSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حد باقة البيانات الشهرية" else "MONTHLY DATA PLAN LIMIT"
     fun planCapLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "سعة الباقة المحددة (حتى 1000 غيغابايت):" else "Plan Cap (up to 1000 GB):"
@@ -162,7 +162,7 @@ object AppStrings {
             "Version $v (v$v)"
         }
     }
-    fun appDescription(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مصمم بنمط الزجاج السائل المتطور (Liquid Glass) للوضعين النهاري والليلي، مع واجهات Jetpack Compose الحديثة، وتتبع NetworkStatsManager، ودعم الشريحة المزدوجة Dual SIM. متوافق كلياً مع التثبيت فوق الإصدارات السابقة." else "Crafted with Liquid Glass aesthetics for Light & Dark mode, modern Jetpack Compose UI, NetworkStatsManager tracking, Dual SIM readiness, and guaranteed seamless update installation."
+    fun appDescription(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مصمم بنمط Cloud Luxury وObsidian Night للوضعين النهاري والليلي، مع واجهات Jetpack Compose الحديثة، وتتبع NetworkStatsManager، ودعم الشريحة المزدوجة Dual SIM. متوافق كلياً مع التثبيت فوق الإصدارات السابقة." else "Crafted with Cloud Luxury & Obsidian Night aesthetics for Light & Dark mode, modern Jetpack Compose UI, NetworkStatsManager tracking, Dual SIM readiness, and guaranteed seamless update installation."
 
     // Per-App Customization Dialog
     fun perAppDialogTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تخصيص حد الاستهلاك للتطبيق" else "App Quota & Alert Settings"
