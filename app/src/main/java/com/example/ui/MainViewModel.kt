@@ -116,14 +116,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             initialValue = com.example.model.AppThemeMode.LIGHT_MODE
         )
 
-    // Observable styling toggle (kept for compatibility; clean crisp cards are used by default)
-    val iosLiquidGlassEnabled: StateFlow<Boolean> = themePreferences.iosLiquidGlassEnabledFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = true
-        )
-
     private val _themeMode = MutableStateFlow(
         try {
             com.example.model.ThemeMode.valueOf(preferences.themeMode)
@@ -552,29 +544,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private var lastDarkThemeEngine = com.example.model.AppThemeMode.LIQUID_GLASS_DEFAULT
-    private var lastLightThemeEngine = com.example.model.AppThemeMode.LIGHT_MODE
-
     fun setThemeMode(mode: com.example.model.ThemeMode) {
         preferences.themeMode = mode.name
         _themeMode.value = mode
 
-        val currentEngine = appThemeMode.value
-        val paired = when (mode) {
-            com.example.model.ThemeMode.LIGHT -> {
-                val naturalLight = com.example.ui.theme.findPairedThemeMode(currentEngine, wantDark = false)
-                if (naturalLight != com.example.model.AppThemeMode.LIGHT_MODE) naturalLight else lastLightThemeEngine
-            }
-            com.example.model.ThemeMode.DARK -> {
-                val naturalDark = com.example.ui.theme.findPairedThemeMode(currentEngine, wantDark = true)
-                if (naturalDark != com.example.model.AppThemeMode.LIQUID_GLASS_DEFAULT) naturalDark else lastDarkThemeEngine
-            }
-            com.example.model.ThemeMode.SYSTEM -> currentEngine
+        val mappedAppTheme = when (mode) {
+            com.example.model.ThemeMode.LIGHT -> com.example.model.AppThemeMode.LIGHT_MODE
+            com.example.model.ThemeMode.DARK -> com.example.model.AppThemeMode.DARK_MODE
+            com.example.model.ThemeMode.SYSTEM -> com.example.model.AppThemeMode.SYSTEM
         }
 
-        if (paired != currentEngine) {
+        if (mappedAppTheme != appThemeMode.value) {
             viewModelScope.launch {
-                themePreferences.setThemeMode(paired)
+                themePreferences.setThemeMode(mappedAppTheme)
             }
         }
     }
@@ -582,24 +564,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAppThemeMode(themeMode: com.example.model.AppThemeMode) {
         viewModelScope.launch {
             themePreferences.setThemeMode(themeMode)
-            if (themeMode.isDark) {
-                lastDarkThemeEngine = themeMode
-            } else if (themeMode != com.example.model.AppThemeMode.SYSTEM) {
-                lastLightThemeEngine = themeMode
-            }
-            val appearance = when {
-                themeMode == com.example.model.AppThemeMode.SYSTEM -> com.example.model.ThemeMode.SYSTEM
-                themeMode.isDark -> com.example.model.ThemeMode.DARK
-                else -> com.example.model.ThemeMode.LIGHT
+            val appearance = when (themeMode) {
+                com.example.model.AppThemeMode.SYSTEM -> com.example.model.ThemeMode.SYSTEM
+                com.example.model.AppThemeMode.DARK_MODE -> com.example.model.ThemeMode.DARK
+                com.example.model.AppThemeMode.LIGHT_MODE -> com.example.model.ThemeMode.LIGHT
             }
             preferences.themeMode = appearance.name
             _themeMode.value = appearance
-        }
-    }
-
-    fun toggleIosLiquidGlass(enabled: Boolean) {
-        viewModelScope.launch {
-            themePreferences.setIosLiquidGlassEnabled(enabled)
         }
     }
 

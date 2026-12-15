@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,17 +65,11 @@ import com.example.model.AppStrings
 import com.example.model.DataForecastCalculator
 import com.example.model.DataPlanQuota
 import com.example.model.FormatUtils
+import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.HyperMonoFontFamily
-import com.example.ui.theme.LocalLiquidGlass
-import com.example.ui.theme.contrastOnColor
+import com.example.ui.theme.LocalLuxuryTheme
+import kotlin.math.roundToInt
 
-/**
- * Crisp Pure-White Telecom Bottom Sheet for configuring:
- * 1. Monthly Plan Data Cap (text input, stepped -10/-1/+1/+10, slider, quick chips)
- * 2. Billing Cycle Reset Day (1..31)
- * 3. Smart Quota Threshold Alerts (80% & 95%)
- * With real-time Live Preview recalculating usage %, progress bar, and cycle runway.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnifiedPlanConfigSheet(
@@ -86,11 +79,11 @@ fun UnifiedPlanConfigSheet(
     onDismiss: () -> Unit,
     onSave: (limitGB: Float, billingCycleDay: Int, alert80: Boolean, alert95: Boolean) -> Unit
 ) {
-    val glassStyle = LocalLiquidGlass.current
+    val theme = LocalLuxuryTheme.current
     val haptics = rememberAppHaptics()
     val focusManager = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val primaryAccent = glassStyle.accentPrimary
+    val isArabic = (appLanguage == AppLanguage.ARABIC)
 
     var limitValue by remember(quota.planLimitGB) {
         mutableStateOf(quota.planLimitGB.coerceIn(0.5f, 1000f))
@@ -113,11 +106,11 @@ fun UnifiedPlanConfigSheet(
     val previewPct = ((quota.usedBytes.toDouble() / previewLimitBytes.toDouble()) * 100.0).toFloat()
     val previewStatusColor by animateColorAsState(
         targetValue = when {
-            previewPct >= 95f -> glassStyle.statusDanger
-            previewPct >= 80f -> glassStyle.statusWarning
-            else -> primaryAccent
+            previewPct >= 95f -> theme.statusDanger
+            previewPct >= 80f -> theme.statusWarning
+            else -> theme.accentPrimary
         },
-        animationSpec = tween(240),
+        animationSpec = tween(220),
         label = "preview_status_color"
     )
     val liveForecastPreview = remember(quota.usedBytes, parsedCapGB, cycleDay, quota.daysRemaining, mobileTodayBytes) {
@@ -133,10 +126,10 @@ fun UnifiedPlanConfigSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = telecomCardBackground(glassStyle),
-        contentColor = glassStyle.textPrimary,
+        containerColor = theme.cardBackground,
+        contentColor = theme.textPrimary,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        scrimColor = Color(0x700F172A),
+        scrimColor = Color(0x660D1220),
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -144,7 +137,7 @@ fun UnifiedPlanConfigSheet(
                     .width(44.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(telecomHairlineBorder(glassStyle))
+                    .background(theme.borderColor)
             )
         }
     ) {
@@ -153,9 +146,9 @@ fun UnifiedPlanConfigSheet(
                 .fillMaxWidth()
                 .widthIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
-            // 1. Header Row
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -165,521 +158,377 @@ fun UnifiedPlanConfigSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    IosLiquidGlassIconBadge(
+                    LuxuryIconBadge(
                         icon = Icons.Default.PieChart,
-                        contentDescription = AppStrings.planConfigSheetTitle(appLanguage),
+                        contentDescription = null,
                         size = 40.dp,
-                        iconSize = 20.dp,
-                        tintColor = primaryAccent,
-                        shape = RoundedCornerShape(12.dp)
+                        iconSize = 20.dp
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
                             text = AppStrings.planConfigSheetTitle(appLanguage),
-                            color = glassStyle.textPrimary,
-                            fontSize = 16.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = theme.textPrimary,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = AppStrings.billingCycleDayShort(cycleDay, appLanguage),
-                            color = glassStyle.textSecondary,
-                            fontSize = 11.5.sp
+                            color = theme.textSecondary,
+                            fontSize = 12.sp
                         )
                     }
                 }
-
-                IosLiquidGlassIconButton(
-                    onClick = onDismiss,
+                LuxuryCircleButton(
                     icon = Icons.Default.Close,
                     contentDescription = "Close",
-                    visualSize = 38.dp,
-                    iconSize = 18.dp,
-                    tintColor = glassStyle.textSecondary,
-                    shape = CircleShape
+                    onClick = onDismiss,
+                    size = 36.dp,
+                    iconSize = 16.dp
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. Live Preview Telemetry Card
-            val sectionShape = RoundedCornerShape(18.dp)
-            Box(
+            // Live Preview Box
+            val animatedBarFraction by animateFloatAsState(
+                targetValue = (previewPct / 100f).coerceIn(0f, 1f),
+                animationSpec = tween(240, easing = FastOutSlowInEasing),
+                label = "preview_bar_fraction"
+            )
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(sectionShape)
-                    .background(telecomSoftPillBackground(glassStyle, previewStatusColor))
-                    .border(1.dp, previewStatusColor.copy(alpha = 0.35f), sectionShape)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(theme.wellBackground)
+                    .border(1.dp, theme.borderColor, RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TelecomBadgePill(
-                            text = AppStrings.planConfigLivePreview(appLanguage),
-                            containerColor = previewStatusColor.copy(alpha = 0.14f),
-                            contentColor = previewStatusColor
-                        )
-
-                        Text(
-                            text = FormatUtils.formatPercent(previewPct, 1),
-                            fontFamily = HyperMonoFontFamily,
-                            color = previewStatusColor,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = if (appLanguage == AppLanguage.ARABIC) "المستهلك / السقف الجديد" else "Used / New Cap",
-                                color = glassStyle.textSecondary,
-                                fontSize = 10.5.sp
-                            )
-                            Text(
-                                text = "${FormatUtils.formatBytes(quota.usedBytes)} / ${FormatUtils.formatGb(parsedCapGB)}",
-                                fontFamily = HyperMonoFontFamily,
-                                color = glassStyle.textPrimary,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = AppStrings.forecastDaysToDeplete(appLanguage),
-                                color = glassStyle.textSecondary,
-                                fontSize = 10.5.sp
-                            )
-                            Text(
-                                text = AppStrings.forecastDays(liveForecastPreview.predictedDaysRemaining, appLanguage),
-                                fontFamily = HyperMonoFontFamily,
-                                color = previewStatusColor,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(9.dp))
-
-                    val animatedPreviewWidth by animateFloatAsState(
-                        targetValue = (previewPct / 100f).coerceIn(0f, 1f),
-                        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
-                        label = "plan_preview_bar"
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(7.dp)
-                            .clip(CircleShape)
-                            .background(glassStyle.progressTrackBg)
-                    ) {
-                        if (animatedPreviewWidth > 0.005f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(animatedPreviewWidth)
-                                    .height(7.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(glassStyle.accentSecondary, previewStatusColor)
-                                        )
-                                    )
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 3. Monthly Cap Input + Stepper + Slider + Presets
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(sectionShape)
-                    .background(telecomWellBackground(glassStyle))
-                    .border(1.dp, telecomHairlineBorder(glassStyle), sectionShape)
-                    .padding(14.dp)
-            ) {
-                Column {
-                    OutlinedTextField(
-                        value = textInput,
-                        onValueChange = { rawVal ->
-                            val newVal = rawVal.replace(',', '.').replace('٫', '.')
-                            if (newVal.all { it.isDigit() || it == '.' } && newVal.count { it == '.' } <= 1) {
-                                textInput = newVal
-                                val parsed = newVal.toFloatOrNull()
-                                if (parsed != null && parsed in 0.1f..10000f) {
-                                    limitValue = parsed.coerceIn(0.5f, 1000f)
-                                }
-                            }
-                        },
-                        label = {
-                            Text(
-                                AppStrings.customLimitLabel(appLanguage),
-                                color = glassStyle.textTertiary,
-                                fontSize = 11.sp
-                            )
-                        },
-                        trailingIcon = {
-                            Text(
-                                text = "GB",
-                                fontFamily = HyperMonoFontFamily,
-                                color = primaryAccent,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(end = 12.dp)
-                            )
-                        },
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            fontFamily = HyperMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = primaryAccent,
-                            unfocusedBorderColor = telecomHairlineBorder(glassStyle),
-                            focusedContainerColor = telecomCardBackground(glassStyle),
-                            unfocusedContainerColor = telecomCardBackground(glassStyle),
-                            focusedTextColor = glassStyle.textPrimary,
-                            unfocusedTextColor = glassStyle.textPrimary
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("custom_quota_input")
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Fine-grained quick delta steppers (-10G, -1G, +1G, +10G)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(-10f to "-10G", -1f to "-1G", 1f to "+1G", 10f to "+10G").forEach { (delta, label) ->
-                            val chipShape = RoundedCornerShape(11.dp)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(chipShape)
-                                    .background(telecomCardBackground(glassStyle))
-                                    .border(1.dp, telecomHairlineBorder(glassStyle), chipShape)
-                                    .clickable {
-                                        haptics.performSegmentSwitch()
-                                        val next = (parsedCapGB + delta).coerceIn(0.5f, 10000f)
-                                        limitValue = next.coerceIn(0.5f, 1000f)
-                                        textInput = if (next % 1f == 0f) next.toInt().toString() else FormatUtils.formatDecimal(next, 1)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontFamily = HyperMonoFontFamily,
-                                    color = primaryAccent,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Slider(
-                        value = limitValue.coerceIn(0.5f, 1000f),
-                        onValueChange = {
-                            limitValue = it
-                            textInput = if (it % 1f == 0f) it.toInt().toString() else FormatUtils.formatDecimal(it, 1)
-                        },
-                        valueRange = 0.5f..1000f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = primaryAccent,
-                            activeTrackColor = primaryAccent,
-                            inactiveTrackColor = glassStyle.progressTrackBg
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("quota_slider")
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(10f, 50f, 100f, 250f, 500f, 1000f).forEach { preset ->
-                            val isSelected = (kotlin.math.abs(parsedCapGB - preset) < 0.5f)
-                            val presetShape = RoundedCornerShape(10.dp)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(presetShape)
-                                    .background(
-                                        if (isSelected) telecomSoftPillBackground(glassStyle, primaryAccent)
-                                        else telecomCardBackground(glassStyle)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) primaryAccent else telecomHairlineBorder(glassStyle),
-                                        presetShape
-                                    )
-                                    .clickable {
-                                        haptics.performSegmentSwitch()
-                                        limitValue = preset
-                                        textInput = preset.toInt().toString()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (preset >= 1000f) "1T" else "${preset.toInt()}G",
-                                    fontFamily = HyperMonoFontFamily,
-                                    color = if (isSelected) primaryAccent else glassStyle.textSecondary,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 4. Billing Cycle Start Day + Smart Alerts
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(sectionShape)
-                    .background(telecomWellBackground(glassStyle))
-                    .border(1.dp, telecomHairlineBorder(glassStyle), sectionShape)
-                    .padding(14.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            IosLiquidGlassIconBadge(
-                                icon = Icons.Default.CalendarToday,
-                                contentDescription = null,
-                                size = 32.dp,
-                                iconSize = 16.dp,
-                                tintColor = primaryAccent,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = AppStrings.billingCycleSection(appLanguage),
-                                    color = glassStyle.textPrimary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = AppStrings.billingCycleDay(cycleDay, appLanguage),
-                                    color = glassStyle.textSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IosLiquidGlassIconButton(
-                                onClick = {
-                                    haptics.performSegmentSwitch()
-                                    cycleDay = if (cycleDay <= 1) 31 else cycleDay - 1
-                                },
-                                icon = Icons.Default.Remove,
-                                contentDescription = "Decrease Day",
-                                visualSize = 36.dp,
-                                iconSize = 17.dp,
-                                tintColor = primaryAccent,
-                                shape = CircleShape
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "$cycleDay",
-                                fontFamily = HyperMonoFontFamily,
-                                color = primaryAccent,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            IosLiquidGlassIconButton(
-                                onClick = {
-                                    haptics.performSegmentSwitch()
-                                    cycleDay = if (cycleDay >= 31) 1 else cycleDay + 1
-                                },
-                                icon = Icons.Default.Add,
-                                contentDescription = "Increase Day",
-                                visualSize = 36.dp,
-                                iconSize = 17.dp,
-                                tintColor = primaryAccent,
-                                shape = CircleShape
-                            )
-                        }
-                    }
-
-                    TelecomHairlineDivider()
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            IosLiquidGlassIconBadge(
-                                icon = Icons.Default.NotificationsActive,
-                                contentDescription = null,
-                                size = 30.dp,
-                                iconSize = 15.dp,
-                                tintColor = glassStyle.statusWarning,
-                                shape = RoundedCornerShape(9.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = AppStrings.alert80Title(appLanguage),
-                                color = glassStyle.textPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        IosLiquidGlassSwitch(
-                            checked = alert80,
-                            onCheckedChange = {
-                                haptics.performSegmentSwitch()
-                                alert80 = it
-                            },
-                            accentColor = glassStyle.statusWarning
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            IosLiquidGlassIconBadge(
-                                icon = Icons.Default.NotificationsActive,
-                                contentDescription = null,
-                                size = 30.dp,
-                                iconSize = 15.dp,
-                                tintColor = glassStyle.statusDanger,
-                                shape = RoundedCornerShape(9.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = AppStrings.alert95Title(appLanguage),
-                                color = glassStyle.textPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        IosLiquidGlassSwitch(
-                            checked = alert95,
-                            onCheckedChange = {
-                                haptics.performSegmentSwitch()
-                                alert95 = it
-                            },
-                            accentColor = glassStyle.statusDanger
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // 5. Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                IosLiquidGlassButton(
-                    onClick = onDismiss,
-                    containerColor = telecomWellBackground(glassStyle),
-                    contentColor = glassStyle.textSecondary,
-                    isFilledAccent = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = AppStrings.perAppCancelBtn(appLanguage),
-                        color = glassStyle.textSecondary,
-                        fontSize = 13.sp,
+                        text = AppStrings.planConfigLivePreview(appLanguage),
+                        color = theme.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
+                    LuxuryBadgePill(
+                        text = FormatUtils.formatPercent(previewPct, 1),
+                        containerColor = previewStatusColor.copy(alpha = 0.14f),
+                        contentColor = previewStatusColor
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(
+                        text = "${FormatUtils.formatBytes(quota.usedBytes)} / ${FormatUtils.formatGb(parsedCapGB)}",
+                        color = theme.textPrimary,
+                        fontFamily = HyperMonoFontFamily,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = AppStrings.forecastDays(liveForecastPreview.predictedDaysRemaining, appLanguage),
+                        color = theme.textSecondary,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
 
-                val saveBtnBg = glassStyle.accentPrimary
-                val saveBtnFg = contrastOnColor(saveBtnBg)
-                IosLiquidGlassButton(
-                    onClick = {
-                        haptics.performConfirm()
-                        onSave(parsedCapGB, cycleDay, alert80, alert95)
-                        onDismiss()
-                    },
-                    containerColor = saveBtnBg,
-                    contentColor = saveBtnFg,
-                    isFilledAccent = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1.4f)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(CircleShape)
+                        .background(theme.ringTrack)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = saveBtnFg,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = AppStrings.saveConfigBtn(appLanguage),
-                        color = saveBtnFg,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animatedBarFraction.coerceAtLeast(0.03f))
+                            .height(7.dp)
+                            .clip(CircleShape)
+                            .background(previewStatusColor)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Data Cap Input & Stepper
+            Text(
+                text = AppStrings.customLimitLabel(appLanguage),
+                color = theme.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StepCircleChip(label = "-10", onClick = {
+                    val next = (parsedCapGB - 10f).coerceAtLeast(1f)
+                    limitValue = next
+                    textInput = if (next % 1f == 0f) next.toInt().toString() else FormatUtils.formatDecimal(next, 1)
+                })
+                OutlinedTextField(
+                    value = textInput,
+                    onValueChange = { raw ->
+                        textInput = raw.filter { it.isDigit() || it == '.' || it == ',' }
+                        textInput.replace(',', '.').toFloatOrNull()?.let {
+                            limitValue = it.coerceIn(0.5f, 1000f)
+                        }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                    suffix = { Text("GB", color = theme.accentPrimary, fontWeight = FontWeight.Bold) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = theme.accentPrimary,
+                        unfocusedBorderColor = theme.borderColor,
+                        focusedTextColor = theme.textPrimary,
+                        unfocusedTextColor = theme.textPrimary
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("plan_cap_input")
+                )
+                StepCircleChip(label = "+10", onClick = {
+                    val next = (parsedCapGB + 10f).coerceAtMost(1000f)
+                    limitValue = next
+                    textInput = if (next % 1f == 0f) next.toInt().toString() else FormatUtils.formatDecimal(next, 1)
+                })
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Slider(
+                value = limitValue.coerceIn(1f, 500f),
+                onValueChange = { raw ->
+                    val snapped = raw.roundToInt().toFloat()
+                    limitValue = snapped
+                    textInput = snapped.toInt().toString()
+                },
+                valueRange = 1f..500f,
+                colors = SliderDefaults.colors(
+                    thumbColor = theme.accentPrimary,
+                    activeTrackColor = theme.accentPrimary,
+                    inactiveTrackColor = theme.ringTrack
+                )
+            )
+
+            // Quick Presets
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(10f, 30f, 50f, 100f, 250f).forEach { preset ->
+                    val selected = kotlin.math.abs(parsedCapGB - preset) < 0.2f
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 38.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) theme.accentPrimary else theme.wellBackground)
+                            .border(1.dp, if (selected) theme.accentPrimary else theme.borderColor, CircleShape)
+                            .tactileSpringPress {
+                                haptics.performSegmentSwitch()
+                                limitValue = preset
+                                textInput = preset.toInt().toString()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${preset.toInt()}G",
+                            color = if (selected) Color.White else theme.textSecondary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            LuxuryHairlineDivider()
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Billing Cycle Day Stepper
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    LuxuryIconBadge(
+                        icon = Icons.Default.CalendarToday,
+                        contentDescription = null,
+                        size = 34.dp,
+                        iconSize = 16.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = AppStrings.billingCycleSection(appLanguage),
+                            color = theme.textPrimary,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = AppStrings.billingCycleDay(cycleDay, appLanguage),
+                            color = theme.textSecondary,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LuxuryCircleButton(
+                        icon = Icons.Default.Remove,
+                        contentDescription = "Decrease Day",
+                        onClick = {
+                            haptics.performSegmentSwitch()
+                            cycleDay = if (cycleDay <= 1) 31 else cycleDay - 1
+                        },
+                        size = 36.dp,
+                        iconSize = 16.dp
+                    )
+                    Text(
+                        text = cycleDay.toString(),
+                        color = theme.accentPrimary,
+                        fontFamily = HyperMonoFontFamily,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    LuxuryCircleButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = "Increase Day",
+                        onClick = {
+                            haptics.performSegmentSwitch()
+                            cycleDay = if (cycleDay >= 31) 1 else cycleDay + 1
+                        },
+                        size = 36.dp,
+                        iconSize = 16.dp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            LuxuryHairlineDivider()
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 80% & 95% Alerts
+            AlertSwitchRow(
+                label = AppStrings.alert80Title(appLanguage),
+                checked = alert80,
+                onCheckedChange = { alert80 = it }
+            )
+            AlertSwitchRow(
+                label = AppStrings.alert95Title(appLanguage),
+                checked = alert95,
+                onCheckedChange = { alert95 = it }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            LuxuryPillCtaButton(
+                text = AppStrings.saveConfigBtn(appLanguage),
+                leadingIcon = Icons.Default.Check,
+                onClick = {
+                    haptics.performConfirm()
+                    onSave(parsedCapGB, cycleDay, alert80, alert95)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                testTagName = "save_plan_config_button"
+            )
+
+            Spacer(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .height(12.dp)
+            )
         }
+    }
+}
+
+@Composable
+private fun StepCircleChip(label: String, onClick: () -> Unit) {
+    val theme = LocalLuxuryTheme.current
+    val haptics = rememberAppHaptics()
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(theme.wellBackground)
+            .border(1.dp, theme.borderColor, RoundedCornerShape(14.dp))
+            .tactileSpringPress {
+                haptics.performSegmentSwitch()
+                onClick()
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = theme.accentPrimary,
+            fontFamily = HyperMonoFontFamily,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun AlertSwitchRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val theme = LocalLuxuryTheme.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            Icon(
+                imageVector = Icons.Default.NotificationsActive,
+                contentDescription = null,
+                tint = theme.accentPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = label,
+                color = theme.textPrimary,
+                fontFamily = HyperDisplayFontFamily,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        LuxurySwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

@@ -23,15 +23,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
@@ -66,16 +64,8 @@ import com.example.model.AppStrings
 import com.example.ui.MainViewModel
 import com.example.ui.components.AnalyticsTipPopupDialog
 import com.example.ui.components.AppUpdateDialog
-import com.example.ui.components.LocalRootFlameOverlay
-import com.example.ui.components.LocalTelecomChromeActions
-import com.example.ui.components.RootFlameOverlayCanvas
-import com.example.ui.components.RootFlameOverlayController
-import com.example.ui.components.TelecomChromeActions
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
-import com.example.ui.components.telecomCardBackground
-import com.example.ui.components.telecomHairlineBorder
-import com.example.ui.components.telecomSoftPillBackground
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.RankScreen
@@ -83,21 +73,18 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartForecastScreen
 import com.example.ui.screens.SpeedMeterScreen
 import com.example.ui.theme.AdaptiveScreenContainer
+import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.LocalAppDimensions
-import com.example.ui.theme.LocalLiquidGlass
+import com.example.ui.theme.LocalLuxuryTheme
 import com.example.update.AppUpdateUiState
 
-/**
- * Provides clean bottom dock clearance padding for scrollable screens.
- * Top spacing is now handled directly by each screen's edge-to-edge Royal Blue Hero Header.
- */
 val LocalFloatingChromePadding = staticCompositionLocalOf {
-    PaddingValues(top = 0.dp, bottom = 84.dp)
+    PaddingValues(top = 0.dp, bottom = 92.dp)
 }
 
 enum class NavDestination(val icon: ImageVector, val tag: String) {
-    DASHBOARD(Icons.Default.GraphicEq, "nav_dashboard"),
-    USAGE(Icons.Default.Equalizer, "nav_usage"),
+    DASHBOARD(Icons.Default.Home, "nav_dashboard"),
+    USAGE(Icons.Default.BarChart, "nav_usage"),
     SPEED(Icons.Default.Speed, "nav_speed"),
     FORECAST(Icons.Default.AutoAwesome, "nav_forecast"),
     SETTINGS(Icons.Default.Settings, "nav_settings"),
@@ -111,6 +98,14 @@ fun NavDestination.getLabel(lang: AppLanguage): String = when (this) {
     NavDestination.FORECAST -> AppStrings.navForecast(lang)
     NavDestination.SETTINGS -> AppStrings.navSettings(lang)
     NavDestination.RANK -> AppStrings.navRank(lang)
+}
+
+fun NavDestination.getDockLabel(lang: AppLanguage): String = when (this) {
+    NavDestination.DASHBOARD -> if (lang == AppLanguage.ARABIC) "الرئيسية" else "Home"
+    NavDestination.USAGE -> if (lang == AppLanguage.ARABIC) "الاستهلاك" else "Usage"
+    NavDestination.SPEED -> if (lang == AppLanguage.ARABIC) "السرعة" else "Speed"
+    NavDestination.SETTINGS -> if (lang == AppLanguage.ARABIC) "الإعدادات" else "Settings"
+    else -> getLabel(lang)
 }
 
 @Composable
@@ -167,43 +162,21 @@ fun DataPulseApp(
         }
     }
 
-    val glassStyle = LocalLiquidGlass.current
-    val rootFlameController = remember { RootFlameOverlayController() }
+    val theme = LocalLuxuryTheme.current
     var bottomBarHeightPx by remember { mutableFloatStateOf(0f) }
-
-    val bottomPaddingDp = with(density) { bottomBarHeightPx.toDp() }.coerceAtLeast(72.dp)
+    val bottomPaddingDp = with(density) { bottomBarHeightPx.toDp() }.coerceAtLeast(80.dp)
     val floatingChromePadding = remember(bottomPaddingDp) {
-        PaddingValues(top = 0.dp, bottom = bottomPaddingDp + 12.dp)
-    }
-
-    val chromeActions = remember(currentDestination) {
-        TelecomChromeActions(
-            onOpenForecast = {
-                if (currentDestination == NavDestination.FORECAST) navigateBack()
-                else navigateTo(NavDestination.FORECAST)
-            },
-            onOpenSettings = {
-                if (currentDestination == NavDestination.SETTINGS) navigateBack()
-                else navigateTo(NavDestination.SETTINGS)
-            },
-            onNavigateBack = { navigateBack() },
-            onOpenUsageTip = { showUsageTipPopup = true },
-            isForecastActive = (currentDestination == NavDestination.FORECAST),
-            isSettingsActive = (currentDestination == NavDestination.SETTINGS)
-        )
+        PaddingValues(top = 0.dp, bottom = bottomPaddingDp + 16.dp)
     }
 
     CompositionLocalProvider(
-        LocalRootFlameOverlay provides rootFlameController,
-        LocalFloatingChromePadding provides floatingChromePadding,
-        LocalTelecomChromeActions provides chromeActions
+        LocalFloatingChromePadding provides floatingChromePadding
     ) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(brush = glassStyle.backdropBrush)
+                .background(brush = theme.backdropBrush)
         ) {
-            // Main Screen Stage with edge-to-edge Royal Blue Top Hero Headers
             AdaptiveScreenContainer(modifier = Modifier.fillMaxSize()) { _ ->
                 AnimatedContent(
                     targetState = currentDestination,
@@ -218,16 +191,21 @@ fun DataPulseApp(
                             viewModel = viewModel,
                             onRequestUsagePermission = onRequestUsagePermission,
                             onOpenAppInfo = onOpenAppInfo,
-                            onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) },
+                            onNavigateToForecast = { navigateTo(NavDestination.FORECAST) },
+                            onNavigateToRank = { navigateTo(NavDestination.RANK) },
                             onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) }
                         )
                         NavDestination.USAGE -> AnalyticsScreen(
                             viewModel = viewModel,
                             onRequestUsagePermission = onRequestUsagePermission,
-                            onOpenAppInfo = onOpenAppInfo
+                            onOpenAppInfo = onOpenAppInfo,
+                            onNavigateBack = { navigateBack() },
+                            onShowUsageTip = { showUsageTipPopup = true }
                         )
                         NavDestination.SPEED -> SpeedMeterScreen(
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            onNavigateBack = { navigateBack() },
+                            onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) }
                         )
                         NavDestination.FORECAST -> SmartForecastScreen(
                             viewModel = viewModel,
@@ -243,14 +221,15 @@ fun DataPulseApp(
                         NavDestination.RANK -> RankScreen(
                             viewModel = viewModel,
                             onRequestUsagePermission = onRequestUsagePermission,
-                            onOpenAppInfo = onOpenAppInfo
+                            onOpenAppInfo = onOpenAppInfo,
+                            onNavigateBack = { navigateBack() }
                         )
                     }
                 }
             }
 
-            // Solid Pure-White Docked Bottom Navigation Bar matching Screenshot 1 & 2
-            LiquidGlassBottomNav(
+            // Signature Floating Dark Obsidian Pill Dock matching the reference mockup
+            ObsidianFloatingDock(
                 currentDestination = currentDestination,
                 appLanguage = appLanguage,
                 onSelectDestination = { navigateTo(it) },
@@ -260,20 +239,6 @@ fun DataPulseApp(
                         bottomBarHeightPx = size.height.toFloat()
                     }
             )
-
-            // Pull-to-refresh flame indicator below status bar for scrollable tabs
-            if (currentDestination == NavDestination.DASHBOARD ||
-                currentDestination == NavDestination.USAGE ||
-                currentDestination == NavDestination.RANK
-            ) {
-                RootFlameOverlayCanvas(
-                    controller = rootFlameController,
-                    topBarHeightPx = 0f,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                )
-            }
         }
     }
 
@@ -301,126 +266,95 @@ fun DataPulseApp(
     }
 }
 
-/**
- * Floating iOS 26 Liquid Glass / Theme-Adaptive Capsule Bottom Navigation Bar:
- * - Translucent frosted capsule with specular rim border when Apple iOS 26 Liquid Glass is active
- * - Crisp elevated card when Liquid Glass is toggled off
- * - Honors all 67 themes' accentPrimary & surface tokens
- */
 @Composable
-fun LiquidGlassBottomNav(
+fun ObsidianFloatingDock(
     currentDestination: NavDestination,
     appLanguage: AppLanguage,
     onSelectDestination: (NavDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glassStyle = LocalLiquidGlass.current
+    val theme = LocalLuxuryTheme.current
     val dimensions = LocalAppDimensions.current
     val haptics = rememberAppHaptics()
 
-    val navigationItems = remember {
+    val dockItems = remember {
         listOf(
             NavDestination.DASHBOARD,
             NavDestination.USAGE,
             NavDestination.SPEED,
-            NavDestination.RANK
+            NavDestination.SETTINGS
         )
     }
 
-    val barShape = RoundedCornerShape(28.dp)
-    val barBg = if (glassStyle.iosLiquidGlassEnabled) {
-        glassStyle.surfaceTranslucent
-    } else {
-        telecomCardBackground(glassStyle)
-    }
-    val activeCapsuleColor = telecomSoftPillBackground(glassStyle, glassStyle.accentPrimary)
-    val activeContentColor = glassStyle.accentPrimary
-    val inactiveContentColor = glassStyle.textSecondary
+    val dockShape = RoundedCornerShape(32.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = dimensions.bottomNavMaxWidth)
                 .shadow(
-                    elevation = if (glassStyle.iosLiquidGlassEnabled) 14.dp else 8.dp,
-                    shape = barShape,
-                    spotColor = if (glassStyle.isDark) Color(0x55000000) else Color(0x220F172A)
+                    elevation = 18.dp,
+                    shape = dockShape,
+                    ambientColor = Color(0x45090D1A),
+                    spotColor = Color(0x55090D1A)
                 )
-                .clip(barShape)
-                .background(barBg)
-                .then(
-                    if (glassStyle.iosLiquidGlassEnabled) {
-                        Modifier.border(1.dp, glassStyle.rimLightBrush, barShape)
-                    } else {
-                        Modifier.border(1.dp, telecomHairlineBorder(glassStyle), barShape)
-                    }
-                )
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .clip(dockShape)
+                .background(theme.dockBackground)
+                .border(1.dp, theme.dockBorder, dockShape)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                navigationItems.forEach { destination ->
-                    val isSelected = (destination == currentDestination)
-                    val destLabel = destination.getLabel(appLanguage)
+            dockItems.forEach { destination ->
+                val isSelected = destination == currentDestination
+                val itemTint by animateColorAsState(
+                    targetValue = if (isSelected) theme.dockActiveTint else theme.dockInactiveTint,
+                    animationSpec = tween(180),
+                    label = "dock_item_tint"
+                )
+                val label = destination.getDockLabel(appLanguage)
 
-                    val tintColor by animateColorAsState(
-                        targetValue = if (isSelected) activeContentColor else inactiveContentColor,
-                        animationSpec = tween(180),
-                        label = "nav_item_tint"
-                    )
-                    val pillBgColor by animateColorAsState(
-                        targetValue = if (isSelected) activeCapsuleColor else Color.Transparent,
-                        animationSpec = tween(180),
-                        label = "nav_pill_bg"
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .then(if (isSelected) Modifier.weight(1.65f) else Modifier.weight(0.85f))
-                            .defaultMinSize(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(pillBgColor)
-                            .tactileSpringPress(
-                                pressedScale = 0.94f,
-                                onClick = {
-                                    haptics.performSegmentSwitch()
-                                    onSelectDestination(destination)
-                                }
-                            )
-                            .padding(horizontal = 6.dp, vertical = 8.dp)
-                            .testTag(destination.tag),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = destination.icon,
-                            contentDescription = destLabel,
-                            tint = tintColor,
-                            modifier = Modifier.size(19.dp)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .tactileSpringPress(
+                            pressedScale = 0.92f,
+                            onClick = {
+                                haptics.performSegmentSwitch()
+                                onSelectDestination(destination)
+                            }
                         )
-                        if (isSelected) {
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = destLabel,
-                                color = tintColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                        .padding(vertical = 4.dp)
+                        .testTag(destination.tag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = label,
+                        tint = itemTint,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = label,
+                        color = itemTint,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 10.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

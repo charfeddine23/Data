@@ -31,13 +31,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appThemeMode by viewModel.appThemeMode.collectAsStateWithLifecycle()
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-            val iosLiquidGlassEnabled by viewModel.iosLiquidGlassEnabled.collectAsStateWithLifecycle()
             val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
 
             DataPulseTheme(
                 appThemeMode = appThemeMode,
                 themeMode = themeMode,
-                iosLiquidGlassEnabled = iosLiquidGlassEnabled,
                 appLanguage = appLanguage
             ) {
                 // Request Phone State (for Dual SIM carrier resolution) & Notification permissions

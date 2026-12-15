@@ -4,13 +4,21 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppQuotaPreferences
 import com.example.data.DataPlanPreferences
+import com.example.data.ThemePreferences
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
+import com.example.model.AppThemeMode
 import com.example.model.DataForecastCalculator
 import com.example.model.ForecastStatus
 import com.example.model.FormatUtils
+import com.example.model.ThemeMode
 import com.example.ui.navigation.NavDestination
+import com.example.ui.navigation.getDockLabel
 import com.example.ui.navigation.getLabel
+import com.example.ui.theme.contrastOnColor
+import com.example.ui.theme.createAppColorScheme
+import com.example.ui.theme.createLuxuryThemeStyle
+import com.example.ui.theme.resolveEffectiveThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -61,20 +69,16 @@ class ExampleRobolectricTest {
 
   @Test
   fun `verify rank localization and combined data calculation`() {
-    // 1. Strings localization
-    assertEquals("الرتبة", com.example.model.AppStrings.navRank(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Rank", com.example.model.AppStrings.navRank(com.example.model.AppLanguage.ENGLISH))
-    assertEquals("الرتبة الأولى", com.example.model.AppStrings.rankFirst(com.example.model.AppLanguage.ARABIC))
-    assertEquals("1st Place", com.example.model.AppStrings.rankFirst(com.example.model.AppLanguage.ENGLISH))
+    assertEquals("الرتبة", AppStrings.navRank(AppLanguage.ARABIC))
+    assertEquals("Rank", AppStrings.navRank(AppLanguage.ENGLISH))
+    assertEquals("الرتبة الأولى", AppStrings.rankFirst(AppLanguage.ARABIC))
+    assertEquals("1st Place", AppStrings.rankFirst(AppLanguage.ENGLISH))
 
-    // 2. Combined Wi-Fi and Cellular sorting
-    val itemA = com.example.model.AppUsageItem("pkg.a", "App A", mobileBytes = 500L, wifiBytes = 1500L) // 2000 total
-    val itemB = com.example.model.AppUsageItem("pkg.b", "App B", mobileBytes = 3000L, wifiBytes = 200L) // 3200 total
-    val itemC = com.example.model.AppUsageItem("pkg.c", "App C", mobileBytes = 100L, wifiBytes = 100L) // 200 total
+    val itemA = com.example.model.AppUsageItem("pkg.a", "App A", mobileBytes = 500L, wifiBytes = 1500L)
+    val itemB = com.example.model.AppUsageItem("pkg.b", "App B", mobileBytes = 3000L, wifiBytes = 200L)
+    val itemC = com.example.model.AppUsageItem("pkg.c", "App C", mobileBytes = 100L, wifiBytes = 100L)
 
-    val list = listOf(itemA, itemB, itemC)
-    val sorted = list.sortedByDescending { it.mobileBytes + it.wifiBytes }
-
+    val sorted = listOf(itemA, itemB, itemC).sortedByDescending { it.mobileBytes + it.wifiBytes }
     assertEquals("pkg.b", sorted[0].packageName)
     assertEquals(3200L, sorted[0].totalBytes)
     assertEquals("pkg.a", sorted[1].packageName)
@@ -84,108 +88,70 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify multi theme engine and light mode configuration`() {
-    // 1. Verify all 67 theme modes (7 core + 60 curated Developer & Liquid Glass themes)
-    val modes = com.example.model.AppThemeMode.values()
-    assertEquals(67, modes.size)
-    assertEquals(60, modes.count { it.category != com.example.model.ThemeCategory.CORE })
-    assertTrue(modes.contains(com.example.model.AppThemeMode.SYSTEM))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.LIGHT_MODE))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.NEUMORPHISM))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.NEUMORPHISM_DARK))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.LIQUID_GLASS_DEFAULT))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.LIQUID_NEON_CYAN))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.AMOLED_PITCH_BLACK))
+  fun `verify luxury theme engine and appearance modes`() {
+    val modes = AppThemeMode.values()
+    assertEquals(3, modes.size)
+    assertTrue(modes.contains(AppThemeMode.SYSTEM))
+    assertTrue(modes.contains(AppThemeMode.LIGHT_MODE))
+    assertTrue(modes.contains(AppThemeMode.DARK_MODE))
 
-    // Spot-check curated 60 themes across categories
-    assertTrue(modes.contains(com.example.model.AppThemeMode.MONOKAI))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.DRACULA))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.CATPPUCCIN_MOCHA))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.TOKYO_NIGHT))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.FROSTED_ARCTIC_GLASS))
-    assertTrue(modes.contains(com.example.model.AppThemeMode.BIOLUMINESCENT_GLASS))
-
-    // 2. Verify Pearl Glass Light Mode properties
-    val light = com.example.model.AppThemeMode.LIGHT_MODE
+    val light = AppThemeMode.LIGHT_MODE
     assertEquals(false, light.isDark)
-    assertEquals("لؤلؤي بلاتيني", light.getDisplayName(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Pearl Glass", light.getDisplayName(com.example.model.AppLanguage.ENGLISH))
+    assertEquals("سحابي فاخر", light.getDisplayName(AppLanguage.ARABIC))
+    assertEquals("Cloud Luxury", light.getDisplayName(AppLanguage.ENGLISH))
 
-    // 3. Verify Light & Dark Neumorphism properties & color tokens
-    val neuroLight = com.example.model.AppThemeMode.NEUMORPHISM
-    assertEquals(false, neuroLight.isDark)
-    assertEquals("نيومورفيزم نهاري", neuroLight.getDisplayName(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Neumorphism Light", neuroLight.getDisplayName(com.example.model.AppLanguage.ENGLISH))
+    val dark = AppThemeMode.DARK_MODE
+    assertEquals(true, dark.isDark)
+    assertEquals("أوبسيديان ليلي", dark.getDisplayName(AppLanguage.ARABIC))
+    assertEquals("Obsidian Night", dark.getDisplayName(AppLanguage.ENGLISH))
 
-    val neuroDark = com.example.model.AppThemeMode.NEUMORPHISM_DARK
-    assertEquals(true, neuroDark.isDark)
-    assertEquals("نيومورفيزم ليلي", neuroDark.getDisplayName(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Neumorphism Dark", neuroDark.getDisplayName(com.example.model.AppLanguage.ENGLISH))
-
-    val neuroStyle = com.example.ui.theme.createLiquidGlassStyle(com.example.model.AppThemeMode.NEUMORPHISM)
-    assertEquals(false, neuroStyle.isDark)
-    assertEquals(true, neuroStyle.isNeumorphic)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFEEF2F6), neuroStyle.surfaceColor)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFFFFFFF), neuroStyle.neumorphicHighlight)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFD1D9E6), neuroStyle.neumorphicShadow)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF1E293B), neuroStyle.textPrimary)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF64748B), neuroStyle.textSecondary)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF2563EB), neuroStyle.accentPrimary)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF10B981), neuroStyle.accentSecondary)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFEF4444), com.example.ui.theme.NeumorphicColors.AccentRed)
-
-    val neuroDarkStyle = com.example.ui.theme.createLiquidGlassStyle(com.example.model.AppThemeMode.NEUMORPHISM_DARK)
-    assertEquals(true, neuroDarkStyle.isDark)
-    assertEquals(true, neuroDarkStyle.isNeumorphic)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF1E232B), neuroDarkStyle.surfaceColor)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF2D3542), neuroDarkStyle.neumorphicHighlight)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF0E1116), neuroDarkStyle.neumorphicShadow)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFF1F5F9), neuroDarkStyle.textPrimary)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF3B82F6), neuroDarkStyle.accentPrimary)
-
-    // 4. Verify all 67 themes build cleanly into ColorScheme & LiquidGlassStyle
     modes.forEach { mode ->
-      val scheme = com.example.ui.theme.createAppColorScheme(mode)
-      val style = com.example.ui.theme.createLiquidGlassStyle(mode)
+      val scheme = createAppColorScheme(mode)
+      val style = createLuxuryThemeStyle(mode)
       assertEquals(mode.isDark, style.isDark)
       assertTrue(scheme.background.alpha > 0.9f)
+      assertTrue(style.statusSafe.alpha > 0.9f)
+      assertTrue(style.statusWarning.alpha > 0.9f)
+      assertTrue(style.statusDanger.alpha > 0.9f)
     }
 
-    // 5. Verify Light/Dark Mode separation & pairing resolution
     assertEquals(
-      com.example.model.AppThemeMode.NEUMORPHISM_DARK,
-      com.example.ui.theme.resolveEffectiveThemeMode(com.example.model.AppThemeMode.NEUMORPHISM, com.example.model.ThemeMode.DARK)
+      AppThemeMode.DARK_MODE,
+      resolveEffectiveThemeMode(AppThemeMode.LIGHT_MODE, ThemeMode.DARK)
     )
     assertEquals(
-      com.example.model.AppThemeMode.NEUMORPHISM,
-      com.example.ui.theme.resolveEffectiveThemeMode(com.example.model.AppThemeMode.NEUMORPHISM_DARK, com.example.model.ThemeMode.LIGHT)
-    )
-    assertEquals(
-      com.example.model.AppThemeMode.DRACULA,
-      com.example.ui.theme.resolveEffectiveThemeMode(com.example.model.AppThemeMode.DRACULA, com.example.model.ThemeMode.DARK)
-    )
-    assertEquals(
-      com.example.model.AppThemeMode.SOLARIZED_LIGHT,
-      com.example.ui.theme.resolveEffectiveThemeMode(com.example.model.AppThemeMode.SOLARIZED_DARK, com.example.model.ThemeMode.LIGHT)
+      AppThemeMode.LIGHT_MODE,
+      resolveEffectiveThemeMode(AppThemeMode.DARK_MODE, ThemeMode.LIGHT)
     )
 
-    // 6. Verify SYSTEM theme mode dynamic resolution
-    val systemLightStyle = com.example.ui.theme.createLiquidGlassStyle(com.example.model.AppThemeMode.SYSTEM, isSystemDark = false)
+    val systemLightStyle = createLuxuryThemeStyle(AppThemeMode.SYSTEM, isSystemDark = false)
     assertEquals(false, systemLightStyle.isDark)
-    val systemDarkStyle = com.example.ui.theme.createLiquidGlassStyle(com.example.model.AppThemeMode.SYSTEM, isSystemDark = true)
+    val systemDarkStyle = createLuxuryThemeStyle(AppThemeMode.SYSTEM, isSystemDark = true)
     assertEquals(true, systemDarkStyle.isDark)
 
-    // 7. Verify Localized Strings
-    assertEquals("Multi-Theme Engine", com.example.model.AppStrings.multiThemeEngineSection(com.example.model.AppLanguage.ENGLISH))
-    assertTrue(com.example.model.AppStrings.multiThemeEngineSection(com.example.model.AppLanguage.ARABIC).contains("Multi-Theme Engine"))
+    // Contrast helper check
+    val onBright = contrastOnColor(androidx.compose.ui.graphics.Color(0xFFEAEEFC))
+    val onDark = contrastOnColor(androidx.compose.ui.graphics.Color(0xFF13161F))
+    assertEquals(androidx.compose.ui.graphics.Color(0xFF141824), onBright)
+    assertEquals(androidx.compose.ui.graphics.Color(0xFFFFFFFF), onDark)
+
+    // ThemePreferences persistence check
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val prefs = ThemePreferences(context)
+    runBlocking {
+      prefs.setThemeMode(AppThemeMode.DARK_MODE)
+      assertEquals(AppThemeMode.DARK_MODE, prefs.themeModeFlow.first())
+      prefs.setThemeMode(AppThemeMode.LIGHT_MODE)
+      assertEquals(AppThemeMode.LIGHT_MODE, prefs.themeModeFlow.first())
+    }
   }
 
   @Test
   fun `verify monthly data plan limit and edit cap strings`() {
-    assertEquals("تعديل الحد", com.example.model.AppStrings.editCap(com.example.model.AppLanguage.ARABIC))
-    assertEquals("Edit Cap", com.example.model.AppStrings.editCap(com.example.model.AppLanguage.ENGLISH))
-    assertEquals("حد باقة البيانات الشهرية", com.example.model.AppStrings.planLimitSection(com.example.model.AppLanguage.ARABIC))
-    assertEquals("MONTHLY DATA PLAN LIMIT", com.example.model.AppStrings.planLimitSection(com.example.model.AppLanguage.ENGLISH))
+    assertEquals("تعديل الحد", AppStrings.editCap(AppLanguage.ARABIC))
+    assertEquals("Edit Cap", AppStrings.editCap(AppLanguage.ENGLISH))
+    assertEquals("حد باقة البيانات الشهرية", AppStrings.planLimitSection(AppLanguage.ARABIC))
+    assertEquals("MONTHLY DATA PLAN LIMIT", AppStrings.planLimitSection(AppLanguage.ENGLISH))
   }
 
   @Test
@@ -206,6 +172,9 @@ class ExampleRobolectricTest {
     assertEquals("Settings", NavDestination.SETTINGS.getLabel(AppLanguage.ENGLISH))
     assertEquals("الرتبة", NavDestination.RANK.getLabel(AppLanguage.ARABIC))
     assertEquals("Rank", NavDestination.RANK.getLabel(AppLanguage.ENGLISH))
+
+    assertEquals("Home", NavDestination.DASHBOARD.getDockLabel(AppLanguage.ENGLISH))
+    assertEquals("Speed", NavDestination.SPEED.getDockLabel(AppLanguage.ENGLISH))
   }
 
   @Test
@@ -225,42 +194,6 @@ class ExampleRobolectricTest {
       assertTrue(config != null)
       assertEquals(4.5f, config!!.dailyLimitGB, 0.01f)
       assertEquals(false, config.alertEnabled)
-    }
-  }
-
-  @Test
-  fun `verify ios liquid glass toggle and contrast tokens across all 67 themes`() {
-    // 1. contrastOnColor produces dark ink on bright accents and white on deep accents
-    val onBrightCyan = com.example.ui.theme.contrastOnColor(androidx.compose.ui.graphics.Color(0xFF00E5FF))
-    val onDeepBlue = com.example.ui.theme.contrastOnColor(androidx.compose.ui.graphics.Color(0xFF2563EB))
-    assertEquals(androidx.compose.ui.graphics.Color(0xFF0A1018), onBrightCyan)
-    assertEquals(androidx.compose.ui.graphics.Color(0xFFFFFFFF), onDeepBlue)
-
-    // 2. Verify iosLiquidGlassEnabled propagates cleanly across all 67 themes
-    com.example.model.AppThemeMode.values().forEach { mode ->
-      val enabledStyle = com.example.ui.theme.createLiquidGlassStyle(mode, iosLiquidGlassEnabled = true)
-      val disabledStyle = com.example.ui.theme.createLiquidGlassStyle(mode, iosLiquidGlassEnabled = false)
-
-      assertEquals(true, enabledStyle.iosLiquidGlassEnabled)
-      assertEquals(false, disabledStyle.iosLiquidGlassEnabled)
-      assertTrue(enabledStyle.statusSafe.alpha > 0.9f)
-      assertTrue(enabledStyle.statusWarning.alpha > 0.9f)
-      assertTrue(enabledStyle.statusDanger.alpha > 0.9f)
-      assertTrue(enabledStyle.progressTrackBg.alpha > 0.05f)
-      assertEquals(com.example.ui.theme.contrastOnColor(enabledStyle.accentPrimary), enabledStyle.onAccentPrimary)
-      assertEquals(com.example.ui.theme.contrastOnColor(enabledStyle.accentSecondary), enabledStyle.onAccentSecondary)
-    }
-
-    // 3. Verify ThemePreferences persists iOS Liquid Glass toggle (default true -> false -> true)
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val prefs = com.example.data.ThemePreferences(context)
-    runBlocking {
-      val initial = prefs.iosLiquidGlassEnabledFlow.first()
-      assertEquals(true, initial)
-      prefs.setIosLiquidGlassEnabled(false)
-      assertEquals(false, prefs.iosLiquidGlassEnabledFlow.first())
-      prefs.setIosLiquidGlassEnabled(true)
-      assertEquals(true, prefs.iosLiquidGlassEnabledFlow.first())
     }
   }
 }
