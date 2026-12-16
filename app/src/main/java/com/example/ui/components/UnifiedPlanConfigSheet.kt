@@ -248,21 +248,11 @@ fun UnifiedPlanConfigSheet(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(7.dp)
-                        .clip(CircleShape)
-                        .background(theme.ringTrack)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(animatedBarFraction.coerceAtLeast(0.03f))
-                            .height(7.dp)
-                            .clip(CircleShape)
-                            .background(previewStatusColor)
-                    )
-                }
+                BentoProgressTrack(
+                    fraction = animatedBarFraction.coerceAtLeast(0.03f),
+                    fillColor = previewStatusColor,
+                    height = 7.dp
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))

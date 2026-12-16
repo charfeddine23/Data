@@ -59,6 +59,7 @@ import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxuryIconBadge
 import com.example.ui.components.LuxuryPillCtaButton
 import com.example.ui.components.LuxurySubscreenHeader
+import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.navigation.LocalFloatingChromePadding
@@ -160,6 +161,7 @@ fun SmartForecastScreen(
 
         // 1. Hero Concentric Runway Gauge + Plan CTA
         item(key = "forecast_hero_gauge") {
+            StaggeredLuxuryEntrance(index = 0) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -186,6 +188,7 @@ fun SmartForecastScreen(
                         showPlanConfigSheet = true
                     }
                 )
+            }
             }
         }
 
@@ -385,10 +388,12 @@ fun SmartForecastScreen(
 
         // 3. Cycle Timeline + Advisory Card
         item(key = "forecast_advisory_card") {
+            StaggeredLuxuryEntrance(index = 1) {
             Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                 LuxuryCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 22.dp,
+                    accentGlow = statusColor,
                     contentPadding = PaddingValues(18.dp)
                 ) {
                     Row(
@@ -454,6 +459,7 @@ fun SmartForecastScreen(
                     }
                 }
             }
+            }
         }
 
         // 4. Clean What-If Daily Budget Simulator Card
@@ -466,6 +472,7 @@ fun SmartForecastScreen(
             val simBytesPerDay = (hypotheticalDailyGb * 1024f * 1024f * 1024f).toLong().coerceAtLeast(1L)
             val simDays = (quota.remainingBytes / simBytesPerDay).toInt().coerceAtLeast(0)
 
+            StaggeredLuxuryEntrance(index = 2) {
             Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                 LuxuryCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -543,6 +550,7 @@ fun SmartForecastScreen(
                         fontSize = 11.sp
                     )
                 }
+            }
             }
         }
     }

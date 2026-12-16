@@ -345,21 +345,11 @@ fun AppInspectorBottomSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(theme.ringTrack)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(animatedUsageFraction.coerceAtLeast(0.03f))
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(usageVsLimitColor)
-                )
-            }
+            BentoProgressTrack(
+                fraction = animatedUsageFraction.coerceAtLeast(0.03f),
+                fillColor = usageVsLimitColor,
+                height = 6.dp
+            )
 
             Spacer(modifier = Modifier.height(14.dp))
 

@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -17,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -52,13 +55,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -78,6 +86,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.LocalLuxuryTheme
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 fun Modifier.tactileSpringPress(
     pressedScale: Float = 0.96f,
@@ -108,37 +120,127 @@ fun Modifier.tactileSpringPress(
         )
 }
 
+/**
+ * Living atmospheric mesh backdrop that slowly breathes and drifts behind all screens,
+ * giving both Cloud Luxury and Obsidian Night a bespoke luminous depth.
+ */
+@Composable
+fun LivingLuxuryBackdrop(modifier: Modifier = Modifier) {
+    val theme = LocalLuxuryTheme.current
+    val transition = rememberInfiniteTransition(label = "living_backdrop")
+    val driftPhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "aurora_drift"
+    )
+    val breathAlpha by transition.animateFloat(
+        initialValue = 0.78f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "aurora_breath"
+    )
+
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .background(brush = theme.backdropBrush)
+    ) {
+        val w = size.width
+        val h = size.height
+        val baseAlphaPrimary = (if (theme.isDark) 0.16f else 0.12f) * breathAlpha
+        val baseAlphaSecondary = (if (theme.isDark) 0.12f else 0.08f) * breathAlpha
+        val baseAlphaWarm = (if (theme.isDark) 0.07f else 0.07f) * breathAlpha
+
+        val orb1Center = Offset(
+            x = w * (0.24f + 0.08f * cos(driftPhase)),
+            y = h * (0.16f + 0.04f * sin(driftPhase))
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(theme.auroraPrimary.copy(alpha = baseAlphaPrimary), Color.Transparent),
+                center = orb1Center,
+                radius = w * 0.78f
+            ),
+            radius = w * 0.78f,
+            center = orb1Center
+        )
+
+        val orb2Center = Offset(
+            x = w * (0.82f + 0.07f * sin(driftPhase * 0.8f)),
+            y = h * (0.36f + 0.05f * cos(driftPhase * 0.8f))
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(theme.auroraSecondary.copy(alpha = baseAlphaSecondary), Color.Transparent),
+                center = orb2Center,
+                radius = w * 0.72f
+            ),
+            radius = w * 0.72f,
+            center = orb2Center
+        )
+
+        val orb3Center = Offset(
+            x = w * (0.48f + 0.10f * cos(driftPhase + 1.8f)),
+            y = h * (0.86f + 0.04f * sin(driftPhase + 1.8f))
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(theme.auroraWarm.copy(alpha = baseAlphaWarm), Color.Transparent),
+                center = orb3Center,
+                radius = w * 0.65f
+            ),
+            radius = w * 0.65f,
+            center = orb3Center
+        )
+    }
+}
+
 @Composable
 fun LuxuryCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 22.dp,
-    elevation: Dp = 8.dp,
+    elevation: Dp = 9.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
     containerColor: Color? = null,
     highlightBorder: Color? = null,
+    accentGlow: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val theme = LocalLuxuryTheme.current
     val shape = RoundedCornerShape(cornerRadius)
-    val bg = containerColor ?: theme.cardBackground
-    val topSpec = highlightBorder ?: if (theme.isDark) {
-        Color.White.copy(alpha = 0.14f)
+    val bgBrush = if (containerColor != null) {
+        SolidColor(containerColor)
     } else {
-        Color.White.copy(alpha = 0.92f)
+        Brush.linearGradient(
+            colors = listOf(theme.cardSheenTop, theme.cardBackground, theme.cardSheenBottom)
+        )
     }
+    val topSpec = highlightBorder ?: if (theme.isDark) {
+        Color.White.copy(alpha = 0.18f)
+    } else {
+        Color.White.copy(alpha = 0.96f)
+    }
+    val midSpec = accentGlow?.copy(alpha = 0.24f) ?: theme.borderColor.copy(alpha = 0.9f)
     val borderBrush = Brush.verticalGradient(
-        colors = listOf(topSpec, theme.borderColor)
+        colors = listOf(topSpec, midSpec, theme.borderColor)
     )
     val baseMod = modifier
         .shadow(
             elevation = elevation,
             shape = shape,
-            ambientColor = theme.cardShadowColor,
-            spotColor = theme.cardShadowColor
+            ambientColor = accentGlow?.copy(alpha = 0.22f) ?: theme.cardShadowColor,
+            spotColor = accentGlow?.copy(alpha = 0.28f) ?: theme.cardShadowColor
         )
         .clip(shape)
-        .background(bg)
+        .background(brush = bgBrush)
         .border(width = 1.dp, brush = borderBrush, shape = shape)
         .then(
             if (onClick != null) {
@@ -166,7 +268,17 @@ fun LuxuryCircleButton(
 ) {
     val theme = LocalLuxuryTheme.current
     val resolvedTint = tint ?: theme.textPrimary
-    val resolvedBg = containerColor ?: theme.cardBackground
+    val bgBrush = if (containerColor != null) {
+        SolidColor(containerColor)
+    } else {
+        Brush.verticalGradient(listOf(theme.cardSheenTop, theme.cardBackground))
+    }
+    val rimBrush = Brush.verticalGradient(
+        colors = listOf(
+            if (theme.isDark) Color.White.copy(alpha = 0.18f) else Color.White,
+            theme.borderColor
+        )
+    )
 
     Box(
         modifier = modifier
@@ -178,14 +290,14 @@ fun LuxuryCircleButton(
             modifier = Modifier
                 .size(size)
                 .shadow(
-                    elevation = 4.dp,
+                    elevation = 6.dp,
                     shape = CircleShape,
                     ambientColor = theme.cardShadowColor,
                     spotColor = theme.cardShadowColor
                 )
                 .clip(CircleShape)
-                .background(resolvedBg)
-                .border(1.dp, theme.borderColor, CircleShape)
+                .background(brush = bgBrush)
+                .border(1.dp, rimBrush, CircleShape)
                 .tactileSpringPress(pressedScale = 0.90f, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -204,6 +316,7 @@ fun LuxuryDashboardHeader(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    isLive: Boolean = true,
     trailingActions: @Composable RowScope.() -> Unit = {}
 ) {
     val theme = LocalLuxuryTheme.current
@@ -216,15 +329,24 @@ fun LuxuryDashboardHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = theme.textPrimary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    color = theme.textPrimary,
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.3).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                LivePulseDot(
+                    color = if (isLive) theme.statusSafe else theme.textTertiary,
+                    isActive = isLive,
+                    size = 6.5.dp
+                )
+            }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
@@ -304,18 +426,51 @@ fun LuxuryPillCtaButton(
         colors = listOf(theme.accentPrimary, theme.accentBright)
     )
     val shape = CircleShape
+    val shimmerTransition = rememberInfiniteTransition(label = "cta_shimmer")
+    val shimmerProgress by shimmerTransition.animateFloat(
+        initialValue = -0.35f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "cta_shimmer_pos"
+    )
 
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .shadow(
-                elevation = 8.dp,
+                elevation = 10.dp,
                 shape = shape,
-                ambientColor = theme.accentPrimary.copy(alpha = 0.35f),
-                spotColor = theme.accentPrimary.copy(alpha = 0.45f)
+                ambientColor = theme.accentPrimary.copy(alpha = 0.38f),
+                spotColor = theme.accentPrimary.copy(alpha = 0.50f)
             )
             .clip(shape)
             .background(resolvedBrush)
+            .drawWithContent {
+                drawContent()
+                val bandWidth = size.width * 0.42f
+                val startX = shimmerProgress * (size.width + bandWidth) - bandWidth
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.16f),
+                            Color.Transparent
+                        ),
+                        start = Offset(startX, 0f),
+                        end = Offset(startX + bandWidth, size.height)
+                    )
+                )
+            }
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.06f))
+                ),
+                shape = shape
+            )
             .tactileSpringPress(pressedScale = 0.96f, onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 12.dp)
             .then(if (testTagName != null) Modifier.testTag(testTagName) else Modifier),
@@ -367,6 +522,7 @@ fun LuxuryBadgePill(
         modifier = modifier
             .clip(CircleShape)
             .background(bg)
+            .border(0.75.dp, fg.copy(alpha = 0.24f), CircleShape)
             .padding(horizontal = 12.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -396,13 +552,23 @@ fun LuxuryIconBadge(
 ) {
     val theme = LocalLuxuryTheme.current
     val tint = tintColor ?: theme.accentPrimary
-    val bg = backgroundColor ?: tint.copy(alpha = if (theme.isDark) 0.18f else 0.12f)
+    val bgBrush = if (backgroundColor != null) {
+        SolidColor(backgroundColor)
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                tint.copy(alpha = if (theme.isDark) 0.24f else 0.16f),
+                tint.copy(alpha = if (theme.isDark) 0.12f else 0.08f)
+            )
+        )
+    }
 
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(bg),
+            .background(brush = bgBrush)
+            .border(0.75.dp, tint.copy(alpha = 0.22f), shape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -779,11 +945,55 @@ fun BentoProgressTrack(
                     .clip(CircleShape)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(fillColor, fillColor.copy(alpha = 0.78f))
+                            colors = listOf(fillColor.copy(alpha = 0.80f), fillColor)
                         )
-                    )
-            )
+                    ),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(height)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.55f))
+                )
+            }
         }
+    }
+}
+
+/**
+ * Smooth staggered vertical-glide + fade entrance for cards so screens feel alive & choreographed.
+ */
+@Composable
+fun StaggeredLuxuryEntrance(
+    index: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val delayMs = (index.coerceIn(0, 6) * 40L)
+        if (delayMs > 0L) delay(delayMs)
+        visible = true
+    }
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "stagger_alpha"
+    )
+    val offsetDp by animateDpAsState(
+        targetValue = if (visible) 0.dp else 14.dp,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+        label = "stagger_offset"
+    )
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            this.alpha = alpha
+            translationY = offsetDp.toPx()
+        }
+    ) {
+        content()
     }
 }
 

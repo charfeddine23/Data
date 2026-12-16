@@ -66,6 +66,7 @@ import com.example.ui.components.LuxuryDashboardHeader
 import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxuryIconBadge
 import com.example.ui.components.LuxuryPillCtaButton
+import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.rememberAppHaptics
@@ -196,6 +197,7 @@ fun DashboardScreen(
                 LuxuryDashboardHeader(
                     title = "HyperNet",
                     subtitle = "${speedSample.connectionName} · $dateSubtitle",
+                    isLive = speedSample.connectionType != NetworkType.OFFLINE,
                     trailingActions = {
                         LuxuryCircleButton(
                             icon = Icons.Default.AutoAwesome,
@@ -296,24 +298,29 @@ fun DashboardScreen(
                     ""
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = dimensions.screenPaddingHorizontal),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
+                StaggeredLuxuryEntrance(index = 0) {
+                    Column(
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .clip(CircleShape)
-                            .background(theme.cardBackground)
-                            .border(1.dp, theme.borderColor, CircleShape)
-                            .tactileSpringPress(pressedScale = 0.96f) {
-                                haptics.performSegmentSwitch()
-                                onNavigateToSpeed()
-                            }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                            .testTag("dashboard_live_speed_pill"),
+                            .fillMaxWidth()
+                            .padding(horizontal = dimensions.screenPaddingHorizontal),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(CircleShape)
+                                .background(theme.cardBackground)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isOnline) theme.statusSafe.copy(alpha = 0.30f) else theme.borderColor,
+                                    shape = CircleShape
+                                )
+                                .tactileSpringPress(pressedScale = 0.96f) {
+                                    haptics.performSegmentSwitch()
+                                    onNavigateToSpeed()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                                .testTag("dashboard_live_speed_pill"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -368,8 +375,9 @@ fun DashboardScreen(
                             haptics.performConfirm()
                             showEditCapDialog = true
                         },
-                        testTagName = "edit_plan_cap_button"
-                    )
+                            testTagName = "edit_plan_cap_button"
+                        )
+                    }
                 }
             }
 
@@ -378,77 +386,80 @@ fun DashboardScreen(
                 val totalTodayBytes = (usageSummary.mobileTodayBytes + usageSummary.wifiTodayBytes).coerceAtLeast(1L)
                 val mobileShare = (usageSummary.mobileTodayBytes.toFloat() / totalTodayBytes.toFloat()).coerceIn(0f, 1f)
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = dimensions.screenPaddingHorizontal),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Left Card: Today Cellular + Wi-Fi caption + share track
-                    LuxuryCard(
-                        modifier = Modifier.weight(1f),
-                        cornerRadius = 22.dp,
-                        contentPadding = PaddingValues(16.dp),
-                        onClick = {
-                            haptics.performSegmentSwitch()
-                            onNavigateToAnalytics()
-                        }
+                StaggeredLuxuryEntrance(index = 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = dimensions.screenPaddingHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LuxuryIconBadge(
-                                icon = Icons.Default.SignalCellularAlt,
-                                contentDescription = null,
-                                size = 28.dp,
-                                iconSize = 15.dp,
-                                shape = CircleShape
+                        // Left Card: Today Cellular + Wi-Fi caption + share track
+                        LuxuryCard(
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(16.dp),
+                            accentGlow = theme.accentPrimary,
+                            onClick = {
+                                haptics.performSegmentSwitch()
+                                onNavigateToAnalytics()
+                            }
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                LuxuryIconBadge(
+                                    icon = Icons.Default.SignalCellularAlt,
+                                    contentDescription = null,
+                                    size = 28.dp,
+                                    iconSize = 15.dp,
+                                    shape = CircleShape
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isArabic) "الجوال اليوم" else "Today Mobile",
+                                    color = theme.textSecondary,
+                                    fontFamily = HyperDisplayFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(14.dp))
+                            AnimatedMetricValue(
+                                text = FormatUtils.formatBytes(usageSummary.mobileTodayBytes),
+                                color = theme.textPrimary,
+                                fontFamily = HyperMonoFontFamily,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (isArabic) "الجوال اليوم" else "Today Mobile",
-                                color = theme.textSecondary,
+                                text = (if (isArabic) "واي فاي: " else "Wi-Fi: ") + FormatUtils.formatBytes(usageSummary.wifiTodayBytes),
+                                color = theme.accentPrimary,
                                 fontFamily = HyperDisplayFontFamily,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            BentoProgressTrack(
+                                fraction = mobileShare,
+                                fillColor = theme.accentPrimary,
+                                height = 4.dp
+                            )
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        AnimatedMetricValue(
-                            text = FormatUtils.formatBytes(usageSummary.mobileTodayBytes),
-                            color = theme.textPrimary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = (if (isArabic) "واي فاي: " else "Wi-Fi: ") + FormatUtils.formatBytes(usageSummary.wifiTodayBytes),
-                            color = theme.accentPrimary,
-                            fontFamily = HyperDisplayFontFamily,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        BentoProgressTrack(
-                            fraction = mobileShare,
-                            fillColor = theme.accentPrimary,
-                            height = 4.dp
-                        )
-                    }
 
-                    // Right Card: Remaining Quota + Cycle Days caption + remaining track
-                    LuxuryCard(
-                        modifier = Modifier.weight(1f),
-                        cornerRadius = 22.dp,
-                        contentPadding = PaddingValues(16.dp),
-                        onClick = {
-                            haptics.performSegmentSwitch()
-                            showEditCapDialog = true
-                        }
-                    ) {
+                        // Right Card: Remaining Quota + Cycle Days caption + remaining track
+                        LuxuryCard(
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(16.dp),
+                            accentGlow = statusColor,
+                            onClick = {
+                                haptics.performSegmentSwitch()
+                                showEditCapDialog = true
+                            }
+                        ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             LuxuryIconBadge(
                                 icon = Icons.Default.Insights,
@@ -495,10 +506,12 @@ fun DashboardScreen(
                         )
                     }
                 }
+                }
             }
 
             // 4. Clean Bottom White Card: Top Apps Today + View All (matching Screen 1 bottom card)
             item(key = "top_apps_card") {
+                StaggeredLuxuryEntrance(index = 2) {
                 Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                     LuxuryCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -551,7 +564,9 @@ fun DashboardScreen(
                                 modifier = Modifier.padding(vertical = 12.dp)
                             )
                         } else {
+                            val topMaxBytes = previewApps.first().totalBytes.coerceAtLeast(1L)
                             previewApps.forEachIndexed { index, app ->
+                                val shareFraction = (app.totalBytes.toFloat() / topMaxBytes.toFloat()).coerceIn(0.05f, 1f)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -600,7 +615,14 @@ fun DashboardScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Spacer(modifier = Modifier.height(5.dp))
+                                        BentoProgressTrack(
+                                            fraction = shareFraction,
+                                            fillColor = if (index == 0) theme.accentPrimary else theme.chartSparkline,
+                                            height = 2.5.dp
+                                        )
                                     }
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                         contentDescription = app.appName,
@@ -614,6 +636,7 @@ fun DashboardScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }

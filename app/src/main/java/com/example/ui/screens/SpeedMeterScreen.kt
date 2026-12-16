@@ -2,6 +2,12 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,6 +77,7 @@ import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryIconBadge
 import com.example.ui.components.LuxurySubscreenHeader
+import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.navigation.LocalFloatingChromePadding
@@ -155,6 +162,7 @@ fun SpeedMeterScreen(
         )
 
         // 2. Top White Link/Hardware Showcase Card + Key:Value Telemetry Table (matching Screen 3)
+        StaggeredLuxuryEntrance(index = 0) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LuxuryCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -213,8 +221,10 @@ fun SpeedMeterScreen(
                 }
             }
         }
+        }
 
         // 2b. Compact Bento Upload & Peak Download Pair
+        StaggeredLuxuryEntrance(index = 1) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -289,8 +299,10 @@ fun SpeedMeterScreen(
                 )
             }
         }
+        }
 
         // 3. Live Network Traffic Area Sparkline Card (matching Screen 3 middle card)
+        StaggeredLuxuryEntrance(index = 2) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LiveTrafficSparklineCard(
                 cardTitle = if (isArabic) "مراقبة النطاق الترددي" else "Bandwidth Telemetry",
@@ -304,8 +316,10 @@ fun SpeedMeterScreen(
                 appLanguage = appLanguage
             )
         }
+        }
 
         // 4. Bottom Peak Utilization Bar Card
+        StaggeredLuxuryEntrance(index = 3) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             val peakBps = speedSample.peakDownloadBps.coerceAtLeast(1.0)
             val utilization = (speedSample.downloadBps / peakBps).toFloat().coerceIn(0f, 1f)
@@ -348,6 +362,7 @@ fun SpeedMeterScreen(
                 )
             }
         }
+        }
     }
 }
 
@@ -369,6 +384,17 @@ private fun NetworkModuleShowcaseBanner(
         else -> Icons.Default.CellTower
     }
 
+    val pinTransition = rememberInfiniteTransition(label = "hardware_pins_wave")
+    val pinWavePhase by pinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 16f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pin_wave"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -386,15 +412,17 @@ private fun NetworkModuleShowcaseBanner(
             .border(1.dp, theme.borderColor, RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // Decorative hardware-like signal pins along bottom edge matching Screen 3 module card feel
+        // Decorative hardware-like signal pins with live traveling pulse wave when connected
         Canvas(modifier = Modifier.fillMaxSize()) {
             val pinW = 5.dp.toPx()
             val pinH = 4.dp.toPx()
             val count = 16
             val gap = (size.width - count * pinW) / (count + 1)
             for (i in 0 until count) {
+                val dist = kotlin.math.abs(i - pinWavePhase).coerceAtMost(kotlin.math.abs(i + count - pinWavePhase))
+                val pulseBoost = if (!isOffline && dist < 3f) (1f - dist / 3f) * 0.45f else 0f
                 drawRoundRect(
-                    color = theme.accentPrimary.copy(alpha = 0.22f),
+                    color = theme.accentPrimary.copy(alpha = 0.18f + pulseBoost),
                     topLeft = Offset(gap + i * (pinW + gap), size.height - pinH),
                     size = Size(pinW, pinH),
                     cornerRadius = CornerRadius(2.dp.toPx())

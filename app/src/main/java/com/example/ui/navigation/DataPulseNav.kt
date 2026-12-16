@@ -3,9 +3,14 @@ package com.example.ui.navigation
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -73,6 +78,7 @@ import com.example.model.AppStrings
 import com.example.ui.MainViewModel
 import com.example.ui.components.AnalyticsTipPopupDialog
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.LivingLuxuryBackdrop
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
 import com.example.ui.screens.AnalyticsScreen
@@ -180,11 +186,8 @@ fun DataPulseApp(
     CompositionLocalProvider(
         LocalFloatingChromePadding provides floatingChromePadding
     ) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(brush = theme.backdropBrush)
-        ) {
+        Box(modifier = modifier.fillMaxSize()) {
+            LivingLuxuryBackdrop(modifier = Modifier.fillMaxSize())
             AdaptiveScreenContainer(modifier = Modifier.fillMaxSize()) { _ ->
                 AnimatedContent(
                     targetState = currentDestination,
@@ -300,7 +303,20 @@ fun ObsidianFloatingDock(
     val dockShape = RoundedCornerShape(32.dp)
     val selectedDockIndex = dockItems.indexOf(currentDestination)
     val rimBorderBrush = Brush.verticalGradient(
-        colors = listOf(Color.White.copy(alpha = 0.24f), theme.dockBorder)
+        colors = listOf(Color.White.copy(alpha = 0.28f), theme.dockBorder)
+    )
+    val dockSurfaceBrush = Brush.verticalGradient(
+        colors = listOf(theme.dockTopHighlight, theme.dockBackground)
+    )
+    val dockBreathTransition = rememberInfiniteTransition(label = "dock_breath")
+    val dockBreathAlpha by dockBreathTransition.animateFloat(
+        initialValue = 0.20f,
+        targetValue = 0.34f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dock_halo_breath"
     )
 
     Box(
@@ -315,13 +331,13 @@ fun ObsidianFloatingDock(
                 .fillMaxWidth()
                 .widthIn(max = dimensions.bottomNavMaxWidth)
                 .shadow(
-                    elevation = 20.dp,
+                    elevation = 24.dp,
                     shape = dockShape,
-                    ambientColor = Color(0x4A090D1A),
-                    spotColor = Color(0x60090D1A)
+                    ambientColor = Color(0x52090D1A),
+                    spotColor = Color(0x6E090D1A)
                 )
                 .clip(dockShape)
-                .background(theme.dockBackground)
+                .background(brush = dockSurfaceBrush)
                 .border(1.dp, rimBorderBrush, dockShape)
                 .padding(horizontal = 8.dp, vertical = 7.dp)
         ) {
@@ -340,7 +356,7 @@ fun ObsidianFloatingDock(
                 label = "dock_pill_alpha"
             )
 
-            // Sliding glowing halo capsule behind active dock item
+            // Sliding glowing breathing halo capsule behind active dock item
             Box(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
@@ -352,14 +368,14 @@ fun ObsidianFloatingDock(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                theme.dockActiveTint.copy(alpha = 0.24f),
-                                theme.dockActiveTint.copy(alpha = 0.10f)
+                                theme.dockActiveTint.copy(alpha = dockBreathAlpha),
+                                theme.dockActiveTint.copy(alpha = 0.08f)
                             )
                         )
                     )
                     .border(
-                        width = 0.8.dp,
-                        color = theme.dockActiveTint.copy(alpha = 0.38f),
+                        width = 0.9.dp,
+                        color = theme.dockActiveTint.copy(alpha = dockBreathAlpha + 0.16f),
                         shape = RoundedCornerShape(24.dp)
                     )
             )

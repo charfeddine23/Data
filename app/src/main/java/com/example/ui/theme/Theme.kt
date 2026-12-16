@@ -33,6 +33,8 @@ data class LuxuryThemeStyle(
     val backdropBrush: Brush,
     val canvasBackground: Color,
     val cardBackground: Color,
+    val cardSheenTop: Color,
+    val cardSheenBottom: Color,
     val wellBackground: Color,
     val borderColor: Color,
     val dividerColor: Color,
@@ -42,6 +44,9 @@ data class LuxuryThemeStyle(
     val accentPrimary: Color,
     val accentBright: Color,
     val accentSoftPill: Color,
+    val auroraPrimary: Color,
+    val auroraSecondary: Color,
+    val auroraWarm: Color,
     val chartSecondary: Color,
     val chartSparkline: Color,
     val ringTrack: Color,
@@ -50,6 +55,7 @@ data class LuxuryThemeStyle(
     val statusWarning: Color,
     val statusDanger: Color,
     val dockBackground: Color,
+    val dockTopHighlight: Color,
     val dockBorder: Color,
     val dockActiveTint: Color,
     val dockInactiveTint: Color,
@@ -90,6 +96,8 @@ fun createLuxuryThemeStyle(
             backdropBrush = CloudBackdropBrush,
             canvasBackground = CloudCanvasTop,
             cardBackground = CloudCardWhite,
+            cardSheenTop = CloudCardSheenTop,
+            cardSheenBottom = CloudCardSheenBottom,
             wellBackground = CloudWellBg,
             borderColor = CloudBorder,
             dividerColor = CloudDivider,
@@ -99,6 +107,9 @@ fun createLuxuryThemeStyle(
             accentPrimary = PeriwinkleBlue,
             accentBright = PeriwinkleBlueBright,
             accentSoftPill = PeriwinkleSoftPill,
+            auroraPrimary = CloudAuroraPrimary,
+            auroraSecondary = CloudAuroraSecondary,
+            auroraWarm = CloudAuroraWarm,
             chartSecondary = AmberChartLine,
             chartSparkline = VioletSparkline,
             ringTrack = PeriwinkleRingTrack,
@@ -107,10 +118,11 @@ fun createLuxuryThemeStyle(
             statusWarning = AmberWarning,
             statusDanger = CoralCritical,
             dockBackground = ObsidianDockLightBg,
+            dockTopHighlight = ObsidianDockLightTop,
             dockBorder = ObsidianDockBorder,
             dockActiveTint = PeriwinkleBlueBright,
             dockInactiveTint = ObsidianDockInactive,
-            cardShadowColor = Color(0x16384B8C)
+            cardShadowColor = Color(0x1C34498F)
         )
     } else {
         LuxuryThemeStyle(
@@ -118,6 +130,8 @@ fun createLuxuryThemeStyle(
             backdropBrush = NightBackdropBrush,
             canvasBackground = NightCanvasTop,
             cardBackground = NightCardSurface,
+            cardSheenTop = NightCardSheenTop,
+            cardSheenBottom = NightCardSheenBottom,
             wellBackground = NightWellBg,
             borderColor = NightBorder,
             dividerColor = NightDivider,
@@ -127,6 +141,9 @@ fun createLuxuryThemeStyle(
             accentPrimary = NightPeriwinkle,
             accentBright = PeriwinkleBlueBright,
             accentSoftPill = NightPeriwinkleSoftPill,
+            auroraPrimary = NightAuroraPrimary,
+            auroraSecondary = NightAuroraSecondary,
+            auroraWarm = NightAuroraWarm,
             chartSecondary = AmberChartLine,
             chartSparkline = Color(0xFF818CF8),
             ringTrack = NightRingTrack,
@@ -135,10 +152,11 @@ fun createLuxuryThemeStyle(
             statusWarning = Color(0xFFFBBF24),
             statusDanger = Color(0xFFF87171),
             dockBackground = ObsidianDockDarkBg,
-            dockBorder = Color(0x33FFFFFF),
+            dockTopHighlight = ObsidianDockDarkTop,
+            dockBorder = Color(0x36FFFFFF),
             dockActiveTint = NightPeriwinkle,
             dockInactiveTint = NightTextSecondary,
-            cardShadowColor = Color(0x45000000)
+            cardShadowColor = Color(0x55000000)
         )
     }
 }

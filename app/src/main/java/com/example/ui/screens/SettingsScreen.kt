@@ -63,6 +63,7 @@ import com.example.ui.components.LuxurySegmentedControl
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.LuxurySwitch
 import com.example.ui.components.RestrictedSettingsGuideDialog
+import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
@@ -155,6 +156,7 @@ fun SettingsScreen(
         // 0. Bento Quick-Status Summary Strip
         val planLimitBytes = (quota.planLimitGB * 1024L * 1024L * 1024L).toLong().coerceAtLeast(1L)
         val usedFraction = (quota.usedBytes.toDouble() / planLimitBytes.toDouble()).toFloat().coerceIn(0f, 1f)
+        StaggeredLuxuryEntrance(index = 0) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -261,8 +263,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // 1. Language & Appearance Card
+        StaggeredLuxuryEntrance(index = 1) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LuxuryCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -362,8 +366,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // 2. Plan Quota & Smart Alerts Card
+        StaggeredLuxuryEntrance(index = 2) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LuxuryCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -456,8 +462,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // 3. Power Saving, Permissions & Updates Card
+        StaggeredLuxuryEntrance(index = 3) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LuxuryCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -635,6 +643,7 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
         }
     }
 }

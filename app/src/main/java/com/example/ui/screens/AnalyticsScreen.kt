@@ -50,6 +50,7 @@ import com.example.model.InterfaceFilter
 import com.example.model.TimeRange
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
+import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.DualSeriesGridChartCard
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
@@ -57,6 +58,7 @@ import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxurySearchBar
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.SegmentedArchGauge
+import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
@@ -214,13 +216,15 @@ fun AnalyticsScreen(
                     FormatUtils.formatGb(quota.planLimitGB) +
                     (if (isArabic) " المخصصة" else " allocated")
 
-                SegmentedArchGauge(
-                    usageFraction = archFraction,
-                    topCaption = usageCaption,
-                    centerValue = FormatUtils.formatBytes(totalFilteredBytes),
-                    bottomCaption = allocatedCaption,
-                    modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)
-                )
+                StaggeredLuxuryEntrance(index = 0) {
+                    SegmentedArchGauge(
+                        usageFraction = archFraction,
+                        topCaption = usageCaption,
+                        centerValue = FormatUtils.formatBytes(totalFilteredBytes),
+                        bottomCaption = allocatedCaption,
+                        modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)
+                    )
+                }
             }
 
             // 3. Slim Filter Pills Row + Collapsible Search
@@ -308,6 +312,7 @@ fun AnalyticsScreen(
                 val valuePart = parts.getOrElse(0) { formatted }
                 val unitPart = parts.getOrElse(1) { "" }
 
+                StaggeredLuxuryEntrance(index = 1) {
                 Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                     DualSeriesGridChartCard(
                         title = if (isArabic) "توزيع الاستهلاك" else "Traffic Performance",
@@ -320,10 +325,12 @@ fun AnalyticsScreen(
                         periodLabel = rangeLabel
                     )
                 }
+                }
             }
 
             // 5. Crisp Tabular App List Card matching Screen 2 bottom table
             item(key = "apps_table_card") {
+                StaggeredLuxuryEntrance(index = 2) {
                 Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                     LuxuryCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -421,15 +428,23 @@ fun AnalyticsScreen(
                                             cornerRadius = 8.dp
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = app.appName,
-                                            color = theme.textPrimary,
-                                            fontFamily = HyperDisplayFontFamily,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = app.appName,
+                                                color = theme.textPrimary,
+                                                fontFamily = HyperDisplayFontFamily,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            BentoProgressTrack(
+                                                fraction = ratio.coerceIn(0.03f, 1f),
+                                                fillColor = dotColor,
+                                                height = 2.5.dp
+                                            )
+                                        }
                                     }
 
                                     Text(
@@ -472,6 +487,7 @@ fun AnalyticsScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }

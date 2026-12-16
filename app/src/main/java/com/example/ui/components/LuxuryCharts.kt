@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -94,16 +95,34 @@ fun ConcentricDottedRadialGauge(
     val glowTransition = rememberInfiniteTransition(label = "gauge_ambient_glow")
     val glowAlpha by glowTransition.animateFloat(
         initialValue = if (theme.isDark) 0.14f else 0.10f,
-        targetValue = if (theme.isDark) 0.24f else 0.18f,
+        targetValue = if (theme.isDark) 0.26f else 0.20f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "glow_alpha"
     )
+    val orbitAngle by glowTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 9000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orbit_sweep_angle"
+    )
+    val breathPulse by glowTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "tip_breath_pulse"
+    )
 
     Box(
-        modifier = modifier.size(242.dp),
+        modifier = modifier.size(246.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -112,35 +131,41 @@ fun ConcentricDottedRadialGauge(
             val mainRingRadius = size.minDimension * 0.375f
             val innerDashRadius = size.minDimension * 0.325f
 
-            // 0. Soft Ambient Radial Glow behind the hero gauge
+            // 0. Soft Breathing Ambient Radial Glow behind the hero gauge
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         statusColor.copy(alpha = glowAlpha),
-                        theme.accentPrimary.copy(alpha = glowAlpha * 0.55f),
+                        theme.accentPrimary.copy(alpha = glowAlpha * 0.6f),
                         Color.Transparent
                     ),
                     center = center,
-                    radius = size.minDimension * 0.52f
+                    radius = size.minDimension * 0.53f
                 ),
-                radius = size.minDimension * 0.52f,
+                radius = size.minDimension * 0.53f,
                 center = center
             )
 
-            // 1. Outer orbit of 40 crisp circular dots
+            // 1. Outer orbit of 40 crisp circular dots with subtle traveling wave shimmer
             val totalDots = 40
             val litDots = (totalDots * animatedProgress).roundToInt()
+            val wavePhaseRad = orbitAngle * PI / 180.0
             for (i in 0 until totalDots) {
                 val angleRad = ((-90.0 + i * (360.0 / totalDots)) * PI / 180.0)
                 val x = center.x + (outerDotRadius * cos(angleRad)).toFloat()
                 val y = center.y + (outerDotRadius * sin(angleRad)).toFloat()
                 val isLit = i < litDots
-                val dotColor = if (isLit) theme.accentPrimary.copy(alpha = 0.78f) else theme.ringDotLit.copy(alpha = 0.25f)
+                val shimmer = 0.5f + 0.5f * sin(angleRad * 2.0 - wavePhaseRad).toFloat()
+                val dotColor = if (isLit) {
+                    theme.accentPrimary.copy(alpha = 0.58f + 0.34f * shimmer)
+                } else {
+                    theme.ringDotLit.copy(alpha = 0.18f + 0.14f * shimmer)
+                }
                 val dotRadius = if (i % 10 == 0) 3.4.dp.toPx() else 2.4.dp.toPx()
                 drawCircle(color = dotColor, radius = dotRadius, center = Offset(x, y))
             }
 
-            // 2. Soft inner dashed ring
+            // 2. Soft inner dashed ring + slow rotating luminous constellation sweep
             drawCircle(
                 color = theme.ringTrack.copy(alpha = 0.85f),
                 radius = innerDashRadius,
@@ -150,10 +175,19 @@ fun ConcentricDottedRadialGauge(
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()), 0f)
                 )
             )
+            drawArc(
+                color = theme.accentBright.copy(alpha = 0.34f),
+                startAngle = orbitAngle - 90f,
+                sweepAngle = 42f,
+                useCenter = false,
+                topLeft = Offset(center.x - innerDashRadius, center.y - innerDashRadius),
+                size = Size(innerDashRadius * 2f, innerDashRadius * 2f),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            )
 
-            // 3. Main ring background + active Electric Blue progress arc + luminous tip orb
+            // 3. Main ring background + active Electric Blue progress arc + breathing tip orb
             drawCircle(
-                color = theme.cardBackground.copy(alpha = if (theme.isDark) 0.56f else 0.86f),
+                color = theme.cardBackground.copy(alpha = if (theme.isDark) 0.62f else 0.90f),
                 radius = mainRingRadius,
                 center = center
             )
@@ -174,19 +208,20 @@ fun ConcentricDottedRadialGauge(
                     useCenter = false,
                     topLeft = Offset(center.x - mainRingRadius, center.y - mainRingRadius),
                     size = Size(mainRingRadius * 2f, mainRingRadius * 2f),
-                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
+                    style = Stroke(width = 6.2.dp.toPx(), cap = StrokeCap.Round)
                 )
                 val tipAngleRad = ((-90f + animatedProgress * 360f) * PI / 180.0)
                 val tipX = center.x + (mainRingRadius * cos(tipAngleRad)).toFloat()
                 val tipY = center.y + (mainRingRadius * sin(tipAngleRad)).toFloat()
+                val orbGlowRadius = (6.5f + 3.0f * breathPulse).dp.toPx()
                 drawCircle(
-                    color = theme.accentBright.copy(alpha = 0.35f),
-                    radius = 7.dp.toPx(),
+                    color = theme.accentBright.copy(alpha = 0.24f + 0.22f * breathPulse),
+                    radius = orbGlowRadius,
                     center = Offset(tipX, tipY)
                 )
                 drawCircle(
                     color = Color.White,
-                    radius = 3.dp.toPx(),
+                    radius = 3.1.dp.toPx(),
                     center = Offset(tipX, tipY)
                 )
             }
@@ -198,19 +233,29 @@ fun ConcentricDottedRadialGauge(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(horizontal = 24.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(theme.accentPrimary),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = centerIcon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp)
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size((32f + 6f * breathPulse).dp)
+                        .clip(CircleShape)
+                        .background(theme.accentPrimary.copy(alpha = 0.16f - 0.08f * breathPulse))
                 )
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(listOf(theme.accentPrimary, theme.accentBright))
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = centerIcon,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(6.dp))
             AnimatedMetricValue(
@@ -258,14 +303,24 @@ fun SegmentedArchGauge(
         animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
         label = "arch_gauge_progress"
     )
+    val archTransition = rememberInfiniteTransition(label = "arch_breath")
+    val archBreath by archTransition.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "arch_halo_breath"
+    )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(210.dp),
+            .height(214.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(240.dp)) {
+        Canvas(modifier = Modifier.size(242.dp)) {
             val center = Offset(size.width / 2f, size.height * 0.58f)
             val totalSegments = 16
             val startAngle = 158f
@@ -276,17 +331,17 @@ fun SegmentedArchGauge(
             val innerR = size.minDimension * 0.305f
             val litCount = (totalSegments * animatedFraction).roundToInt()
 
-            // Soft ambient halo behind arch
+            // Soft breathing ambient halo behind arch
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        theme.accentPrimary.copy(alpha = if (theme.isDark) 0.16f else 0.11f),
+                        theme.accentPrimary.copy(alpha = (if (theme.isDark) 0.18f else 0.12f) * archBreath),
                         Color.Transparent
                     ),
                     center = center,
-                    radius = size.minDimension * 0.56f
+                    radius = size.minDimension * 0.58f
                 ),
-                radius = size.minDimension * 0.56f,
+                radius = size.minDimension * 0.58f,
                 center = center
             )
 
@@ -295,9 +350,10 @@ fun SegmentedArchGauge(
                 val segStart = startAngle + i * segmentPitch
                 val isLit = i < litCount
                 val segColor = if (isLit) {
-                    lerp(theme.accentPrimary, theme.accentBright, i.toFloat() / totalSegments.toFloat())
+                    val base = lerp(theme.accentPrimary, theme.accentBright, i.toFloat() / totalSegments.toFloat())
+                    if (i == litCount - 1) base.copy(alpha = 0.85f + 0.15f * archBreath) else base
                 } else {
-                    if (theme.isDark) theme.wellBackground else Color.White.copy(alpha = 0.85f)
+                    if (theme.isDark) theme.wellBackground else Color.White.copy(alpha = 0.88f)
                 }
 
                 drawArc(
@@ -311,16 +367,17 @@ fun SegmentedArchGauge(
                 )
             }
 
-            // Subtle inner dotted guide arc
+            // Subtle inner dotted guide arc with active frontier pulse
             val dotSteps = 22
             for (i in 0..dotSteps) {
                 val deg = startAngle + (totalSweep * i / dotSteps)
                 val rad = deg * PI / 180.0
                 val x = center.x + (innerR * cos(rad)).toFloat()
                 val y = center.y + (innerR * sin(rad)).toFloat()
+                val isBeforeFrontier = (i.toFloat() / dotSteps.toFloat()) <= animatedFraction
                 drawCircle(
-                    color = theme.accentPrimary.copy(alpha = 0.45f),
-                    radius = 1.8.dp.toPx(),
+                    color = theme.accentPrimary.copy(alpha = if (isBeforeFrontier) 0.70f else 0.25f),
+                    radius = if (isBeforeFrontier) 2.1.dp.toPx() else 1.5.dp.toPx(),
                     center = Offset(x, y)
                 )
             }
@@ -512,7 +569,7 @@ fun DualSeriesGridChartCard(
 
                 val maxVal = (normPrimary + normSecondary).maxOrNull()?.coerceAtLeast(0.05f) ?: 1f
 
-                fun drawCurve(points: List<Float>, lineColor: Color) {
+                fun drawCurve(points: List<Float>, lineColor: Color, fillAlpha: Float) {
                     if (points.size < 2) return
                     val path = Path()
                     val stepX = w / (points.size - 1).coerceAtLeast(1)
@@ -529,15 +586,27 @@ fun DualSeriesGridChartCard(
                             coords[i + 1].x, coords[i + 1].y
                         )
                     }
+                    val areaPath = Path().apply {
+                        addPath(path)
+                        lineTo(coords.last().x, h)
+                        lineTo(coords.first().x, h)
+                        close()
+                    }
+                    drawPath(
+                        path = areaPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(lineColor.copy(alpha = fillAlpha), Color.Transparent)
+                        )
+                    )
                     drawPath(
                         path = path,
                         color = lineColor,
-                        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        style = Stroke(width = 2.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
                 }
 
-                drawCurve(normSecondary, theme.chartSecondary)
-                drawCurve(normPrimary, theme.accentPrimary)
+                drawCurve(normSecondary, theme.chartSecondary, fillAlpha = 0.11f)
+                drawCurve(normPrimary, theme.accentPrimary, fillAlpha = 0.16f)
 
                 val markerIdx = scrubbedIndex ?: if (normPrimary.any { it > 0f }) (normPrimary.size - 2).coerceAtLeast(0) else null
                 if (markerIdx != null && markerIdx in normPrimary.indices) {
@@ -554,9 +623,11 @@ fun DualSeriesGridChartCard(
                     if (scrubbedIndex != null && markerIdx in normSecondary.indices) {
                         val sNorm = (normSecondary[markerIdx] / maxVal).coerceIn(0.04f, 0.92f)
                         val sY = h - sNorm * h * 0.82f - h * 0.08f
+                        drawCircle(color = theme.chartSecondary.copy(alpha = 0.25f), radius = 6.5.dp.toPx(), center = Offset(x, sY))
                         drawCircle(color = theme.cardBackground, radius = 4.2.dp.toPx(), center = Offset(x, sY))
                         drawCircle(color = theme.chartSecondary, radius = 2.8.dp.toPx(), center = Offset(x, sY))
                     }
+                    drawCircle(color = theme.accentPrimary.copy(alpha = 0.24f), radius = 7.dp.toPx(), center = Offset(x, pY))
                     drawCircle(color = theme.cardBackground, radius = 4.5.dp.toPx(), center = Offset(x, pY))
                     drawCircle(color = theme.accentPrimary, radius = 2.8.dp.toPx(), center = Offset(x, pY))
                 }
@@ -648,6 +719,16 @@ fun LiveTrafficSparklineCard(
     var scrubbedIndex by remember { mutableStateOf<Int?>(null) }
     var sparkWidthPx by remember { mutableFloatStateOf(1f) }
     val isLive = (samples.lastOrNull() ?: 0f) > 0.001f
+    val sparkTransition = rememberInfiniteTransition(label = "sparkline_live_beacon")
+    val beaconPulse by sparkTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "beacon_pulse"
+    )
 
     LuxuryCard(
         modifier = modifier.fillMaxWidth(),
@@ -823,16 +904,40 @@ fun LiveTrafficSparklineCard(
                 path = fillPath,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        theme.chartSparkline.copy(alpha = 0.28f),
+                        theme.chartSparkline.copy(alpha = 0.32f),
                         theme.chartSparkline.copy(alpha = 0.01f)
                     )
                 )
             )
+            // Subtle average reference dashed line
+            val avgVal = points.average().toFloat()
+            val avgNorm = (avgVal / maxVal).coerceIn(0.04f, 0.94f)
+            val avgY = h - avgNorm * h * 0.85f - h * 0.06f
+            drawLine(
+                color = theme.chartSparkline.copy(alpha = 0.25f),
+                start = Offset(0f, avgY),
+                end = Offset(w, avgY),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
+            )
+
             drawPath(
                 path = linePath,
                 color = theme.chartSparkline,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
+
+            // Breathing live endpoint beacon on the latest ("Now") sample
+            if (isLive && scrubbedIndex == null && coords.isNotEmpty()) {
+                val nowPt = coords.last()
+                drawCircle(
+                    color = theme.chartSparkline.copy(alpha = (1f - beaconPulse) * 0.42f),
+                    radius = (4f + 7f * beaconPulse).dp.toPx(),
+                    center = nowPt
+                )
+                drawCircle(color = theme.cardBackground, radius = 4.2.dp.toPx(), center = nowPt)
+                drawCircle(color = theme.chartSparkline, radius = 2.7.dp.toPx(), center = nowPt)
+            }
 
             val activeIdx = scrubbedIndex
             if (activeIdx != null && activeIdx in coords.indices) {
@@ -843,9 +948,9 @@ fun LiveTrafficSparklineCard(
                     end = Offset(pt.x, h),
                     strokeWidth = 1.4.dp.toPx()
                 )
-                drawCircle(color = theme.chartSparkline.copy(alpha = 0.26f), radius = 7.dp.toPx(), center = pt)
-                drawCircle(color = theme.cardBackground, radius = 4.dp.toPx(), center = pt)
-                drawCircle(color = theme.chartSparkline, radius = 2.6.dp.toPx(), center = pt)
+                drawCircle(color = theme.chartSparkline.copy(alpha = 0.28f), radius = 7.5.dp.toPx(), center = pt)
+                drawCircle(color = theme.cardBackground, radius = 4.2.dp.toPx(), center = pt)
+                drawCircle(color = theme.chartSparkline, radius = 2.8.dp.toPx(), center = pt)
             }
         }
 

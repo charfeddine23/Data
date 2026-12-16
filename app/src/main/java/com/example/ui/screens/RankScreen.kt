@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,11 +53,13 @@ import com.example.model.AppUsageItem
 import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
+import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxurySubscreenHeader
+import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UsagePermissionCard
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
@@ -156,10 +165,12 @@ fun RankScreen(
             if (rankedApps.isNotEmpty()) {
                 item(key = "podium_card") {
                     val top3 = rankedApps.take(3)
+                    StaggeredLuxuryEntrance(index = 0) {
                     Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                         LuxuryCard(
                             modifier = Modifier.fillMaxWidth(),
                             cornerRadius = 24.dp,
+                            accentGlow = Color(0xFFF59E0B),
                             contentPadding = PaddingValues(18.dp)
                         ) {
                             Row(
@@ -221,11 +232,13 @@ fun RankScreen(
                             }
                         }
                     }
+                    }
                 }
             }
 
             // Remaining Leaderboard Table Card
             item(key = "leaderboard_table") {
+                StaggeredLuxuryEntrance(index = 1) {
                 Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                     LuxuryCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -267,9 +280,11 @@ fun RankScreen(
                         } else {
                             val listItems = if (rankedApps.size > 3) rankedApps.drop(3).take(35) else rankedApps
                             val startRank = if (rankedApps.size > 3) 4 else 1
+                            val leaderMaxBytes = rankedApps.firstOrNull()?.totalBytes?.coerceAtLeast(1L) ?: 1L
 
                             listItems.forEachIndexed { idx, app ->
                                 val rankNumber = startRank + idx
+                                val share = (app.totalBytes.toFloat() / leaderMaxBytes.toFloat()).coerceIn(0.04f, 1f)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -319,6 +334,12 @@ fun RankScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        BentoProgressTrack(
+                                            fraction = share,
+                                            fillColor = theme.accentPrimary,
+                                            height = 2.5.dp
+                                        )
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
@@ -337,6 +358,7 @@ fun RankScreen(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -352,12 +374,33 @@ private fun PodiumColumn(
     modifier: Modifier = Modifier
 ) {
     val theme = LocalLuxuryTheme.current
+    val crownTransition = rememberInfiniteTransition(label = "podium_crown_breath")
+    val crownGlowAlpha by crownTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "crown_border_alpha"
+    )
+    val bgBrush = if (isCrown) {
+        Brush.verticalGradient(
+            colors = listOf(medalColor.copy(alpha = if (theme.isDark) 0.16f else 0.12f), theme.wellBackground)
+        )
+    } else {
+        Brush.verticalGradient(listOf(theme.wellBackground, theme.wellBackground))
+    }
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(theme.wellBackground)
-            .border(1.dp, if (isCrown) medalColor.copy(alpha = 0.45f) else theme.borderColor, RoundedCornerShape(18.dp))
+            .background(brush = bgBrush)
+            .border(
+                width = if (isCrown) 1.25.dp else 1.dp,
+                color = if (isCrown) medalColor.copy(alpha = crownGlowAlpha) else theme.borderColor,
+                shape = RoundedCornerShape(18.dp)
+            )
             .tactileSpringPress(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = if (isCrown) 14.dp else 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
