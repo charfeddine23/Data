@@ -333,14 +333,14 @@ fun DashboardScreen(
                             text = if (isOnline) speedSample.downloadFormatted else AppStrings.disconnected(appLanguage),
                             color = theme.textPrimary,
                             fontSize = 13.sp,
-                            fontFamily = HyperMonoFontFamily,
+                            fontFamily = if (isOnline) HyperMonoFontFamily else HyperDisplayFontFamily,
                             fontWeight = FontWeight.Bold
                         )
                         if (pingLabel.isNotEmpty()) {
                             Text(
                                 text = pingLabel,
                                 color = theme.textSecondary,
-                                fontFamily = HyperMonoFontFamily,
+                                fontFamily = HyperDisplayFontFamily,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1
@@ -428,8 +428,8 @@ fun DashboardScreen(
                                 text = FormatUtils.formatBytes(usageSummary.mobileTodayBytes),
                                 color = theme.textPrimary,
                                 fontFamily = HyperMonoFontFamily,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.ExtraBold
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -437,7 +437,7 @@ fun DashboardScreen(
                                 color = theme.accentPrimary,
                                 fontFamily = HyperDisplayFontFamily,
                                 fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -485,8 +485,8 @@ fun DashboardScreen(
                             text = FormatUtils.formatBytes(remainingBytes),
                             color = theme.textPrimary,
                             fontFamily = HyperMonoFontFamily,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -527,8 +527,8 @@ fun DashboardScreen(
                                 text = if (isArabic) "أكثر التطبيقات استهلاكاً" else "Top Apps",
                                 color = theme.textPrimary,
                                 fontFamily = HyperDisplayFontFamily,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Box(
                                 modifier = Modifier
@@ -547,7 +547,7 @@ fun DashboardScreen(
                                     color = theme.accentPrimary,
                                     fontFamily = HyperDisplayFontFamily,
                                     fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -601,17 +601,19 @@ fun DashboardScreen(
                                             color = theme.textPrimary,
                                             fontFamily = HyperDisplayFontFamily,
                                             fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "${FormatUtils.formatBytes(app.totalBytes)} · ${FormatUtils.formatBytes(app.mobileBytes)} " +
-                                                (if (isArabic) "جوال" else "Mobile"),
+                                            text = "${FormatUtils.formatBytes(app.mobileBytes)} " +
+                                                (if (isArabic) "جوال" else "Mobile") +
+                                                " · ${FormatUtils.formatBytes(app.wifiBytes)} " +
+                                                (if (isArabic) "واي فاي" else "Wi-Fi"),
                                             color = theme.textSecondary,
                                             fontFamily = HyperDisplayFontFamily,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -622,12 +624,21 @@ fun DashboardScreen(
                                             height = 2.5.dp
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = FormatUtils.formatBytes(app.totalBytes),
+                                        color = theme.textPrimary,
+                                        fontFamily = HyperMonoFontFamily,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                         contentDescription = app.appName,
                                         tint = theme.textTertiary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(17.dp)
                                     )
                                 }
                                 if (index < previewApps.lastIndex) {

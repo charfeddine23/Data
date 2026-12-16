@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxuryIconBadge
+import com.example.ui.components.LuxuryObsidianHeroCard
 import com.example.ui.components.LuxuryPillCtaButton
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.StaggeredLuxuryEntrance
@@ -232,9 +234,9 @@ fun SmartForecastScreen(
                     AnimatedMetricValue(
                         text = dataForecast.dailyBurnRateFormatted(appLanguage),
                         color = theme.textPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 17.5.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -244,8 +246,9 @@ fun SmartForecastScreen(
                             AppStrings.burnVelocityOptimal(appLanguage)
                         },
                         color = if (dataForecast.burnRateVelocityRatio > 1.05f) theme.statusWarning else theme.statusSafe,
+                        fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -285,14 +288,15 @@ fun SmartForecastScreen(
                     AnimatedMetricValue(
                         text = dataForecast.recommendedSafeDailyFormatted(appLanguage),
                         color = theme.textPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 17.5.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = AppStrings.safeRunwayDesc(dataForecast.daysRemainingInCycle, appLanguage),
                         color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -386,11 +390,11 @@ fun SmartForecastScreen(
             }
         }
 
-        // 3. Cycle Timeline + Advisory Card
+        // 3. Cycle Timeline + Advisory Card (Velvet Obsidian Spotlight)
         item(key = "forecast_advisory_card") {
             StaggeredLuxuryEntrance(index = 1) {
             Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
-                LuxuryCard(
+                LuxuryObsidianHeroCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 22.dp,
                     accentGlow = statusColor,
@@ -403,10 +407,10 @@ fun SmartForecastScreen(
                     ) {
                         Text(
                             text = AppStrings.cycleProgress(appLanguage),
-                            color = theme.textPrimary,
+                            color = Color.White,
                             fontFamily = HyperDisplayFontFamily,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = AppStrings.cycleDaysElapsed(
@@ -414,10 +418,10 @@ fun SmartForecastScreen(
                                 dataForecast.totalCycleDays,
                                 appLanguage
                             ),
-                            color = theme.accentPrimary,
+                            color = theme.accentBright,
                             fontFamily = HyperDisplayFontFamily,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
 
@@ -425,12 +429,18 @@ fun SmartForecastScreen(
 
                     BentoProgressTrack(
                         fraction = dataForecast.cycleProgressPercent.coerceAtLeast(0.04f),
-                        fillColor = theme.accentPrimary,
+                        fillColor = theme.accentBright,
+                        trackColor = Color.White.copy(alpha = 0.14f),
                         height = 8.dp
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    LuxuryHairlineDivider()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(Color.White.copy(alpha = 0.10f))
+                    )
                     Spacer(modifier = Modifier.height(12.dp))
 
                     val advice = when (dataForecast.status) {
@@ -451,7 +461,7 @@ fun SmartForecastScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = advice,
-                            color = theme.textSecondary,
+                            color = Color(0xFFCBD5E1),
                             fontFamily = HyperDisplayFontFamily,
                             fontSize = 12.5.sp,
                             lineHeight = 19.sp
@@ -489,12 +499,13 @@ fun SmartForecastScreen(
                                 text = AppStrings.whatIfTitle(appLanguage),
                                 color = theme.textPrimary,
                                 fontFamily = HyperDisplayFontFamily,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = AppStrings.whatIfSubtitle(appLanguage),
                                 color = theme.textSecondary,
+                                fontFamily = HyperDisplayFontFamily,
                                 fontSize = 11.5.sp
                             )
                         }
@@ -518,14 +529,15 @@ fun SmartForecastScreen(
                         Text(
                             text = AppStrings.whatIfTargetBudget(appLanguage),
                             color = theme.textSecondary,
+                            fontFamily = HyperDisplayFontFamily,
                             fontSize = 12.sp
                         )
                         Text(
                             text = "${FormatUtils.formatDecimal(hypotheticalDailyGb, 1)} GB / " +
                                 (if (isArabic) "يوم" else "day"),
                             color = theme.accentPrimary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 13.sp,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -547,6 +559,7 @@ fun SmartForecastScreen(
                         text = (if (isArabic) "الموصى به حالياً: " else "Recommended safe pace: ") +
                             "${FormatUtils.formatDecimal(safeDailyGb, 1)} GB",
                         color = theme.textTertiary,
+                        fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.sp
                     )
                 }

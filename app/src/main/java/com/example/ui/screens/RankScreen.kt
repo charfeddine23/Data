@@ -256,12 +256,13 @@ fun RankScreen(
                                 text = AppStrings.rankRemaining(appLanguage),
                                 color = theme.textPrimary,
                                 fontFamily = HyperDisplayFontFamily,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = AppStrings.rankTotalCombined(appLanguage),
                                 color = theme.textSecondary,
+                                fontFamily = HyperDisplayFontFamily,
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -320,7 +321,7 @@ fun RankScreen(
                                             color = theme.textPrimary,
                                             fontFamily = HyperDisplayFontFamily,
                                             fontSize = 13.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -330,6 +331,7 @@ fun RankScreen(
                                                 FormatUtils.formatBytes(app.wifiBytes) +
                                                 (if (isArabic) " واي فاي" else " Wi-Fi"),
                                             color = theme.textSecondary,
+                                            fontFamily = HyperDisplayFontFamily,
                                             fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -445,8 +447,8 @@ private fun PodiumColumn(
             text = app.appName,
             color = theme.textPrimary,
             fontFamily = HyperDisplayFontFamily,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = if (isCrown) 13.sp else 12.sp,
+            fontWeight = if (isCrown) FontWeight.Bold else FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -456,8 +458,8 @@ private fun PodiumColumn(
             text = FormatUtils.formatBytes(app.totalBytes),
             color = theme.accentPrimary,
             fontFamily = HyperMonoFontFamily,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = if (isCrown) 12.5.sp else 11.5.sp,
+            fontWeight = FontWeight.ExtraBold,
             maxLines = 1
         )
     }

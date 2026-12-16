@@ -349,7 +349,7 @@ fun AnalyticsScreen(
                                 color = theme.textSecondary,
                                 fontFamily = HyperDisplayFontFamily,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1.5f)
                             )
                             Text(
@@ -357,7 +357,7 @@ fun AnalyticsScreen(
                                 color = theme.textSecondary,
                                 fontFamily = HyperDisplayFontFamily,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.weight(0.9f)
                             )
@@ -366,7 +366,7 @@ fun AnalyticsScreen(
                                 color = theme.textSecondary,
                                 fontFamily = HyperDisplayFontFamily,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.End,
                                 modifier = Modifier.weight(0.95f)
                             )
@@ -434,7 +434,7 @@ fun AnalyticsScreen(
                                                 color = theme.textPrimary,
                                                 fontFamily = HyperDisplayFontFamily,
                                                 fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
+                                                fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -452,7 +452,7 @@ fun AnalyticsScreen(
                                         color = theme.textPrimary,
                                         fontFamily = HyperMonoFontFamily,
                                         fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1,
                                         modifier = Modifier.weight(0.9f)

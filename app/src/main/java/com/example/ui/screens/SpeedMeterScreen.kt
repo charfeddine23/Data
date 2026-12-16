@@ -260,8 +260,8 @@ fun SpeedMeterScreen(
                     text = speedSample.uploadFormatted,
                     color = theme.textPrimary,
                     fontFamily = HyperMonoFontFamily,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
 
@@ -294,8 +294,8 @@ fun SpeedMeterScreen(
                     text = FormatUtils.formatSpeed(speedSample.peakDownloadBps),
                     color = theme.textPrimary,
                     fontFamily = HyperMonoFontFamily,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
         }
@@ -398,19 +398,21 @@ private fun NetworkModuleShowcaseBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(92.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(98.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(
                 Brush.linearGradient(
-                    colors = if (theme.isDark) {
-                        listOf(Color(0xFF1E2949), Color(0xFF283760))
-                    } else {
-                        listOf(Color(0xFFEBF0FF), Color(0xFFDCE5FF))
-                    }
+                    colors = listOf(Color(0xFF0C1222), Color(0xFF172342))
                 )
             )
-            .border(1.dp, theme.borderColor, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.22f), theme.accentBright.copy(alpha = 0.25f))
+                ),
+                shape = RoundedCornerShape(18.dp)
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         // Decorative hardware-like signal pins with live traveling pulse wave when connected
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -420,9 +422,9 @@ private fun NetworkModuleShowcaseBanner(
             val gap = (size.width - count * pinW) / (count + 1)
             for (i in 0 until count) {
                 val dist = kotlin.math.abs(i - pinWavePhase).coerceAtMost(kotlin.math.abs(i + count - pinWavePhase))
-                val pulseBoost = if (!isOffline && dist < 3f) (1f - dist / 3f) * 0.45f else 0f
+                val pulseBoost = if (!isOffline && dist < 3f) (1f - dist / 3f) * 0.65f else 0f
                 drawRoundRect(
-                    color = theme.accentPrimary.copy(alpha = 0.18f + pulseBoost),
+                    color = theme.accentBright.copy(alpha = 0.22f + pulseBoost),
                     topLeft = Offset(gap + i * (pinW + gap), size.height - pinH),
                     size = Size(pinW, pinH),
                     cornerRadius = CornerRadius(2.dp.toPx())
@@ -438,9 +440,12 @@ private fun NetworkModuleShowcaseBanner(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(theme.accentPrimary),
+                        .background(
+                            Brush.linearGradient(listOf(theme.accentPrimary, theme.accentBright))
+                        )
+                        .border(0.75.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -454,21 +459,21 @@ private fun NetworkModuleShowcaseBanner(
                 Column {
                     AnimatedMetricValue(
                         text = downloadFormatted,
-                        color = theme.textPrimary,
+                        color = Color.White,
                         fontFamily = HyperMonoFontFamily,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LivePulseDot(
-                            color = if (isOffline) theme.statusDanger else theme.statusSafe,
+                            color = if (isOffline) theme.statusDanger else Color(0xFF34D399),
                             isActive = !isOffline,
                             size = 6.dp
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = if (isOffline) AppStrings.disconnected(appLanguage) else connectionName,
-                            color = theme.textSecondary,
+                            color = Color(0xFFCBD5E1),
                             fontFamily = HyperDisplayFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -483,10 +488,10 @@ private fun NetworkModuleShowcaseBanner(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(CircleShape)
-                    .background(theme.cardBackground)
-                    .border(1.dp, theme.borderColor, CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
                     .tactileSpringPress(onClick = onRunSpeedTest)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
                     .testTag("fast_speedtest_button"),
                 contentAlignment = Alignment.Center
             ) {
@@ -494,13 +499,13 @@ private fun NetworkModuleShowcaseBanner(
                     Icon(
                         imageVector = Icons.Default.Speed,
                         contentDescription = "Speed Test",
-                        tint = theme.accentPrimary,
+                        tint = Color.White,
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = if (isArabic) "اختبار" else "Fast.com",
-                        color = theme.accentPrimary,
+                        color = Color.White,
                         fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold

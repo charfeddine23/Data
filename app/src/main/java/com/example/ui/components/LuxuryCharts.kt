@@ -262,8 +262,8 @@ fun ConcentricDottedRadialGauge(
                 text = heroValue,
                 color = theme.textPrimary,
                 fontFamily = HyperDisplayFontFamily,
-                fontSize = 31.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 35.sp,
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
                 text = subtitle,
@@ -400,8 +400,8 @@ fun SegmentedArchGauge(
                 text = centerValue,
                 color = theme.textPrimary,
                 fontFamily = HyperDisplayFontFamily,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 31.sp,
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
                 text = bottomCaption,
@@ -499,8 +499,8 @@ fun DualSeriesGridChartCard(
                     text = headlineValue,
                     color = theme.textPrimary,
                     fontFamily = HyperMonoFontFamily,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = headlineUnit,
@@ -801,8 +801,8 @@ fun LiveTrafficSparklineCard(
                         text = primarySpeed,
                         color = theme.textPrimary,
                         fontFamily = HyperMonoFontFamily,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
@@ -815,6 +815,7 @@ fun LiveTrafficSparklineCard(
                     Text(
                         text = "$secondaryStat1Label: ",
                         color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.5.sp
                     )
                     Text(
@@ -822,13 +823,14 @@ fun LiveTrafficSparklineCard(
                         color = theme.statusSafe,
                         fontFamily = HyperMonoFontFamily,
                         fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "$secondaryStat2Label: ",
                         color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.5.sp
                     )
                     Text(
@@ -836,7 +838,7 @@ fun LiveTrafficSparklineCard(
                         color = theme.accentPrimary,
                         fontFamily = HyperMonoFontFamily,
                         fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

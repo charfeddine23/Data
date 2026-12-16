@@ -254,6 +254,72 @@ fun LuxuryCard(
     Column(modifier = baseMod, content = content)
 }
 
+/**
+ * High-contrast velvet Obsidian hero card with subtle aurora corner glow and hairline rim,
+ * used selectively for featured hardware/forecast spotlights to break monotonous white card repetition.
+ */
+@Composable
+fun LuxuryObsidianHeroCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 24.dp,
+    accentGlow: Color? = null,
+    contentPadding: PaddingValues = PaddingValues(18.dp),
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val theme = LocalLuxuryTheme.current
+    val glow = accentGlow ?: theme.accentBright
+    val shape = RoundedCornerShape(cornerRadius)
+    val surfaceBrush = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFF0C1222),
+            Color(0xFF141E36),
+            Color(0xFF0F172A)
+        )
+    )
+    val rimBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.24f),
+            glow.copy(alpha = 0.30f),
+            Color.White.copy(alpha = 0.08f)
+        )
+    )
+
+    Column(
+        modifier = modifier
+            .shadow(
+                elevation = 16.dp,
+                shape = shape,
+                ambientColor = glow.copy(alpha = 0.25f),
+                spotColor = Color(0x66060A14)
+            )
+            .clip(shape)
+            .background(brush = surfaceBrush)
+            .drawWithContent {
+                drawContent()
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(glow.copy(alpha = 0.20f), Color.Transparent),
+                        center = Offset(size.width * 0.86f, size.height * 0.16f),
+                        radius = size.maxDimension * 0.62f
+                    ),
+                    radius = size.maxDimension * 0.62f,
+                    center = Offset(size.width * 0.86f, size.height * 0.16f)
+                )
+            }
+            .border(width = 1.dp, brush = rimBrush, shape = shape)
+            .then(
+                if (onClick != null) {
+                    Modifier.tactileSpringPress(pressedScale = 0.985f, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(contentPadding),
+        content = content
+    )
+}
+
 @Composable
 fun LuxuryCircleButton(
     icon: ImageVector,
@@ -334,25 +400,41 @@ fun LuxuryDashboardHeader(
                     text = title,
                     color = theme.textPrimary,
                     fontFamily = HyperDisplayFontFamily,
-                    fontSize = 22.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.3).sp,
+                    letterSpacing = (-0.5).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                LivePulseDot(
-                    color = if (isLive) theme.statusSafe else theme.textTertiary,
-                    isActive = isLive,
-                    size = 6.5.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (isLive) theme.statusSafe.copy(alpha = 0.14f)
+                            else theme.wellBackground
+                        )
+                        .border(
+                            width = 0.75.dp,
+                            color = if (isLive) theme.statusSafe.copy(alpha = 0.32f) else theme.borderColor,
+                            shape = CircleShape
+                        )
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LivePulseDot(
+                        color = if (isLive) theme.statusSafe else theme.textTertiary,
+                        isActive = isLive,
+                        size = 5.5.dp
+                    )
+                }
             }
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = subtitle,
                 color = theme.textSecondary,
                 fontFamily = HyperDisplayFontFamily,
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -395,8 +477,9 @@ fun LuxurySubscreenHeader(
             text = title,
             color = theme.textPrimary,
             fontFamily = HyperDisplayFontFamily,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.2).sp,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -806,16 +889,25 @@ fun LuxurySectionLabel(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            color = theme.textSecondary,
-            fontFamily = HyperDisplayFontFamily,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.5.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(width = 3.dp, height = 13.dp)
+                    .clip(CircleShape)
+                    .background(theme.accentPrimary)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = title,
+                color = theme.textSecondary,
+                fontFamily = HyperDisplayFontFamily,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.2.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (trailing != null) {
             trailing()
         }
@@ -906,9 +998,13 @@ fun AnimatedMetricValue(
         Text(
             text = value,
             color = color,
-            fontFamily = fontFamily,
-            fontSize = fontSize,
-            fontWeight = fontWeight,
+            style = TextStyle(
+                fontFamily = fontFamily,
+                fontSize = fontSize,
+                fontWeight = fontWeight,
+                fontFeatureSettings = "tnum",
+                letterSpacing = if (fontSize.value >= 20f) (-0.4).sp else 0.sp
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

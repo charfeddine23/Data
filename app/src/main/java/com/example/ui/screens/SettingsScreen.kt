@@ -198,8 +198,8 @@ fun SettingsScreen(
                     text = FormatUtils.formatGb(quota.planLimitGB),
                     color = theme.textPrimary,
                     fontFamily = HyperMonoFontFamily,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 BentoProgressTrack(
@@ -412,7 +412,7 @@ fun SettingsScreen(
                             Text(
                                 text = "${FormatUtils.formatGb(quota.planLimitGB)} · ${AppStrings.billingCycleDayShort(quota.billingCycleStartDay, appLanguage)}",
                                 color = theme.accentPrimary,
-                                fontFamily = HyperMonoFontFamily,
+                                fontFamily = HyperDisplayFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
