@@ -50,8 +50,8 @@ import com.example.model.InterfaceFilter
 import com.example.model.TimeRange
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
-import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.DualSeriesGridChartCard
+import com.example.ui.components.DualSplitProgressTrack
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryHairlineDivider
@@ -171,7 +171,7 @@ fun AnalyticsScreen(
                 top = 0.dp,
                 bottom = chromePadding.calculateBottomPadding()
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. Centered Subscreen Header matching Screen 2
             item(key = "usage_header") {
@@ -438,11 +438,15 @@ fun AnalyticsScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            BentoProgressTrack(
-                                                fraction = ratio.coerceIn(0.03f, 1f),
-                                                fillColor = dotColor,
-                                                height = 2.5.dp
+                                            Spacer(modifier = Modifier.height(5.dp))
+                                            val appTotalSafe = app.totalBytes.coerceAtLeast(1L)
+                                            val mobileShare = (app.mobileBytes.toFloat() / appTotalSafe.toFloat()).coerceIn(0f, 1f)
+                                            DualSplitProgressTrack(
+                                                totalFraction = ratio.coerceIn(0.04f, 1f),
+                                                primaryShareOfTotal = mobileShare,
+                                                primaryColor = theme.accentPrimary,
+                                                secondaryColor = theme.chartSecondary,
+                                                height = 3.dp
                                             )
                                         }
                                     }

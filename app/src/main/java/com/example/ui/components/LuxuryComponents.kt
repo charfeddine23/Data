@@ -19,6 +19,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,8 +73,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -84,6 +88,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.HyperDisplayFontFamily
 import com.example.ui.theme.LocalLuxuryTheme
 import kotlinx.coroutines.delay
@@ -125,8 +130,21 @@ fun Modifier.tactileSpringPress(
  * giving both Cloud Luxury and Obsidian Night a bespoke luminous depth.
  */
 @Composable
-fun LivingLuxuryBackdrop(modifier: Modifier = Modifier) {
+fun LivingLuxuryBackdrop(
+    modifier: Modifier = Modifier,
+    moodAccent: Color? = null
+) {
     val theme = LocalLuxuryTheme.current
+    val resolvedMoodPrimary = if (moodAccent != null) {
+        lerp(theme.auroraPrimary, moodAccent, if (theme.isDark) 0.42f else 0.35f)
+    } else {
+        theme.auroraPrimary
+    }
+    val resolvedMoodWarm = if (moodAccent != null) {
+        lerp(theme.auroraWarm, moodAccent, 0.45f)
+    } else {
+        theme.auroraWarm
+    }
     val transition = rememberInfiniteTransition(label = "living_backdrop")
     val driftPhase by transition.animateFloat(
         initialValue = 0f,
@@ -154,9 +172,9 @@ fun LivingLuxuryBackdrop(modifier: Modifier = Modifier) {
     ) {
         val w = size.width
         val h = size.height
-        val baseAlphaPrimary = (if (theme.isDark) 0.16f else 0.12f) * breathAlpha
+        val baseAlphaPrimary = (if (theme.isDark) 0.17f else 0.13f) * breathAlpha
         val baseAlphaSecondary = (if (theme.isDark) 0.12f else 0.08f) * breathAlpha
-        val baseAlphaWarm = (if (theme.isDark) 0.07f else 0.07f) * breathAlpha
+        val baseAlphaWarm = (if (theme.isDark) 0.08f else 0.07f) * breathAlpha
 
         val orb1Center = Offset(
             x = w * (0.24f + 0.08f * cos(driftPhase)),
@@ -164,11 +182,11 @@ fun LivingLuxuryBackdrop(modifier: Modifier = Modifier) {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(theme.auroraPrimary.copy(alpha = baseAlphaPrimary), Color.Transparent),
+                colors = listOf(resolvedMoodPrimary.copy(alpha = baseAlphaPrimary), Color.Transparent),
                 center = orb1Center,
-                radius = w * 0.78f
+                radius = w * 0.80f
             ),
-            radius = w * 0.78f,
+            radius = w * 0.80f,
             center = orb1Center
         )
 
@@ -192,7 +210,7 @@ fun LivingLuxuryBackdrop(modifier: Modifier = Modifier) {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(theme.auroraWarm.copy(alpha = baseAlphaWarm), Color.Transparent),
+                colors = listOf(resolvedMoodWarm.copy(alpha = baseAlphaWarm), Color.Transparent),
                 center = orb3Center,
                 radius = w * 0.65f
             ),
@@ -205,8 +223,8 @@ fun LivingLuxuryBackdrop(modifier: Modifier = Modifier) {
 @Composable
 fun LuxuryCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 22.dp,
-    elevation: Dp = 9.dp,
+    cornerRadius: Dp = 24.dp,
+    elevation: Dp = 11.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
     containerColor: Color? = null,
     highlightBorder: Color? = null,
@@ -224,24 +242,24 @@ fun LuxuryCard(
         )
     }
     val topSpec = highlightBorder ?: if (theme.isDark) {
-        Color.White.copy(alpha = 0.18f)
+        Color.White.copy(alpha = 0.16f)
     } else {
         Color.White.copy(alpha = 0.96f)
     }
-    val midSpec = accentGlow?.copy(alpha = 0.24f) ?: theme.borderColor.copy(alpha = 0.9f)
+    val midSpec = accentGlow?.copy(alpha = 0.18f) ?: theme.borderColor.copy(alpha = 0.55f)
     val borderBrush = Brush.verticalGradient(
-        colors = listOf(topSpec, midSpec, theme.borderColor)
+        colors = listOf(topSpec, midSpec, theme.borderColor.copy(alpha = 0.50f))
     )
     val baseMod = modifier
         .shadow(
             elevation = elevation,
             shape = shape,
-            ambientColor = accentGlow?.copy(alpha = 0.22f) ?: theme.cardShadowColor,
-            spotColor = accentGlow?.copy(alpha = 0.28f) ?: theme.cardShadowColor
+            ambientColor = accentGlow?.copy(alpha = 0.20f) ?: theme.cardShadowColor,
+            spotColor = accentGlow?.copy(alpha = 0.24f) ?: theme.cardShadowColor
         )
         .clip(shape)
         .background(brush = bgBrush)
-        .border(width = 1.dp, brush = borderBrush, shape = shape)
+        .border(width = 0.75.dp, brush = borderBrush, shape = shape)
         .then(
             if (onClick != null) {
                 Modifier.tactileSpringPress(pressedScale = 0.985f, onClick = onClick)
@@ -390,55 +408,90 @@ fun LuxuryDashboardHeader(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Brand Signature Mascot Emblem linking external app icon to internal UI
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = RoundedCornerShape(13.dp),
+                        ambientColor = theme.cardShadowColor,
+                        spotColor = theme.cardShadowColor
+                    )
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(
+                        Brush.verticalGradient(listOf(theme.cardSheenTop, theme.cardBackground))
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = if (theme.isDark) Color.White.copy(alpha = 0.18f) else Color.White,
+                        shape = RoundedCornerShape(13.dp)
+                    )
+                    .padding(6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_brand_logo),
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        color = theme.textPrimary,
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (isLive) theme.statusSafe.copy(alpha = 0.14f)
+                                else theme.wellBackground
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (isLive) theme.statusSafe.copy(alpha = 0.30f) else theme.borderColor,
+                                shape = CircleShape
+                            )
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LivePulseDot(
+                            color = if (isLive) theme.statusSafe else theme.textTertiary,
+                            isActive = isLive,
+                            size = 5.5.dp
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = title,
-                    color = theme.textPrimary,
+                    text = subtitle,
+                    color = theme.textSecondary,
                     fontFamily = HyperDisplayFontFamily,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(
-                            if (isLive) theme.statusSafe.copy(alpha = 0.14f)
-                            else theme.wellBackground
-                        )
-                        .border(
-                            width = 0.75.dp,
-                            color = if (isLive) theme.statusSafe.copy(alpha = 0.32f) else theme.borderColor,
-                            shape = CircleShape
-                        )
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LivePulseDot(
-                        color = if (isLive) theme.statusSafe else theme.textTertiary,
-                        isActive = isLive,
-                        size = 5.5.dp
-                    )
-                }
             }
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = subtitle,
-                color = theme.textSecondary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1052,6 +1105,70 @@ fun BentoProgressTrack(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.55f))
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Minimalist dual-tone split ratio track displaying Mobile Data vs Wi-Fi share at a glance.
+ */
+@Composable
+fun DualSplitProgressTrack(
+    totalFraction: Float,
+    primaryShareOfTotal: Float,
+    primaryColor: Color,
+    secondaryColor: Color,
+    modifier: Modifier = Modifier,
+    height: Dp = 3.5.dp,
+    trackColor: Color? = null
+) {
+    val theme = LocalLuxuryTheme.current
+    val animTotal by animateFloatAsState(
+        targetValue = totalFraction.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "split_total"
+    )
+    val animPrimaryShare by animateFloatAsState(
+        targetValue = primaryShareOfTotal.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "split_primary"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(CircleShape)
+            .background(trackColor ?: theme.ringTrack.copy(alpha = 0.55f))
+    ) {
+        if (animTotal > 0.01f) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(animTotal.coerceAtLeast(0.05f))
+                    .fillMaxHeight()
+                    .clip(CircleShape),
+                horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+            ) {
+                if (animPrimaryShare > 0.02f) {
+                    Box(
+                        modifier = Modifier
+                            .weight(animPrimaryShare.coerceAtLeast(0.02f))
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(primaryColor)
+                    )
+                }
+                val secShare = 1f - animPrimaryShare
+                if (secShare > 0.02f) {
+                    Box(
+                        modifier = Modifier
+                            .weight(secShare.coerceAtLeast(0.02f))
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(secondaryColor)
+                    )
+                }
             }
         }
     }

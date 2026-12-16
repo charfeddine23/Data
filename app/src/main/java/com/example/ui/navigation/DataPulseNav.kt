@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppLanguage
 import com.example.model.AppStrings
+import com.example.model.QuotaStatus
 import com.example.ui.MainViewModel
 import com.example.ui.components.AnalyticsTipPopupDialog
 import com.example.ui.components.AppUpdateDialog
@@ -177,6 +178,17 @@ fun DataPulseApp(
     }
 
     val theme = LocalLuxuryTheme.current
+    val quota by viewModel.dataPlanQuota.collectAsStateWithLifecycle()
+    val targetMoodAccent = when (quota.status) {
+        QuotaStatus.SAFE -> theme.statusSafe
+        QuotaStatus.WARNING -> theme.statusWarning
+        QuotaStatus.CRITICAL, QuotaStatus.EXCEEDED -> theme.statusDanger
+    }
+    val animatedMoodAccent by animateColorAsState(
+        targetValue = targetMoodAccent,
+        animationSpec = tween(durationMillis = 800),
+        label = "living_mood_accent"
+    )
     var bottomBarHeightPx by remember { mutableFloatStateOf(0f) }
     val bottomPaddingDp = with(density) { bottomBarHeightPx.toDp() }.coerceAtLeast(80.dp)
     val floatingChromePadding = remember(bottomPaddingDp) {
@@ -187,7 +199,10 @@ fun DataPulseApp(
         LocalFloatingChromePadding provides floatingChromePadding
     ) {
         Box(modifier = modifier.fillMaxSize()) {
-            LivingLuxuryBackdrop(modifier = Modifier.fillMaxSize())
+            LivingLuxuryBackdrop(
+                modifier = Modifier.fillMaxSize(),
+                moodAccent = animatedMoodAccent
+            )
             AdaptiveScreenContainer(modifier = Modifier.fillMaxSize()) { _ ->
                 AnimatedContent(
                     targetState = currentDestination,

@@ -59,12 +59,15 @@ import com.example.ui.components.AnimatedMetricValue
 import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.ConcentricDottedRadialGauge
+import com.example.ui.components.DualSplitProgressTrack
 import com.example.ui.components.LivePulseDot
+import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryDashboardHeader
 import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxuryIconBadge
+import com.example.ui.components.LuxuryObsidianHeroCard
 import com.example.ui.components.LuxuryPillCtaButton
 import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UnifiedPlanConfigSheet
@@ -190,7 +193,7 @@ fun DashboardScreen(
                 top = 0.dp,
                 bottom = chromePadding.calculateBottomPadding()
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // 1. Airy Top Bar matching Screen 1
             item(key = "dashboard_header") {
@@ -381,273 +384,410 @@ fun DashboardScreen(
                 }
             }
 
-            // 3. Two-Column Bento Metric Summary Cards
+            // 3. Asymmetric Bento Hero Layout: Featured Obsidian Plan Card + Asymmetric Today Mobile/Wi-Fi Tiles
             item(key = "summary_two_cards") {
                 val totalTodayBytes = (usageSummary.mobileTodayBytes + usageSummary.wifiTodayBytes).coerceAtLeast(1L)
                 val mobileShare = (usageSummary.mobileTodayBytes.toFloat() / totalTodayBytes.toFloat()).coerceIn(0f, 1f)
+                val wifiShare = (1f - mobileShare).coerceIn(0f, 1f)
 
                 StaggeredLuxuryEntrance(index = 1) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = dimensions.screenPaddingHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Left Card: Today Cellular + Wi-Fi caption + share track
-                        LuxuryCard(
-                            modifier = Modifier.weight(1f),
-                            cornerRadius = 22.dp,
-                            contentPadding = PaddingValues(16.dp),
-                            accentGlow = theme.accentPrimary,
-                            onClick = {
-                                haptics.performSegmentSwitch()
-                                onNavigateToAnalytics()
-                            }
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                LuxuryIconBadge(
-                                    icon = Icons.Default.SignalCellularAlt,
-                                    contentDescription = null,
-                                    size = 28.dp,
-                                    iconSize = 15.dp,
-                                    shape = CircleShape
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (isArabic) "الجوال اليوم" else "Today Mobile",
-                                    color = theme.textSecondary,
-                                    fontFamily = HyperDisplayFontFamily,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(14.dp))
-                            AnimatedMetricValue(
-                                text = FormatUtils.formatBytes(usageSummary.mobileTodayBytes),
-                                color = theme.textPrimary,
-                                fontFamily = HyperMonoFontFamily,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = (if (isArabic) "واي فاي: " else "Wi-Fi: ") + FormatUtils.formatBytes(usageSummary.wifiTodayBytes),
-                                color = theme.accentPrimary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            BentoProgressTrack(
-                                fraction = mobileShare,
-                                fillColor = theme.accentPrimary,
-                                height = 4.dp
-                            )
-                        }
-
-                        // Right Card: Remaining Quota + Cycle Days caption + remaining track
-                        LuxuryCard(
-                            modifier = Modifier.weight(1f),
-                            cornerRadius = 22.dp,
-                            contentPadding = PaddingValues(16.dp),
+                        LuxuryObsidianHeroCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 24.dp,
                             accentGlow = statusColor,
+                            contentPadding = PaddingValues(18.dp),
                             onClick = {
                                 haptics.performSegmentSwitch()
                                 showEditCapDialog = true
                             }
                         ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LuxuryIconBadge(
-                                icon = Icons.Default.Insights,
-                                contentDescription = null,
-                                size = 28.dp,
-                                iconSize = 15.dp,
-                                tintColor = theme.chartSparkline,
-                                shape = CircleShape
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = AppStrings.remaining(appLanguage),
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    LuxuryIconBadge(
+                                        icon = Icons.Default.Insights,
+                                        contentDescription = null,
+                                        size = 30.dp,
+                                        iconSize = 16.dp,
+                                        tintColor = statusColor,
+                                        backgroundColor = statusColor.copy(alpha = 0.18f),
+                                        shape = CircleShape
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = AppStrings.remaining(appLanguage),
+                                        color = Color.White.copy(alpha = 0.78f),
+                                        fontFamily = HyperDisplayFontFamily,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                LuxuryBadgePill(
+                                    text = AppStrings.daysRemaining(quota.daysRemaining, appLanguage),
+                                    containerColor = Color.White.copy(alpha = 0.12f),
+                                    contentColor = Color.White
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                AnimatedMetricValue(
+                                    text = FormatUtils.formatBytes(remainingBytes),
+                                    color = Color.White,
+                                    fontFamily = HyperMonoFontFamily,
+                                    fontSize = 25.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = "${FormatUtils.formatBytes(quota.usedBytes)} / ${FormatUtils.formatGb(quota.planLimitGB)}",
+                                    color = Color.White.copy(alpha = 0.68f),
+                                    fontFamily = HyperMonoFontFamily,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            BentoProgressTrack(
+                                fraction = healthFraction,
+                                fillColor = statusColor,
+                                height = 4.5.dp,
+                                trackColor = Color.White.copy(alpha = 0.14f)
                             )
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        AnimatedMetricValue(
-                            text = FormatUtils.formatBytes(remainingBytes),
-                            color = theme.textPrimary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = AppStrings.daysRemaining(quota.daysRemaining, appLanguage),
-                            color = theme.textSecondary,
-                            fontFamily = HyperDisplayFontFamily,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        BentoProgressTrack(
-                            fraction = healthFraction,
-                            fillColor = statusColor,
-                            height = 4.dp
-                        )
-                    }
-                }
-                }
-            }
 
-            // 4. Clean Bottom White Card: Top Apps Today + View All (matching Screen 1 bottom card)
-            item(key = "top_apps_card") {
-                StaggeredLuxuryEntrance(index = 2) {
-                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
-                    LuxuryCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 22.dp,
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
-                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = if (isArabic) "أكثر التطبيقات استهلاكاً" else "Top Apps",
-                                color = theme.textPrimary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 36.dp)
-                                    .clip(CircleShape)
-                                    .tactileSpringPress {
-                                        haptics.performSegmentSwitch()
-                                        onNavigateToAnalytics()
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    .testTag("dashboard_view_all_apps"),
-                                contentAlignment = Alignment.Center
+                            // Primary Bento Tile (1.15f): Today Mobile
+                            LuxuryCard(
+                                modifier = Modifier.weight(1.15f),
+                                cornerRadius = 22.dp,
+                                contentPadding = PaddingValues(16.dp),
+                                accentGlow = theme.accentPrimary,
+                                onClick = {
+                                    haptics.performSegmentSwitch()
+                                    onNavigateToAnalytics()
+                                }
                             ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    LuxuryIconBadge(
+                                        icon = Icons.Default.SignalCellularAlt,
+                                        contentDescription = null,
+                                        size = 28.dp,
+                                        iconSize = 15.dp,
+                                        shape = CircleShape
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isArabic) "الجوال اليوم" else "Today Mobile",
+                                        color = theme.textSecondary,
+                                        fontFamily = HyperDisplayFontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                AnimatedMetricValue(
+                                    text = FormatUtils.formatBytes(usageSummary.mobileTodayBytes),
+                                    color = theme.textPrimary,
+                                    fontFamily = HyperMonoFontFamily,
+                                    fontSize = 21.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = AppStrings.viewAll(appLanguage),
+                                    text = "${FormatUtils.formatPercent(mobileShare * 100f, 0)} " +
+                                        (if (isArabic) "من اليوم" else "of today"),
                                     color = theme.accentPrimary,
                                     fontFamily = HyperDisplayFontFamily,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                DualSplitProgressTrack(
+                                    totalFraction = 1f,
+                                    primaryShareOfTotal = mobileShare,
+                                    primaryColor = theme.accentPrimary,
+                                    secondaryColor = theme.chartSecondary,
+                                    height = 4.dp
+                                )
+                            }
+
+                            // Secondary Bento Tile (0.85f): Today Wi-Fi
+                            LuxuryCard(
+                                modifier = Modifier.weight(0.85f),
+                                cornerRadius = 22.dp,
+                                contentPadding = PaddingValues(16.dp),
+                                accentGlow = theme.chartSecondary,
+                                onClick = {
+                                    haptics.performSegmentSwitch()
+                                    onNavigateToAnalytics()
+                                }
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    LuxuryIconBadge(
+                                        icon = Icons.Default.Wifi,
+                                        contentDescription = null,
+                                        size = 28.dp,
+                                        iconSize = 15.dp,
+                                        tintColor = theme.chartSecondary,
+                                        shape = CircleShape
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isArabic) "واي فاي" else "Wi-Fi",
+                                        color = theme.textSecondary,
+                                        fontFamily = HyperDisplayFontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                AnimatedMetricValue(
+                                    text = FormatUtils.formatBytes(usageSummary.wifiTodayBytes),
+                                    color = theme.textPrimary,
+                                    fontFamily = HyperMonoFontFamily,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (isArabic) "اليوم" else "Today",
+                                    color = theme.chartSecondary,
+                                    fontFamily = HyperDisplayFontFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                BentoProgressTrack(
+                                    fraction = wifiShare,
+                                    fillColor = theme.chartSecondary,
+                                    height = 4.dp
                                 )
                             }
                         }
+                    }
+                }
+            }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        val previewApps = remember(topApps) { topApps.take(4) }
-                        if (previewApps.isEmpty()) {
-                            Text(
-                                text = AppStrings.noAppTraffic(appLanguage),
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 12.5.sp,
-                                modifier = Modifier.padding(vertical = 12.dp)
-                            )
-                        } else {
-                            val topMaxBytes = previewApps.first().totalBytes.coerceAtLeast(1L)
-                            previewApps.forEachIndexed { index, app ->
-                                val shareFraction = (app.totalBytes.toFloat() / topMaxBytes.toFloat()).coerceIn(0.05f, 1f)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 52.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .tactileSpringPress {
-                                            haptics.performSegmentSwitch()
-                                            inspectedApp = app
-                                        }
-                                        .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+            // 4. Minimalist Bottom Card: Top Apps Today with #1 Spotlight & Dual-Tone Split Ratio Bars
+            item(key = "top_apps_card") {
+                StaggeredLuxuryEntrance(index = 2) {
+                    Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                        LuxuryCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 24.dp,
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = if (isArabic) "أكثر التطبيقات استهلاكاً" else "Top Apps",
+                                        color = theme.textPrimary,
+                                        fontFamily = HyperDisplayFontFamily,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Box(
                                         modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(11.dp))
-                                            .background(theme.wellBackground),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CachedAppIcon(
-                                            packageName = app.packageName,
-                                            appName = app.appName,
-                                            drawable = app.icon,
-                                            fallbackAccent = theme.accentPrimary,
-                                            size = 28.dp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = app.appName,
-                                            color = theme.textPrimary,
-                                            fontFamily = HyperDisplayFontFamily,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "${FormatUtils.formatBytes(app.mobileBytes)} " +
-                                                (if (isArabic) "جوال" else "Mobile") +
-                                                " · ${FormatUtils.formatBytes(app.wifiBytes)} " +
-                                                (if (isArabic) "واي فاي" else "Wi-Fi"),
-                                            color = theme.textSecondary,
-                                            fontFamily = HyperDisplayFontFamily,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(5.dp))
-                                        BentoProgressTrack(
-                                            fraction = shareFraction,
-                                            fillColor = if (index == 0) theme.accentPrimary else theme.chartSparkline,
-                                            height = 2.5.dp
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = FormatUtils.formatBytes(app.totalBytes),
-                                        color = theme.textPrimary,
-                                        fontFamily = HyperMonoFontFamily,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(theme.accentPrimary)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = app.appName,
-                                        tint = theme.textTertiary,
-                                        modifier = Modifier.size(17.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(theme.chartSecondary)
                                     )
                                 }
-                                if (index < previewApps.lastIndex) {
-                                    LuxuryHairlineDivider()
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(CircleShape)
+                                        .tactileSpringPress {
+                                            haptics.performSegmentSwitch()
+                                            onNavigateToAnalytics()
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        .testTag("dashboard_view_all_apps"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = AppStrings.viewAll(appLanguage),
+                                        color = theme.accentPrimary,
+                                        fontFamily = HyperDisplayFontFamily,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            val previewApps = remember(topApps) { topApps.take(4) }
+                            if (previewApps.isEmpty()) {
+                                Text(
+                                    text = AppStrings.noAppTraffic(appLanguage),
+                                    color = theme.textSecondary,
+                                    fontFamily = HyperDisplayFontFamily,
+                                    fontSize = 12.5.sp,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
+                            } else {
+                                val topMaxBytes = previewApps.first().totalBytes.coerceAtLeast(1L)
+                                previewApps.forEachIndexed { index, app ->
+                                    val shareFraction = (app.totalBytes.toFloat() / topMaxBytes.toFloat()).coerceIn(0.05f, 1f)
+                                    val mobileRatio = (app.mobileBytes.toFloat() / app.totalBytes.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                                    val isLeader = (index == 0)
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 56.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .then(
+                                                if (isLeader) {
+                                                    Modifier
+                                                        .background(theme.wellBackground.copy(alpha = 0.72f))
+                                                        .border(
+                                                            width = 0.75.dp,
+                                                            color = theme.accentPrimary.copy(alpha = 0.18f),
+                                                            shape = RoundedCornerShape(16.dp)
+                                                        )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                            .tactileSpringPress {
+                                                haptics.performSegmentSwitch()
+                                                inspectedApp = app
+                                            }
+                                            .padding(horizontal = if (isLeader) 10.dp else 4.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(if (isLeader) theme.cardBackground else theme.wellBackground),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CachedAppIcon(
+                                                packageName = app.packageName,
+                                                appName = app.appName,
+                                                drawable = app.icon,
+                                                fallbackAccent = theme.accentPrimary,
+                                                size = 28.dp
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    text = app.appName,
+                                                    color = theme.textPrimary,
+                                                    fontFamily = HyperDisplayFontFamily,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                if (isLeader) {
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(CircleShape)
+                                                            .background(theme.accentSoftPill)
+                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "#1",
+                                                            color = theme.accentPrimary,
+                                                            fontFamily = HyperMonoFontFamily,
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.ExtraBold
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(3.dp))
+                                            Text(
+                                                text = "${FormatUtils.formatBytes(app.mobileBytes)} · ${FormatUtils.formatBytes(app.wifiBytes)}",
+                                                color = theme.textSecondary,
+                                                fontFamily = HyperMonoFontFamily,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            DualSplitProgressTrack(
+                                                totalFraction = shareFraction,
+                                                primaryShareOfTotal = mobileRatio,
+                                                primaryColor = theme.accentPrimary,
+                                                secondaryColor = theme.chartSecondary,
+                                                height = 3.5.dp
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = FormatUtils.formatBytes(app.totalBytes),
+                                            color = theme.textPrimary,
+                                            fontFamily = HyperMonoFontFamily,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = app.appName,
+                                            tint = theme.textTertiary,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                    if (index < previewApps.lastIndex) {
+                                        LuxuryHairlineDivider()
+                                    }
                                 }
                             }
                         }
                     }
-                }
                 }
             }
         }

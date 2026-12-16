@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -451,6 +452,13 @@ fun DualSeriesGridChartCard(
     val pointCount = normPrimary.size.coerceAtLeast(2)
     var scrubbedIndex by remember(normPrimary, normSecondary) { mutableStateOf<Int?>(null) }
     var canvasWidthPx by remember { mutableFloatStateOf(1f) }
+    val haptics = rememberAppHaptics()
+
+    LaunchedEffect(scrubbedIndex) {
+        if (scrubbedIndex != null) {
+            haptics.performSegmentSwitch()
+        }
+    }
 
     LuxuryCard(
         modifier = modifier.fillMaxWidth(),
@@ -718,6 +726,12 @@ fun LiveTrafficSparklineCard(
     }
     var scrubbedIndex by remember { mutableStateOf<Int?>(null) }
     var sparkWidthPx by remember { mutableFloatStateOf(1f) }
+    val haptics = rememberAppHaptics()
+    LaunchedEffect(scrubbedIndex) {
+        if (scrubbedIndex != null) {
+            haptics.performSegmentSwitch()
+        }
+    }
     val isLive = (samples.lastOrNull() ?: 0f) > 0.001f
     val sparkTransition = rememberInfiniteTransition(label = "sparkline_live_beacon")
     val beaconPulse by sparkTransition.animateFloat(

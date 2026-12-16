@@ -53,7 +53,7 @@ import com.example.model.AppUsageItem
 import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
 import com.example.ui.components.AppInspectorBottomSheet
-import com.example.ui.components.BentoProgressTrack
+import com.example.ui.components.DualSplitProgressTrack
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
@@ -124,7 +124,7 @@ fun RankScreen(
                 top = 0.dp,
                 bottom = chromePadding.calculateBottomPadding()
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "rank_header") {
                 LuxurySubscreenHeader(
@@ -286,11 +286,12 @@ fun RankScreen(
                             listItems.forEachIndexed { idx, app ->
                                 val rankNumber = startRank + idx
                                 val share = (app.totalBytes.toFloat() / leaderMaxBytes.toFloat()).coerceIn(0.04f, 1f)
+                                val mobileRatio = (app.mobileBytes.toFloat() / app.totalBytes.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 52.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .defaultMinSize(minHeight = 54.dp)
+                                        .clip(RoundedCornerShape(14.dp))
                                         .tactileSpringPress {
                                             haptics.performSegmentSwitch()
                                             inspectedApp = app
@@ -325,22 +326,22 @@ fun RankScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "${FormatUtils.formatBytes(app.mobileBytes)} " +
-                                                (if (isArabic) "جوال · " else "Mobile · ") +
-                                                FormatUtils.formatBytes(app.wifiBytes) +
-                                                (if (isArabic) " واي فاي" else " Wi-Fi"),
+                                            text = "${FormatUtils.formatBytes(app.mobileBytes)} · ${FormatUtils.formatBytes(app.wifiBytes)}",
                                             color = theme.textSecondary,
-                                            fontFamily = HyperDisplayFontFamily,
+                                            fontFamily = HyperMonoFontFamily,
                                             fontSize = 11.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        BentoProgressTrack(
-                                            fraction = share,
-                                            fillColor = theme.accentPrimary,
-                                            height = 2.5.dp
+                                        Spacer(modifier = Modifier.height(5.dp))
+                                        DualSplitProgressTrack(
+                                            totalFraction = share,
+                                            primaryShareOfTotal = mobileRatio,
+                                            primaryColor = theme.accentPrimary,
+                                            secondaryColor = theme.chartSecondary,
+                                            height = 3.5.dp
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
