@@ -172,11 +172,11 @@ fun SpeedMeterScreen(
         StaggeredLuxuryEntrance(index = 0) {
             Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                 NetworkLinkHeroCard(
-                    connectionName = speedSample.connectionName,
+                    connectionName = speedSample.localizedConnectionName(appLanguage),
                     connectionType = speedSample.connectionType,
                     connectionTypeLabel = connectionTypeLabel,
                     pingText = pingText,
-                    ipAddress = speedSample.ipAddress,
+                    ipAddress = speedSample.localizedIpAddress(appLanguage),
                     copiedIp = copiedIp,
                     isOffline = isOffline,
                     onCopyIp = {

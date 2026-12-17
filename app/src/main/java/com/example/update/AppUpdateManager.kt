@@ -48,6 +48,12 @@ sealed interface AppUpdateUiState {
     ) : AppUpdateUiState
 }
 
+sealed interface UpdateCheckResult {
+    data class UpdateAvailable(val info: AppUpdateInfo) : UpdateCheckResult
+    data object UpToDate : UpdateCheckResult
+    data class Failed(val messageAr: String, val messageEn: String) : UpdateCheckResult
+}
+
 /**
  * Handles in-device automatic update checking, streaming APK download with live progress,
  * optional SHA-256 verification, and native Android PackageInstaller launch directly from
@@ -64,61 +70,85 @@ class AppUpdateManager(private val context: Context) {
             .build()
     }
 
-    suspend fun fetchLatestRelease(): AppUpdateInfo? = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url(GITHUB_LATEST_RELEASE_API)
-            .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "HyperNet-Android/${BuildConfig.VERSION_NAME}")
-            .build()
+    suspend fun checkLatestRelease(): UpdateCheckResult = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url(GITHUB_LATEST_RELEASE_API)
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "HyperNet-Android/${BuildConfig.VERSION_NAME}")
+                .build()
 
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@withContext null
-            val rawBody = response.body?.string() ?: return@withContext null
-            val json = JSONObject(rawBody)
-
-            val tagName = json.optString("tag_name", "").trim()
-            val releaseName = json.optString("name", tagName).trim()
-            val bodyMarkdown = json.optString("body", "")
-            val assets = json.optJSONArray("assets") ?: return@withContext null
-
-            var apkUrl: String? = null
-            var apkFileName = "HyperNet.$tagName.apk"
-            var apkSize = 0L
-            var shaUrl: String? = null
-
-            for (i in 0 until assets.length()) {
-                val asset = assets.optJSONObject(i) ?: continue
-                val name = asset.optString("name", "")
-                val url = asset.optString("browser_download_url", "")
-                if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
-                    apkUrl = url
-                    apkFileName = name
-                    apkSize = asset.optLong("size", 0L)
-                } else if (name.endsWith(".sha256", ignoreCase = true) && url.isNotBlank()) {
-                    shaUrl = url
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext UpdateCheckResult.Failed(
+                        messageAr = "تعذر التحقق من التحديثات (رمز الخادم ${response.code}).",
+                        messageEn = "Unable to check for updates (HTTP ${response.code})."
+                    )
                 }
+                val rawBody = response.body?.string()
+                    ?: return@withContext UpdateCheckResult.Failed(
+                        messageAr = "استجابة غير صالحة من خادم التحديثات.",
+                        messageEn = "Empty response from update server."
+                    )
+                val json = JSONObject(rawBody)
+
+                val tagName = json.optString("tag_name", "").trim()
+                val releaseName = json.optString("name", tagName).trim()
+                val bodyMarkdown = json.optString("body", "")
+                val assets = json.optJSONArray("assets")
+                    ?: return@withContext UpdateCheckResult.UpToDate
+
+                var apkUrl: String? = null
+                var apkFileName = "HyperNet.$tagName.apk"
+                var apkSize = 0L
+                var shaUrl: String? = null
+
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name", "")
+                    val url = asset.optString("browser_download_url", "")
+                    if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
+                        apkUrl = url
+                        apkFileName = name
+                        apkSize = asset.optLong("size", 0L)
+                    } else if (name.endsWith(".sha256", ignoreCase = true) && url.isNotBlank()) {
+                        shaUrl = url
+                    }
+                }
+
+                if (apkUrl.isNullOrBlank()) return@withContext UpdateCheckResult.UpToDate
+
+                val remoteVersion = extractSemVer(tagName.ifBlank { releaseName })
+                val currentVersion = extractSemVer(BuildConfig.VERSION_NAME)
+
+                if (!isNewerVersion(remoteVersion, currentVersion)) {
+                    return@withContext UpdateCheckResult.UpToDate
+                }
+
+                UpdateCheckResult.UpdateAvailable(
+                    AppUpdateInfo(
+                        versionName = "${remoteVersion.first}.${remoteVersion.second}.${remoteVersion.third}",
+                        tagName = tagName.ifBlank { "v${remoteVersion.first}.${remoteVersion.second}.${remoteVersion.third}" },
+                        releaseTitle = releaseName.ifBlank { "HyperNet ${remoteVersion.first}.${remoteVersion.second}.${remoteVersion.third}" },
+                        releaseNotes = cleanReleaseNotes(bodyMarkdown),
+                        apkDownloadUrl = apkUrl,
+                        apkFileName = apkFileName,
+                        apkSizeBytes = apkSize,
+                        sha256Url = shaUrl
+                    )
+                )
             }
-
-            if (apkUrl.isNullOrBlank()) return@withContext null
-
-            val remoteVersion = extractSemVer(tagName.ifBlank { releaseName })
-            val currentVersion = extractSemVer(BuildConfig.VERSION_NAME)
-
-            if (!isNewerVersion(remoteVersion, currentVersion)) {
-                return@withContext null
-            }
-
-            AppUpdateInfo(
-                versionName = "${remoteVersion.first}.${remoteVersion.second}.${remoteVersion.third}",
-                tagName = tagName.ifBlank { "v${remoteVersion.first}.${remoteVersion.second}.${remoteVersion.third}" },
-                releaseTitle = releaseName.ifBlank { "HyperNet ${remoteVersion.first}.${remoteVersion.second}.${remoteVersion.third}" },
-                releaseNotes = cleanReleaseNotes(bodyMarkdown),
-                apkDownloadUrl = apkUrl,
-                apkFileName = apkFileName,
-                apkSizeBytes = apkSize,
-                sha256Url = shaUrl
+        } catch (_: Exception) {
+            UpdateCheckResult.Failed(
+                messageAr = "تعذر الاتصال بخادم التحديثات. تحقق من اتصال الإنترنت وحاول مرة أخرى.",
+                messageEn = "Unable to reach update server. Check your connection and try again."
             )
         }
+    }
+
+    suspend fun fetchLatestRelease(): AppUpdateInfo? = when (val res = checkLatestRelease()) {
+        is UpdateCheckResult.UpdateAvailable -> res.info
+        else -> null
     }
 
     suspend fun downloadApk(

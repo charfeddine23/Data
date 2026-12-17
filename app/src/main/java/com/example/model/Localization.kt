@@ -44,7 +44,17 @@ object AppStrings {
     fun editCap(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعديل الحد" else "Edit Cap"
     fun used(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مستهلك" else "Used"
     fun remaining(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "متبقي" else "Remaining"
-    fun daysRemaining(days: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "$days أيام متبقية في الدورة" else "$days days remaining in cycle"
+    fun daysRemaining(days: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) {
+        when (days) {
+            0 -> "ينتهي اليوم"
+            1 -> "يوم واحد متبقٍ في الدورة"
+            2 -> "يومان متبقيان في الدورة"
+            in 3..10 -> "$days أيام متبقية في الدورة"
+            else -> "$days يوماً متبقياً في الدورة"
+        }
+    } else {
+        if (days == 1) "1 day remaining in cycle" else "$days days remaining in cycle"
+    }
     fun alert80Warning(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه: تم استهلاك 80% من باقة البيانات. يرجى مراقبة الاستهلاك." else "Warning: 80% of data plan consumed. Please monitor usage."
     fun alert95Critical(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تحذير حرج: تم استهلاك 95% من الباقة! اقتربت من النفاد." else "Critical Alert: 95% of plan consumed! Approaching quota cap."
     fun quotaExceeded(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم تجاوز سعة باقة البيانات المحددة!" else "Monthly data plan limit has been exceeded!"
@@ -188,7 +198,17 @@ object AppStrings {
     fun statusEarlyWarning(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه: نفاد مبكر" else "Early Depletion"
     fun statusSustainable(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استهلاك متوازن" else "Sustainable Pace"
     fun statusExhausted(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم استهلاك الباقة" else "Cap Exhausted"
-    fun forecastDays(days: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "$days أيام" else "$days Days"
+    fun forecastDays(days: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) {
+        when (days) {
+            0 -> "أقل من يوم"
+            1 -> "يوم واحد"
+            2 -> "يومان"
+            in 3..10 -> "$days أيام"
+            else -> "$days يوماً"
+        }
+    } else {
+        if (days == 1) "1 Day" else "$days Days"
+    }
     fun warningCriticalBanner(days: Int, planCapGB: Float, lang: AppLanguage) = if (lang == AppLanguage.ARABIC)
         "⚠️ تحذير: بناءً على استهلاكك، ستنفد باقتك ($planCapGB غيغابايت) بالكامل خلال $days أيام فقط!"
     else
@@ -253,6 +273,7 @@ object AppStrings {
     fun appearanceStudioTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استوديو المظهر والزجاج السائل" else "Appearance & Liquid Glass Studio"
     fun quotasAlertsGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الباقة والدورة والتنبيهات" else "PLAN, CYCLE & ALERTS"
     fun systemBatteryGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "البطارية والأذونات" else "BATTERY & PERMISSIONS"
+    fun closeLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إغلاق" else "Close"
 }
 
 

@@ -416,6 +416,14 @@ fun AnalyticsScreen(
                                 } else null
                             )
                         } else {
+                            val periodMultiplierDays = when (timeRange) {
+                                TimeRange.TODAY -> 1L
+                                TimeRange.WEEK -> 7L
+                                TimeRange.MONTH -> com.example.data.NetworkStatsRepository
+                                    .calculateDaysElapsedInCycle(quota.billingCycleStartDay)
+                                    .toLong()
+                                    .coerceAtLeast(1L)
+                            }
                             val displayedApps = apps.take(40)
                             displayedApps.forEachIndexed { idx, app ->
                                 val itemBytes = when (interfaceFilter) {
@@ -426,7 +434,9 @@ fun AnalyticsScreen(
                                 val sanitizedPkg = app.packageName.replace('.', '_')
                                 val customCfg = customAppLimits[sanitizedPkg]
                                 val limitGb = customCfg?.dailyLimitGB ?: dailyAppQuotaGB
-                                val limitAppBytes = (limitGb * 1024L * 1024L * 1024L).toLong().coerceAtLeast(1L)
+                                val limitAppBytes = (limitGb * 1024L * 1024L * 1024L * periodMultiplierDays)
+                                    .toLong()
+                                    .coerceAtLeast(1L)
                                 val ratio = (itemBytes.toFloat() / limitAppBytes.toFloat())
 
                                 val (dotColor, statusText) = when {

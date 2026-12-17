@@ -159,7 +159,8 @@ fun DashboardScreen(
     val healthFraction = (remainingBytes.toDouble() / limitBytes.toDouble()).toFloat().coerceIn(0f, 1f)
     val healthPercent = healthFraction * 100f
 
-    val dateSubtitle = remember(appLanguage) {
+    val currentDayKey = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+    val dateSubtitle = remember(appLanguage, currentDayKey) {
         val locale = if (isArabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         SimpleDateFormat("EEEE, d MMM yyyy", locale).format(Date())
     }
@@ -199,7 +200,7 @@ fun DashboardScreen(
             item(key = "dashboard_header") {
                 LuxuryDashboardHeader(
                     title = "HyperNet",
-                    subtitle = "${speedSample.connectionName} · $dateSubtitle",
+                    subtitle = "${speedSample.localizedConnectionName(appLanguage)} · $dateSubtitle",
                     isLive = speedSample.connectionType != NetworkType.OFFLINE,
                     trailingActions = {
                         LuxuryCircleButton(

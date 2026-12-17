@@ -223,11 +223,7 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(14.dp),
                 onClick = {
                     haptics.performSegmentSwitch()
-                    if (!hasUsagePerm) {
-                        onRequestUsagePermission()
-                    } else {
-                        viewModel.togglePowerSavingMode(!powerSavingMode)
-                    }
+                    onRequestUsagePermission()
                 }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -249,8 +245,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 LuxuryBadgePill(
                     text = if (hasUsagePerm) {
-                        if (powerSavingMode) (if (isArabic) "توفير الطاقة" else "Eco Active")
-                        else (if (isArabic) "مفعّل" else "Active")
+                        if (isArabic) "مفعّل" else "Active"
                     } else {
                         AppStrings.grantPerm(appLanguage)
                     },
@@ -592,11 +587,17 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Check for Updates & Version Row
-                val updateStatusText = when (appUpdateState) {
+                val updateStatusText = when (val st = appUpdateState) {
                     is AppUpdateUiState.Checking -> if (isArabic) "جاري التحقق..." else "Checking..."
                     is AppUpdateUiState.UpToDate -> if (isArabic) "التطبيق محدث" else "Up to date"
                     is AppUpdateUiState.Available -> if (isArabic) "تحديث جديد متاح" else "Update available"
+                    is AppUpdateUiState.Error -> if (isArabic) st.messageAr else st.messageEn
                     else -> AppStrings.appVersionInfo(appLanguage)
+                }
+                val updateStatusColor = if (appUpdateState is AppUpdateUiState.Error) {
+                    theme.statusDanger
+                } else {
+                    theme.textSecondary
                 }
 
                 Row(
@@ -636,7 +637,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = updateStatusText,
-                                color = theme.textSecondary,
+                                color = updateStatusColor,
                                 fontSize = 11.5.sp
                             )
                         }

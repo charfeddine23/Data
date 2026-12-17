@@ -79,7 +79,28 @@ data class LiveSpeedSample(
     val ipAddress: String = "Unknown",
     val pingMs: Long = 0L,
     val timestamp: Long = System.currentTimeMillis()
-)
+) {
+    fun localizedConnectionName(lang: AppLanguage): String {
+        if (lang != AppLanguage.ARABIC) return connectionName
+        return when (connectionName) {
+            "Disconnected" -> "غير متصل"
+            "Wi-Fi High Speed" -> "واي فاي عالي السرعة"
+            "Ethernet Cable" -> "كابل إيثرنت"
+            "Cellular", "Cellular Cellular" -> "بيانات الجوال"
+            else -> {
+                if (connectionName.startsWith("Cellular ")) {
+                    connectionName.replaceFirst("Cellular ", "بيانات الجوال ")
+                } else {
+                    connectionName
+                }
+            }
+        }
+    }
+
+    fun localizedIpAddress(lang: AppLanguage): String {
+        return if (ipAddress == "Unknown" && lang == AppLanguage.ARABIC) "غير معروف" else ipAddress
+    }
+}
 
 data class SimCardInfo(
     val subId: Int,

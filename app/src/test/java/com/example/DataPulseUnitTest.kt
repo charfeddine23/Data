@@ -92,6 +92,35 @@ class DataPulseUnitTest {
         org.junit.Assert.assertFalse(com.example.update.AppUpdateManager.isNewerVersion(sameVersion, current))
         org.junit.Assert.assertFalse(com.example.update.AppUpdateManager.isNewerVersion(olderVersion, current))
     }
+
+    @Test
+    fun testLocalizedConnectionAndArabicPluralization() {
+        val sample = com.example.model.LiveSpeedSample(
+            connectionName = "Wi-Fi High Speed",
+            ipAddress = "Unknown"
+        )
+        assertEquals("واي فاي عالي السرعة", sample.localizedConnectionName(com.example.model.AppLanguage.ARABIC))
+        assertEquals("Wi-Fi High Speed", sample.localizedConnectionName(com.example.model.AppLanguage.ENGLISH))
+        assertEquals("غير معروف", sample.localizedIpAddress(com.example.model.AppLanguage.ARABIC))
+
+        assertEquals("يوم واحد متبقٍ في الدورة", com.example.model.AppStrings.daysRemaining(1, com.example.model.AppLanguage.ARABIC))
+        assertEquals("يومان متبقيان في الدورة", com.example.model.AppStrings.daysRemaining(2, com.example.model.AppLanguage.ARABIC))
+        assertEquals("5 أيام متبقية في الدورة", com.example.model.AppStrings.daysRemaining(5, com.example.model.AppLanguage.ARABIC))
+        assertEquals("15 يوماً متبقياً في الدورة", com.example.model.AppStrings.daysRemaining(15, com.example.model.AppLanguage.ARABIC))
+    }
+
+    @Test
+    fun testForecastTotalCycleDaysNoOffByOne() {
+        val forecast = com.example.model.DataForecastCalculator.calculate(
+            usedMobileBytes = 1024L * 1024L * 1024L,
+            planLimitGB = 20.0f,
+            billingCycleStartDay = 1,
+            daysRemainingInCycle = 15,
+            mobileTodayBytes = 500L * 1024L * 1024L
+        )
+        org.junit.Assert.assertTrue(forecast.totalCycleDays in 28..31)
+        org.junit.Assert.assertTrue(forecast.daysElapsedInCycle in 1..31)
+    }
 }
 
 

@@ -62,16 +62,21 @@ object DataForecastCalculator {
         val planLimitBytes = (planLimitGB * 1024L * 1024L * 1024L).toLong()
         val remainingBytes = (planLimitBytes - usedMobileBytes).coerceAtLeast(0L)
 
-        // Calculate days elapsed in current cycle
+        // Calculate days elapsed in current cycle (1-indexed inclusive of today)
         val now = System.currentTimeMillis()
         val cycleStartMs = getStartOfBillingCycle(billingCycleStartDay)
         val elapsedMillis = (now - cycleStartMs).coerceAtLeast(0L)
-        val daysElapsed = (elapsedMillis / (1000L * 60 * 60 * 24)).toInt().coerceIn(1, 31)
-        val totalCycleDays = (daysElapsed + daysRemainingInCycle).coerceAtLeast(28)
+        val completedDaysBeforeToday = (elapsedMillis / (1000L * 60 * 60 * 24)).toInt().coerceIn(0, 30)
+        val daysElapsed = (completedDaysBeforeToday + 1).coerceIn(1, 31)
+        val totalCycleDays = (completedDaysBeforeToday + daysRemainingInCycle).coerceIn(daysElapsed, 31)
 
-        // Calculate average daily burn rate from past history and active today's spike
+        // Calculate cycle daily average and blend today's spike without allowing 1 spike to skew the whole month
         val cycleDailyAverage = if (usedMobileBytes > 0L) usedMobileBytes / daysElapsed else 0L
-        val burnRate = maxOf(cycleDailyAverage, mobileTodayBytes).coerceAtLeast(0L)
+        val burnRate = when {
+            daysElapsed <= 1 -> maxOf(cycleDailyAverage, mobileTodayBytes)
+            mobileTodayBytes > cycleDailyAverage -> ((cycleDailyAverage * 0.65) + (mobileTodayBytes * 0.35)).toLong()
+            else -> cycleDailyAverage
+        }.coerceAtLeast(0L)
 
         // Safe daily runway calculation
         val safeDailyBytes = if (daysRemainingInCycle > 0) {

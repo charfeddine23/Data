@@ -41,6 +41,20 @@ class DataPlanPreferences(context: Context) {
         }
     }
 
+    fun getBillingCycleStartDay(slotIndex: Int): Int {
+        val key = if (slotIndex == 0) KEY_BILLING_CYCLE_DAY else "${KEY_BILLING_CYCLE_DAY}_sim$slotIndex"
+        return prefs.getInt(key, billingCycleStartDay).coerceIn(1, 31)
+    }
+
+    fun setBillingCycleStartDay(slotIndex: Int, day: Int) {
+        val clamped = day.coerceIn(1, 31)
+        val key = if (slotIndex == 0) KEY_BILLING_CYCLE_DAY else "${KEY_BILLING_CYCLE_DAY}_sim$slotIndex"
+        prefs.edit().putInt(key, clamped).apply()
+        if (slotIndex == 0) {
+            billingCycleStartDay = clamped
+        }
+    }
+
     fun getSimMobileTodayBytes(slotIndex: Int, defaultFallback: Long): Long {
         val key = "sim_${slotIndex}_mobile_today_bytes"
         if (!prefs.contains(key)) {

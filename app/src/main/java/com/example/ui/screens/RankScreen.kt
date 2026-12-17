@@ -378,58 +378,59 @@ fun RankScreen(
                 }
             }
 
-            // Remaining Leaderboard Table Card
-            item(key = "leaderboard_table") {
-                StaggeredLuxuryEntrance(index = 2) {
-                Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
-                    LuxuryCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 22.dp,
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+            // Remaining Leaderboard Table Card (only needed when empty/loading or more than 3 apps)
+            if (rankedApps.isEmpty() || rankedApps.size > 3) {
+                item(key = "leaderboard_table") {
+                    StaggeredLuxuryEntrance(index = 2) {
+                    Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                        LuxuryCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
                         ) {
-                            Text(
-                                text = AppStrings.rankRemaining(appLanguage),
-                                color = theme.textPrimary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = AppStrings.rankTotalCombined(appLanguage),
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = AppStrings.rankRemaining(appLanguage),
+                                    color = theme.textPrimary,
+                                    fontFamily = HyperDisplayFontFamily,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = AppStrings.rankTotalCombined(appLanguage),
+                                    color = theme.textSecondary,
+                                    fontFamily = HyperDisplayFontFamily,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
 
-                        LuxuryHairlineDivider()
+                            LuxuryHairlineDivider()
 
-                        if (isRefreshing && rankedApps.isEmpty()) {
-                            LuxuryShimmerAppListPlaceholder(
-                                rowCount = 5,
-                                modifier = Modifier.padding(top = 12.dp)
-                            )
-                        } else if (rankedApps.isEmpty()) {
-                            LuxuryEmptyState(
-                                icon = Icons.Default.EmojiEvents,
-                                title = AppStrings.noAppTraffic(appLanguage),
-                                subtitle = if (isArabic) "اسحب للأسفل لعرض سجل التطبيقات الأكثر استهلاكاً" else "Pull down to load all-time app records"
-                            )
-                        } else {
-                            val listItems = if (rankedApps.size > 3) rankedApps.drop(3).take(35) else rankedApps
-                            val startRank = if (rankedApps.size > 3) 4 else 1
-                            val leaderMaxBytes = rankedApps.firstOrNull()?.totalBytes?.coerceAtLeast(1L) ?: 1L
+                            if (isRefreshing && rankedApps.isEmpty()) {
+                                LuxuryShimmerAppListPlaceholder(
+                                    rowCount = 5,
+                                    modifier = Modifier.padding(top = 12.dp)
+                                )
+                            } else if (rankedApps.isEmpty()) {
+                                LuxuryEmptyState(
+                                    icon = Icons.Default.EmojiEvents,
+                                    title = AppStrings.noAppTraffic(appLanguage),
+                                    subtitle = if (isArabic) "اسحب للأسفل لعرض سجل التطبيقات الأكثر استهلاكاً" else "Pull down to load all-time app records"
+                                )
+                            } else {
+                                val listItems = rankedApps.drop(3).take(35)
+                                val startRank = 4
+                                val leaderMaxBytes = rankedApps.firstOrNull()?.totalBytes?.coerceAtLeast(1L) ?: 1L
 
-                            listItems.forEachIndexed { idx, app ->
+                                listItems.forEachIndexed { idx, app ->
                                 val rankNumber = startRank + idx
                                 val share = (app.totalBytes.toFloat() / leaderMaxBytes.toFloat()).coerceIn(0.04f, 1f)
                                 val mobileRatio = (app.mobileBytes.toFloat() / app.totalBytes.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
@@ -508,6 +509,7 @@ fun RankScreen(
                     }
                 }
                 }
+            }
             }
         }
     }

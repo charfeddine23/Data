@@ -182,7 +182,7 @@ fun UnifiedPlanConfigSheet(
                 }
                 LuxuryCircleButton(
                     icon = Icons.Default.Close,
-                    contentDescription = "Close",
+                    contentDescription = AppStrings.closeLabel(appLanguage),
                     onClick = onDismiss,
                     size = 36.dp,
                     iconSize = 16.dp
@@ -279,8 +279,8 @@ fun UnifiedPlanConfigSheet(
                 OutlinedTextField(
                     value = textInput,
                     onValueChange = { raw ->
-                        textInput = raw.filter { it.isDigit() || it == '.' || it == ',' }
-                        textInput.replace(',', '.').toFloatOrNull()?.let {
+                        textInput = raw.filter { it.isDigit() || it == '.' || it == ',' || it == '٫' }
+                        textInput.replace(',', '.').replace('٫', '.').toFloatOrNull()?.let {
                             limitValue = it.coerceIn(0.5f, 1000f)
                         }
                     },

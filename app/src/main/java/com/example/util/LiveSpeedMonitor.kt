@@ -70,9 +70,6 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
 
     private fun registerNetworkCallback() {
         if (networkCallback != null) return
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
@@ -84,17 +81,33 @@ class LiveSpeedMonitor(private val context: Context, private val scope: Coroutin
             }
 
             override fun onLost(network: Network) {
-                currentNetworkType = NetworkType.OFFLINE
-                currentConnectionName = "Disconnected"
-                measuredPingMs = -1L
+                val active = try {
+                    connectivityManager.activeNetwork
+                } catch (_: Exception) {
+                    null
+                }
+                if (active != null && active != network) {
+                    updateNetworkInfo(active)
+                } else {
+                    currentNetworkType = NetworkType.OFFLINE
+                    currentConnectionName = "Disconnected"
+                    measuredPingMs = -1L
+                }
             }
         }
         networkCallback = callback
 
         try {
-            connectivityManager.registerNetworkCallback(request, callback)
+            connectivityManager.registerDefaultNetworkCallback(callback)
         } catch (_: Exception) {
-            networkCallback = null
+            try {
+                val request = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
+                connectivityManager.registerNetworkCallback(request, callback)
+            } catch (_: Exception) {
+                networkCallback = null
+            }
         }
         updateNetworkInfo(connectivityManager.activeNetwork)
     }

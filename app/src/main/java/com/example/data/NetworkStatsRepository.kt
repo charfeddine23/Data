@@ -98,7 +98,11 @@ class NetworkStatsRepository(private val context: Context) {
                 )
             )
         } else {
-            return list.sortedBy { it.slotIndex }
+            val sorted = list.sortedBy { it.slotIndex }.toMutableList()
+            if (sorted.none { it.isDefaultData }) {
+                sorted[0] = sorted[0].copy(isDefaultData = true)
+            }
+            return sorted
         }
         return list
     }
@@ -455,6 +459,16 @@ class NetworkStatsRepository(private val context: Context) {
                 val resetDayNextMonth = cycleStartDay.coerceIn(1, maxDaysNextMonth)
                 (maxDaysThisMonth - currentDay) + resetDayNextMonth
             }
+        }
+
+        fun calculateDaysElapsedInCycle(
+            cycleStartDay: Int,
+            nowMs: Long = System.currentTimeMillis()
+        ): Int {
+            val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+            val cycleStartMs = calculateStartOfBillingCycle(cycleStartDay, cal)
+            val elapsedMs = (nowMs - cycleStartMs).coerceAtLeast(0L)
+            return ((elapsedMs / (1000L * 60 * 60 * 24)).toInt() + 1).coerceIn(1, 31)
         }
     }
 }
