@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,12 +53,17 @@ import com.example.model.AppStrings
 import com.example.model.AppUsageItem
 import com.example.model.FormatUtils
 import com.example.ui.MainViewModel
+import com.example.ui.components.AnimatedMetricValue
 import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.DualSplitProgressTrack
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
+import com.example.ui.components.LuxuryEmptyState
 import com.example.ui.components.LuxuryHairlineDivider
+import com.example.ui.components.LuxuryIconBadge
+import com.example.ui.components.LuxuryObsidianHeroCard
+import com.example.ui.components.LuxuryShimmerAppListPlaceholder
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UsagePermissionCard
@@ -161,11 +167,147 @@ fun RankScreen(
                 }
             }
 
-            // Minimalist Top 3 Champions Podium
+            // All-Time Record Total Overall Consumption Card
             if (rankedApps.isNotEmpty()) {
+                item(key = "all_time_total_card") {
+                    val allTimeMobileBytes = remember(rankedApps) { rankedApps.sumOf { it.mobileBytes } }
+                    val allTimeWifiBytes = remember(rankedApps) { rankedApps.sumOf { it.wifiBytes } }
+                    val allTimeTotalBytes = remember(rankedApps) { rankedApps.sumOf { it.totalBytes } }
+                    val mobileShare = if (allTimeTotalBytes > 0L) {
+                        (allTimeMobileBytes.toFloat() / allTimeTotalBytes.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0.5f
+                    }
+                    val recordGold = Color(0xFFF59E0B)
+
+                    StaggeredLuxuryEntrance(index = 0) {
+                        Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                            LuxuryObsidianHeroCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 24.dp,
+                                accentGlow = recordGold,
+                                contentPadding = PaddingValues(18.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        LuxuryIconBadge(
+                                            icon = Icons.Default.DataUsage,
+                                            contentDescription = null,
+                                            size = 30.dp,
+                                            iconSize = 16.dp,
+                                            tintColor = recordGold,
+                                            backgroundColor = recordGold.copy(alpha = 0.18f),
+                                            shape = CircleShape
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = if (isArabic) "مجموع الاستهلاك الكلي" else "Total All-Time Usage",
+                                            color = Color.White.copy(alpha = 0.82f),
+                                            fontFamily = HyperDisplayFontFamily,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    LuxuryBadgePill(
+                                        text = AppStrings.rankAllTimeBadge(appLanguage),
+                                        containerColor = recordGold.copy(alpha = 0.18f),
+                                        contentColor = Color(0xFFFBBF24)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    AnimatedMetricValue(
+                                        text = FormatUtils.formatBytes(allTimeTotalBytes),
+                                        color = Color.White,
+                                        fontFamily = HyperMonoFontFamily,
+                                        fontSize = 27.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = "${rankedApps.size} " + (if (isArabic) "تطبيق" else "apps"),
+                                        color = Color.White.copy(alpha = 0.68f),
+                                        fontFamily = HyperDisplayFontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                DualSplitProgressTrack(
+                                    totalFraction = 1f,
+                                    primaryShareOfTotal = mobileShare,
+                                    primaryColor = theme.accentBright,
+                                    secondaryColor = theme.chartSecondary,
+                                    height = 4.5.dp,
+                                    trackColor = Color.White.copy(alpha = 0.14f)
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(theme.accentBright)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = (if (isArabic) "جوال: " else "Mobile: ") +
+                                                FormatUtils.formatBytes(allTimeMobileBytes),
+                                            color = Color.White.copy(alpha = 0.80f),
+                                            fontFamily = HyperDisplayFontFamily,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(theme.chartSecondary)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = (if (isArabic) "واي فاي: " else "Wi-Fi: ") +
+                                                FormatUtils.formatBytes(allTimeWifiBytes),
+                                            color = Color.White.copy(alpha = 0.80f),
+                                            fontFamily = HyperDisplayFontFamily,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item(key = "podium_card") {
                     val top3 = rankedApps.take(3)
-                    StaggeredLuxuryEntrance(index = 0) {
+                    StaggeredLuxuryEntrance(index = 1) {
                     Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                         LuxuryCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -185,7 +327,7 @@ fun RankScreen(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                LuxuryBadgePill(text = AppStrings.rankAllTimeBadge(appLanguage))
+                                LuxuryBadgePill(text = if (isArabic) "أفضل 3" else "Top 3")
                             }
 
                             Spacer(modifier = Modifier.height(18.dp))
@@ -238,7 +380,7 @@ fun RankScreen(
 
             // Remaining Leaderboard Table Card
             item(key = "leaderboard_table") {
-                StaggeredLuxuryEntrance(index = 1) {
+                StaggeredLuxuryEntrance(index = 2) {
                 Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
                     LuxuryCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -271,12 +413,16 @@ fun RankScreen(
 
                         LuxuryHairlineDivider()
 
-                        if (rankedApps.isEmpty()) {
-                            Text(
-                                text = AppStrings.noAppTraffic(appLanguage),
-                                color = theme.textSecondary,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(vertical = 20.dp)
+                        if (isRefreshing && rankedApps.isEmpty()) {
+                            LuxuryShimmerAppListPlaceholder(
+                                rowCount = 5,
+                                modifier = Modifier.padding(top = 12.dp)
+                            )
+                        } else if (rankedApps.isEmpty()) {
+                            LuxuryEmptyState(
+                                icon = Icons.Default.EmojiEvents,
+                                title = AppStrings.noAppTraffic(appLanguage),
+                                subtitle = if (isArabic) "اسحب للأسفل لعرض سجل التطبيقات الأكثر استهلاكاً" else "Pull down to load all-time app records"
                             )
                         } else {
                             val listItems = if (rankedApps.size > 3) rankedApps.drop(3).take(35) else rankedApps

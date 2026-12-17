@@ -6,10 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -160,13 +162,15 @@ fun SettingsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Max)
                 .padding(horizontal = dimensions.screenPaddingHorizontal),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             LuxuryCard(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
+                    .fillMaxHeight()
+                    .defaultMinSize(minHeight = 116.dp)
                     .testTag("settings_bento_plan"),
                 cornerRadius = 20.dp,
                 contentPadding = PaddingValues(14.dp),
@@ -201,7 +205,7 @@ fun SettingsScreen(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 BentoProgressTrack(
                     fraction = usedFraction,
                     fillColor = theme.accentPrimary,
@@ -212,7 +216,8 @@ fun SettingsScreen(
             LuxuryCard(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
+                    .fillMaxHeight()
+                    .defaultMinSize(minHeight = 116.dp)
                     .testTag("settings_bento_status"),
                 cornerRadius = 20.dp,
                 contentPadding = PaddingValues(14.dp),
@@ -252,7 +257,7 @@ fun SettingsScreen(
                     containerColor = if (hasUsagePerm) theme.statusSafe.copy(alpha = 0.14f) else theme.statusWarning.copy(alpha = 0.14f),
                     contentColor = if (hasUsagePerm) theme.statusSafe else theme.statusWarning
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = AppStrings.daysRemaining(quota.daysRemaining, appLanguage),
                     color = theme.textTertiary,

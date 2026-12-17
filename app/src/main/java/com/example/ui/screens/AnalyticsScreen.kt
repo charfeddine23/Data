@@ -21,7 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.CellTower
+import androidx.compose.material.icons.filled.DataUsage
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -35,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,8 +61,10 @@ import com.example.ui.components.DualSeriesGridChartCard
 import com.example.ui.components.DualSplitProgressTrack
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
+import com.example.ui.components.LuxuryEmptyState
 import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxurySearchBar
+import com.example.ui.components.LuxuryShimmerAppListPlaceholder
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.SegmentedArchGauge
 import com.example.ui.components.StaggeredLuxuryEntrance
@@ -208,13 +217,19 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 2. Signature 16-Segment Arch Gauge
+            // 2. Ultra-Luxury 270° Chronograph Usage Dial
             item(key = "segmented_arch_gauge") {
                 val usageCaption = (if (isArabic) "الاستهلاك: " else "Usage: ") +
                     FormatUtils.formatPercent(archPercent, 1)
                 val allocatedCaption = (if (isArabic) "من باقة " else "of ") +
                     FormatUtils.formatGb(quota.planLimitGB) +
                     (if (isArabic) " المخصصة" else " allocated")
+                val totalMobileBytes = remember(apps) { apps.sumOf { it.mobileBytes } }
+                val totalWifiBytes = remember(apps) { apps.sumOf { it.wifiBytes } }
+                val mobileShareFrac = remember(totalMobileBytes, totalWifiBytes) {
+                    val sum = (totalMobileBytes + totalWifiBytes).coerceAtLeast(1L)
+                    (totalMobileBytes.toFloat() / sum.toFloat()).coerceIn(0f, 1f)
+                }
 
                 StaggeredLuxuryEntrance(index = 0) {
                     SegmentedArchGauge(
@@ -222,6 +237,9 @@ fun AnalyticsScreen(
                         topCaption = usageCaption,
                         centerValue = FormatUtils.formatBytes(totalFilteredBytes),
                         bottomCaption = allocatedCaption,
+                        mobileSummary = FormatUtils.formatBytes(totalMobileBytes),
+                        wifiSummary = FormatUtils.formatBytes(totalWifiBytes),
+                        mobileShareFraction = mobileShareFrac,
                         modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)
                     )
                 }
@@ -243,6 +261,8 @@ fun AnalyticsScreen(
                         // Cycle Time Range Pill
                         SlimCyclePill(
                             text = rangeLabel,
+                            leadingIcon = Icons.Default.Schedule,
+                            isHighlighted = timeRange != TimeRange.TODAY,
                             onClick = {
                                 haptics.performSegmentSwitch()
                                 val next = when (timeRange) {
@@ -263,8 +283,15 @@ fun AnalyticsScreen(
                             InterfaceFilter.MOBILE -> AppStrings.filterCellular(appLanguage)
                             InterfaceFilter.WIFI -> AppStrings.filterWifi(appLanguage)
                         }
+                        val ifaceIcon = when (interfaceFilter) {
+                            InterfaceFilter.ALL -> Icons.Default.Layers
+                            InterfaceFilter.MOBILE -> Icons.Default.CellTower
+                            InterfaceFilter.WIFI -> Icons.Default.Wifi
+                        }
                         SlimCyclePill(
                             text = ifaceLabel,
+                            leadingIcon = ifaceIcon,
+                            isHighlighted = interfaceFilter != InterfaceFilter.ALL,
                             onClick = {
                                 haptics.performSegmentSwitch()
                                 val next = when (interfaceFilter) {
@@ -374,14 +401,19 @@ fun AnalyticsScreen(
 
                         LuxuryHairlineDivider()
 
-                        if (apps.isEmpty()) {
-                            Text(
-                                text = if (searchQuery.isNotBlank()) AppStrings.noMatchingApps(appLanguage)
+                        if (isRefreshing && apps.isEmpty()) {
+                            LuxuryShimmerAppListPlaceholder(
+                                rowCount = 5,
+                                modifier = Modifier.padding(top = 12.dp)
+                            )
+                        } else if (apps.isEmpty()) {
+                            LuxuryEmptyState(
+                                icon = if (searchQuery.isNotBlank()) Icons.Default.SearchOff else Icons.Default.DataUsage,
+                                title = if (searchQuery.isNotBlank()) AppStrings.noMatchingApps(appLanguage)
                                 else AppStrings.noAppTraffic(appLanguage),
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(vertical = 20.dp)
+                                subtitle = if (searchQuery.isNotBlank()) {
+                                    if (isArabic) "جرّب البحث باسم تطبيق مختلف أو تغيير الفلتر" else "Try another app name or reset the filter"
+                                } else null
                             )
                         } else {
                             val displayedApps = apps.take(40)
@@ -501,23 +533,46 @@ fun AnalyticsScreen(
 @Composable
 private fun SlimCyclePill(
     text: String,
+    leadingIcon: ImageVector,
+    isHighlighted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val theme = LocalLuxuryTheme.current
-    Box(
+    val bgColor = if (isHighlighted) {
+        theme.accentPrimary.copy(alpha = if (theme.isDark) 0.16f else 0.10f)
+    } else {
+        theme.cardBackground
+    }
+    val borderColor = if (isHighlighted) {
+        theme.accentPrimary.copy(alpha = 0.45f)
+    } else {
+        theme.borderColor.copy(alpha = 0.85f)
+    }
+    val iconColor = if (isHighlighted) theme.accentPrimary else theme.textSecondary
+    val textColor = if (isHighlighted) theme.accentPrimary else theme.textPrimary
+
+    Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(CircleShape)
-            .background(theme.cardBackground)
-            .border(1.dp, theme.borderColor, CircleShape)
+            .background(bgColor)
+            .border(0.75.dp, borderColor, CircleShape)
             .tactileSpringPress(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            imageVector = leadingIcon,
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
-            color = theme.textPrimary,
+            color = textColor,
             fontFamily = HyperDisplayFontFamily,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,

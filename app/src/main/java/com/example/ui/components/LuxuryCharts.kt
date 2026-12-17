@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -287,8 +288,9 @@ fun ConcentricDottedRadialGauge(
 
 /**
  * Screen 2 Signature Hero Gauge:
- * 16-segment 220° arch radial gauge with inner fine dotted arc, usage percentage,
- * huge formatted GB metric, and allocation subtitle.
+ * Ultra-luxury 270° Swiss Chronograph jewel dial with brushed metallic glass bezel,
+ * 48 precision watchmaker ticks, backlit multi-gradient sweep arc, inner Mobile/Wi-Fi
+ * dual-tone balance ring, pulsing jewel tip orb, and bottom telemetry readout.
  */
 @Composable
 fun SegmentedArchGauge(
@@ -296,122 +298,345 @@ fun SegmentedArchGauge(
     topCaption: String,
     centerValue: String,
     bottomCaption: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mobileSummary: String? = null,
+    wifiSummary: String? = null,
+    mobileShareFraction: Float = 0.5f
 ) {
     val theme = LocalLuxuryTheme.current
     val animatedFraction by animateFloatAsState(
         targetValue = usageFraction.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
         label = "arch_gauge_progress"
+    )
+    val animatedMobileShare by animateFloatAsState(
+        targetValue = mobileShareFraction.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        label = "arch_mobile_share"
     )
     val archTransition = rememberInfiniteTransition(label = "arch_breath")
     val archBreath by archTransition.animateFloat(
-        initialValue = 0.72f,
+        initialValue = 0.65f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2500, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "arch_halo_breath"
+    )
+    val orbitAngle by archTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 10000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "arch_orbit_glint"
     )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(214.dp),
+            .height(274.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(242.dp)) {
-            val center = Offset(size.width / 2f, size.height * 0.58f)
-            val totalSegments = 16
-            val startAngle = 158f
-            val totalSweep = 224f
-            val segmentPitch = totalSweep / totalSegments
-            val segmentSweep = segmentPitch * 0.72f
-            val outerR = size.minDimension * 0.43f
-            val innerR = size.minDimension * 0.305f
-            val litCount = (totalSegments * animatedFraction).roundToInt()
+        Box(
+            modifier = Modifier.size(264.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val dialR = size.minDimension * 0.455f
+                val innerBezelR = size.minDimension * 0.434f
+                val tickOuterR = size.minDimension * 0.415f
+                val arcR = size.minDimension * 0.345f
+                val innerTrackR = size.minDimension * 0.278f
 
-            // Soft breathing ambient halo behind arch
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        theme.accentPrimary.copy(alpha = (if (theme.isDark) 0.18f else 0.12f) * archBreath),
-                        Color.Transparent
+                val startAngle = 135f
+                val totalSweep = 270f
+
+                // 1. Deep atmospheric breathing halo behind the chronograph dial
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            theme.accentPrimary.copy(alpha = (if (theme.isDark) 0.24f else 0.15f) * archBreath),
+                            theme.chartSparkline.copy(alpha = (if (theme.isDark) 0.12f else 0.08f) * archBreath),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = size.minDimension * 0.56f
                     ),
-                    center = center,
-                    radius = size.minDimension * 0.58f
-                ),
-                radius = size.minDimension * 0.58f,
-                center = center
-            )
+                    radius = size.minDimension * 0.56f,
+                    center = center
+                )
 
-            // 16 thick capsule-like arc segments with smooth gradient
-            for (i in 0 until totalSegments) {
-                val segStart = startAngle + i * segmentPitch
-                val isLit = i < litCount
-                val segColor = if (isLit) {
-                    val base = lerp(theme.accentPrimary, theme.accentBright, i.toFloat() / totalSegments.toFloat())
-                    if (i == litCount - 1) base.copy(alpha = 0.85f + 0.15f * archBreath) else base
-                } else {
-                    if (theme.isDark) theme.wellBackground else Color.White.copy(alpha = 0.88f)
+                // 2. Sculpted glass/velvet dial plate & brushed metallic outer bezel
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = if (theme.isDark) {
+                            listOf(Color(0xFF141E36), Color(0xFF0C1324))
+                        } else {
+                            listOf(Color.White, theme.cardBackground.copy(alpha = 0.94f))
+                        },
+                        center = Offset(center.x, center.y - dialR * 0.25f),
+                        radius = dialR * 1.25f
+                    ),
+                    radius = dialR,
+                    center = center
+                )
+                drawCircle(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            if (theme.isDark) Color.White.copy(alpha = 0.26f) else Color.White,
+                            theme.borderColor.copy(alpha = 0.70f),
+                            theme.accentPrimary.copy(alpha = 0.24f)
+                        )
+                    ),
+                    radius = dialR,
+                    center = center,
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+                drawCircle(
+                    color = theme.dividerColor.copy(alpha = 0.65f),
+                    radius = innerBezelR,
+                    center = center,
+                    style = Stroke(width = 0.75.dp.toPx())
+                )
+
+                // 3. 48 Precision Watchmaker Ticks along the 270° chronograph bezel
+                val totalTicks = 48
+                for (i in 0..totalTicks) {
+                    val t = i.toFloat() / totalTicks.toFloat()
+                    val deg = startAngle + totalSweep * t
+                    val rad = deg * PI / 180.0
+                    val isMajor = (i % 4 == 0)
+                    val tickLen = if (isMajor) 7.dp.toPx() else 3.5.dp.toPx()
+                    val tickStroke = if (isMajor) 1.6.dp.toPx() else 0.9.dp.toPx()
+                    val isLit = t <= animatedFraction
+                    val tickColor = if (isLit) {
+                        lerp(theme.accentPrimary, theme.accentBright, t).copy(
+                            alpha = if (isMajor) 0.92f else 0.58f
+                        )
+                    } else {
+                        theme.textTertiary.copy(alpha = if (isMajor) 0.32f else 0.18f)
+                    }
+                    val outerX = center.x + (tickOuterR * cos(rad)).toFloat()
+                    val outerY = center.y + (tickOuterR * sin(rad)).toFloat()
+                    val innerX = center.x + ((tickOuterR - tickLen) * cos(rad)).toFloat()
+                    val innerY = center.y + ((tickOuterR - tickLen) * sin(rad)).toFloat()
+                    drawLine(
+                        color = tickColor,
+                        start = Offset(innerX, innerY),
+                        end = Offset(outerX, outerY),
+                        strokeWidth = tickStroke,
+                        cap = StrokeCap.Round
+                    )
                 }
 
+                // 4. Recessed chronograph channel + backlit luminous sweep arc (rotated for seamless sweepGradient)
+                val arcSize = Size(arcR * 2f, arcR * 2f)
+                val arcTopLeft = Offset(center.x - arcR, center.y - arcR)
                 drawArc(
-                    color = segColor,
-                    startAngle = segStart,
-                    sweepAngle = segmentSweep,
+                    color = if (theme.isDark) Color(0xFF1A2540) else theme.wellBackground,
+                    startAngle = startAngle,
+                    sweepAngle = totalSweep,
                     useCenter = false,
-                    topLeft = Offset(center.x - outerR, center.y - outerR),
-                    size = Size(outerR * 2f, outerR * 2f),
-                    style = Stroke(width = 22.dp.toPx(), cap = StrokeCap.Butt)
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round)
                 )
-            }
+                drawArc(
+                    color = theme.borderColor.copy(alpha = 0.45f),
+                    startAngle = startAngle,
+                    sweepAngle = totalSweep,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
+                )
 
-            // Subtle inner dotted guide arc with active frontier pulse
-            val dotSteps = 22
-            for (i in 0..dotSteps) {
-                val deg = startAngle + (totalSweep * i / dotSteps)
-                val rad = deg * PI / 180.0
-                val x = center.x + (innerR * cos(rad)).toFloat()
-                val y = center.y + (innerR * sin(rad)).toFloat()
-                val isBeforeFrontier = (i.toFloat() / dotSteps.toFloat()) <= animatedFraction
+                val activeSweep = (totalSweep * animatedFraction).coerceAtLeast(0f)
+                if (animatedFraction > 0.004f) {
+                    rotate(degrees = startAngle, pivot = center) {
+                        // Soft OLED bloom behind lit arc
+                        drawArc(
+                            color = theme.accentPrimary.copy(alpha = 0.14f + 0.08f * archBreath),
+                            startAngle = 0f,
+                            sweepAngle = activeSweep,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = 19.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        // Jewel sweep gradient arc
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                0.00f to theme.accentPrimary,
+                                0.45f to theme.accentBright,
+                                0.78f to theme.chartSparkline,
+                                1.00f to theme.accentPrimary,
+                                center = center
+                            ),
+                            startAngle = 0f,
+                            sweepAngle = activeSweep,
+                            useCenter = false,
+                            topLeft = arcTopLeft,
+                            size = arcSize,
+                            style = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+
+                    // Precision glowing tip orb
+                    val tipRad = ((startAngle + activeSweep) * PI / 180.0)
+                    val tipX = center.x + (arcR * cos(tipRad)).toFloat()
+                    val tipY = center.y + (arcR * sin(tipRad)).toFloat()
+                    drawCircle(
+                        color = theme.accentBright.copy(alpha = 0.24f + 0.16f * archBreath),
+                        radius = (8.5f + 2.0f * archBreath).dp.toPx(),
+                        center = Offset(tipX, tipY)
+                    )
+                    drawCircle(
+                        color = theme.accentBright,
+                        radius = 4.8.dp.toPx(),
+                        center = Offset(tipX, tipY)
+                    )
+                    drawCircle(
+                        color = Color.White,
+                        radius = 2.4.dp.toPx(),
+                        center = Offset(tipX, tipY)
+                    )
+                }
+
+                // 5. Inner hairline orbit ring + Mobile vs Wi-Fi upper balance crown arc
                 drawCircle(
-                    color = theme.accentPrimary.copy(alpha = if (isBeforeFrontier) 0.70f else 0.25f),
-                    radius = if (isBeforeFrontier) 2.1.dp.toPx() else 1.5.dp.toPx(),
-                    center = Offset(x, y)
+                    color = theme.dividerColor.copy(alpha = 0.55f),
+                    radius = innerTrackR,
+                    center = center,
+                    style = Stroke(width = 0.75.dp.toPx())
+                )
+                drawArc(
+                    color = theme.accentBright.copy(alpha = 0.30f),
+                    startAngle = orbitAngle,
+                    sweepAngle = 38f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - innerTrackR, center.y - innerTrackR),
+                    size = Size(innerTrackR * 2f, innerTrackR * 2f),
+                    style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+                )
+                if (mobileSummary != null && wifiSummary != null) {
+                    val splitTopLeft = Offset(center.x - innerTrackR, center.y - innerTrackR)
+                    val splitSize = Size(innerTrackR * 2f, innerTrackR * 2f)
+                    val mobileSweep = 136f * animatedMobileShare
+                    val wifiSweep = 136f * (1f - animatedMobileShare)
+                    if (mobileSweep > 2f) {
+                        drawArc(
+                            color = theme.accentPrimary,
+                            startAngle = 202f,
+                            sweepAngle = mobileSweep,
+                            useCenter = false,
+                            topLeft = splitTopLeft,
+                            size = splitSize,
+                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                    if (wifiSweep > 2f) {
+                        drawArc(
+                            color = theme.chartSecondary,
+                            startAngle = 202f + mobileSweep + 2f,
+                            sweepAngle = (wifiSweep - 2f).coerceAtLeast(1f),
+                            useCenter = false,
+                            topLeft = splitTopLeft,
+                            size = splitSize,
+                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+            }
+
+            // Center Jewel Typography
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 36.dp)
+            ) {
+                LuxuryBadgePill(
+                    text = topCaption,
+                    containerColor = theme.accentSoftPill,
+                    contentColor = theme.accentPrimary
+                )
+                Spacer(modifier = Modifier.height(7.dp))
+                AnimatedMetricValue(
+                    text = centerValue,
+                    color = theme.textPrimary,
+                    fontFamily = HyperMonoFontFamily,
+                    fontSize = 29.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = bottomCaption,
+                    color = theme.textSecondary,
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-        }
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(top = 42.dp)
-        ) {
-            Text(
-                text = topCaption,
-                color = theme.accentPrimary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            AnimatedMetricValue(
-                text = centerValue,
-                color = theme.textPrimary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 31.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = bottomCaption,
-                color = theme.textSecondary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
-            )
+            // Bottom Chronograph Opening: Live Dual-Interface Telemetry Chips
+            if (mobileSummary != null && wifiSummary != null) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp)
+                        .clip(CircleShape)
+                        .background(theme.wellBackground.copy(alpha = 0.90f))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(theme.accentPrimary)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = mobileSummary,
+                            color = theme.textPrimary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(theme.textTertiary.copy(alpha = 0.5f))
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(theme.chartSecondary)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = wifiSummary,
+                            color = theme.textPrimary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -995,3 +1220,208 @@ fun LiveTrafficSparklineCard(
         }
     }
 }
+
+/**
+ * Screen 4 Signature Hero Gauge:
+ * 180° Aviator Runway Horizon dial comparing predicted data runway against remaining billing cycle days.
+ */
+@Composable
+fun ForecastHorizonGauge(
+    runwayFraction: Float,
+    heroValue: String,
+    subtitle: String,
+    statusLabel: String,
+    statusColor: Color,
+    startLabel: String,
+    endLabel: String,
+    modifier: Modifier = Modifier
+) {
+    val theme = LocalLuxuryTheme.current
+    val animatedRunway by animateFloatAsState(
+        targetValue = runwayFraction.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        label = "horizon_runway_progress"
+    )
+    val horizonTransition = rememberInfiniteTransition(label = "horizon_breath")
+    val horizonBreath by horizonTransition.animateFloat(
+        initialValue = 0.65f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "horizon_glow"
+    )
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(198.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Canvas(modifier = Modifier.size(width = 290.dp, height = 188.dp)) {
+                val center = Offset(size.width / 2f, size.height * 0.86f)
+                val arcR = (size.width * 0.43f).coerceAtMost(size.height * 0.78f)
+                val tickR = arcR + 13.dp.toPx()
+                val arcTopLeft = Offset(center.x - arcR, center.y - arcR)
+                val arcSize = Size(arcR * 2f, arcR * 2f)
+
+                // Soft horizon aurora glow behind semi-circle
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            statusColor.copy(alpha = (if (theme.isDark) 0.22f else 0.14f) * horizonBreath),
+                            theme.accentPrimary.copy(alpha = 0.06f * horizonBreath),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = arcR * 1.35f
+                    ),
+                    radius = arcR * 1.35f,
+                    center = center
+                )
+
+                // 32 precision horizon ticks (180° -> 360°)
+                val ticks = 32
+                for (i in 0..ticks) {
+                    val t = i.toFloat() / ticks.toFloat()
+                    val deg = 180f + 180f * t
+                    val rad = deg * PI / 180.0
+                    val isMajor = (i % 8 == 0)
+                    val len = if (isMajor) 7.dp.toPx() else 3.5.dp.toPx()
+                    val isLit = t <= animatedRunway
+                    val c = if (isLit) {
+                        statusColor.copy(alpha = if (isMajor) 0.90f else 0.55f)
+                    } else {
+                        theme.textTertiary.copy(alpha = if (isMajor) 0.35f else 0.20f)
+                    }
+                    drawLine(
+                        color = c,
+                        start = Offset(center.x + ((tickR - len) * cos(rad)).toFloat(), center.y + ((tickR - len) * sin(rad)).toFloat()),
+                        end = Offset(center.x + (tickR * cos(rad)).toFloat(), center.y + (tickR * sin(rad)).toFloat()),
+                        strokeWidth = if (isMajor) 1.6.dp.toPx() else 1.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+
+                // Recessed track
+                drawArc(
+                    color = if (theme.isDark) Color(0xFF1A2540) else theme.wellBackground,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round)
+                )
+
+                // Active lit sweep + horizon glow
+                if (animatedRunway > 0.005f) {
+                    val sweep = 180f * animatedRunway
+                    drawArc(
+                        color = statusColor.copy(alpha = 0.16f + 0.08f * horizonBreath),
+                        startAngle = 180f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = Stroke(width = 22.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(theme.accentPrimary, statusColor)
+                        ),
+                        startAngle = 180f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round)
+                    )
+
+                    val tipRad = ((180f + sweep) * PI / 180.0)
+                    val tipX = center.x + (arcR * cos(tipRad)).toFloat()
+                    val tipY = center.y + (arcR * sin(tipRad)).toFloat()
+                    drawCircle(
+                        color = statusColor.copy(alpha = 0.28f + 0.16f * horizonBreath),
+                        radius = (9f + 2f * horizonBreath).dp.toPx(),
+                        center = Offset(tipX, tipY)
+                    )
+                    drawCircle(
+                        color = statusColor,
+                        radius = 5.2.dp.toPx(),
+                        center = Offset(tipX, tipY)
+                    )
+                    drawCircle(
+                        color = Color.White,
+                        radius = 2.6.dp.toPx(),
+                        center = Offset(tipX, tipY)
+                    )
+                }
+
+                // Hairline baseline horizon rule
+                drawLine(
+                    color = theme.dividerColor,
+                    start = Offset(center.x - arcR - 10.dp.toPx(), center.y + 8.dp.toPx()),
+                    end = Offset(center.x + arcR + 10.dp.toPx(), center.y + 8.dp.toPx()),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(bottom = 26.dp, start = 32.dp, end = 32.dp)
+            ) {
+                LuxuryBadgePill(
+                    text = statusLabel,
+                    containerColor = statusColor.copy(alpha = if (theme.isDark) 0.22f else 0.14f),
+                    contentColor = statusColor
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                AnimatedMetricValue(
+                    text = heroValue,
+                    color = theme.textPrimary,
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 31.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = subtitle,
+                    color = theme.textSecondary,
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .width(268.dp)
+                .padding(top = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = startLabel,
+                color = theme.textTertiary,
+                fontFamily = HyperDisplayFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = endLabel,
+                color = theme.textTertiary,
+                fontFamily = HyperDisplayFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+

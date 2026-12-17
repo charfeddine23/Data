@@ -202,7 +202,7 @@ fun UnifiedPlanConfigSheet(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(theme.wellBackground)
-                    .border(1.dp, theme.borderColor, RoundedCornerShape(18.dp))
+                    .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
                 Row(
@@ -323,7 +323,7 @@ fun UnifiedPlanConfigSheet(
                 )
             )
 
-            // Quick Presets
+            // Quick Presets (>= 48.dp touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -333,10 +333,14 @@ fun UnifiedPlanConfigSheet(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = 38.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .clip(CircleShape)
                             .background(if (selected) theme.accentPrimary else theme.wellBackground)
-                            .border(1.dp, if (selected) theme.accentPrimary else theme.borderColor, CircleShape)
+                            .border(
+                                width = 0.75.dp,
+                                color = if (selected) theme.accentPrimary else theme.borderColor.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            )
                             .tactileSpringPress {
                                 haptics.performSegmentSwitch()
                                 limitValue = preset
@@ -470,7 +474,7 @@ private fun StepCircleChip(label: String, onClick: () -> Unit) {
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(theme.wellBackground)
-            .border(1.dp, theme.borderColor, RoundedCornerShape(14.dp))
+            .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
             .tactileSpringPress {
                 haptics.performSegmentSwitch()
                 onClick()

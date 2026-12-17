@@ -184,79 +184,95 @@ fun AppInspectorBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Mobile vs Wi-Fi Split Box
-            Row(
+            // Mobile vs Wi-Fi Split Box with Dual-Tone Split Ratio Track
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(theme.wellBackground)
-                    .border(1.dp, theme.borderColor, RoundedCornerShape(18.dp))
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                    .padding(14.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.SignalCellularAlt,
-                            contentDescription = null,
-                            tint = theme.accentPrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.SignalCellularAlt,
+                                contentDescription = null,
+                                tint = theme.accentPrimary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = AppStrings.filterCellular(appLanguage),
+                                color = theme.textSecondary,
+                                fontFamily = HyperDisplayFontFamily,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = AppStrings.filterCellular(appLanguage),
-                            color = theme.textSecondary,
-                            fontSize = 11.5.sp
+                            text = FormatUtils.formatBytes(appItem.mobileBytes),
+                            color = theme.textPrimary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${(cellularRatio * 100f).roundToInt()}%",
+                            color = theme.accentPrimary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = FormatUtils.formatBytes(appItem.mobileBytes),
-                        color = theme.textPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${(cellularRatio * 100f).roundToInt()}%",
-                        color = theme.accentPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Wifi,
+                                contentDescription = null,
+                                tint = theme.chartSecondary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = AppStrings.filterWifi(appLanguage),
+                                color = theme.textSecondary,
+                                fontFamily = HyperDisplayFontFamily,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = FormatUtils.formatBytes(appItem.wifiBytes),
+                            color = theme.textPrimary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${((1f - cellularRatio) * 100f).roundToInt()}%",
+                            color = theme.chartSecondary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Wifi,
-                            contentDescription = null,
-                            tint = theme.chartSecondary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = AppStrings.filterWifi(appLanguage),
-                            color = theme.textSecondary,
-                            fontSize = 11.5.sp
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = FormatUtils.formatBytes(appItem.wifiBytes),
-                        color = theme.textPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 15.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${((1f - cellularRatio) * 100f).roundToInt()}%",
-                        color = theme.chartSecondary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                DualSplitProgressTrack(
+                    totalFraction = 1f,
+                    primaryShareOfTotal = cellularRatio,
+                    primaryColor = theme.accentPrimary,
+                    secondaryColor = theme.chartSecondary,
+                    height = 4.dp
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -298,7 +314,7 @@ fun AppInspectorBottomSheet(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(theme.wellBackground)
-                    .border(1.dp, theme.borderColor, RoundedCornerShape(16.dp))
+                    .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -326,6 +342,7 @@ fun AppInspectorBottomSheet(
                     Text(
                         text = "${AppStrings.perAppCurrentUsage(appLanguage)} ${FormatUtils.formatBytes(appItem.totalBytes)}",
                         color = theme.textSecondary,
+                        fontFamily = HyperDisplayFontFamily,
                         fontSize = 11.5.sp
                     )
                 }
@@ -341,6 +358,44 @@ fun AppInspectorBottomSheet(
                     size = 38.dp,
                     iconSize = 18.dp
                 )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Quick Daily Limit Preset Chips (>= 48.dp touch target)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(0.5f to "0.5G", 1f to "1G", 2f to "2G", 5f to "5G", 10f to "10G").forEach { (presetGb, label) ->
+                    val selected = kotlin.math.abs(dailyLimitGB - presetGb) < 0.05f
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) theme.accentPrimary else theme.wellBackground)
+                            .border(
+                                width = 0.75.dp,
+                                color = if (selected) theme.accentPrimary else theme.borderColor.copy(alpha = 0.65f),
+                                shape = CircleShape
+                            )
+                            .tactileSpringPress {
+                                haptics.performSegmentSwitch()
+                                dailyLimitGB = presetGb
+                                unitIndex = if (presetGb < 0.99f) 0 else 1
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) Color.White else theme.textSecondary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

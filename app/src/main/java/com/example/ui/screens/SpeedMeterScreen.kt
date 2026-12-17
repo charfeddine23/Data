@@ -29,14 +29,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -75,7 +73,7 @@ import com.example.ui.components.LiveTrafficSparklineCard
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
-import com.example.ui.components.LuxuryIconBadge
+import com.example.ui.components.LuxuryObsidianHeroCard
 import com.example.ui.components.LuxurySubscreenHeader
 import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.rememberAppHaptics
@@ -131,15 +129,24 @@ fun SpeedMeterScreen(
     } else {
         "--"
     }
+    val connectionTypeLabel = when (speedSample.connectionType) {
+        NetworkType.WIFI -> AppStrings.wifiActive(appLanguage)
+        NetworkType.CELLULAR_5G -> AppStrings.cellular5g(appLanguage)
+        NetworkType.CELLULAR_4G,
+        NetworkType.CELLULAR_3G,
+        NetworkType.CELLULAR_GENERIC -> AppStrings.cellularGeneric(appLanguage)
+        NetworkType.ETHERNET -> AppStrings.ethernet(appLanguage)
+        NetworkType.OFFLINE -> AppStrings.disconnected(appLanguage)
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(bottom = chromePadding.calculateBottomPadding()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Centered Subscreen Header matching Screen 3
+        // 1. Centered Subscreen Header
         LuxurySubscreenHeader(
             title = if (isArabic) "نظرة عامة على الشبكة" else "Network Overview",
             onLeftClick = {
@@ -161,217 +168,104 @@ fun SpeedMeterScreen(
             }
         )
 
-        // 2. Top White Link/Hardware Showcase Card + Key:Value Telemetry Table (matching Screen 3)
+        // 2. Obsidian Link & Diagnostics Hero Card (Connection, Latency, Local IP, Fast.com Test)
         StaggeredLuxuryEntrance(index = 0) {
-        Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
-            LuxuryCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 22.dp,
-                contentPadding = PaddingValues(18.dp)
-            ) {
-                // Sleek Link Visual Banner
-                NetworkModuleShowcaseBanner(
+            Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                NetworkLinkHeroCard(
                     connectionName = speedSample.connectionName,
                     connectionType = speedSample.connectionType,
-                    downloadFormatted = speedSample.downloadFormatted,
+                    connectionTypeLabel = connectionTypeLabel,
+                    pingText = pingText,
+                    ipAddress = speedSample.ipAddress,
+                    copiedIp = copiedIp,
                     isOffline = isOffline,
+                    onCopyIp = {
+                        if (speedSample.ipAddress.isNotBlank() && speedSample.ipAddress != "Unknown") {
+                            haptics.performConfirm()
+                            clipboard.setText(AnnotatedString(speedSample.ipAddress))
+                            copiedIp = true
+                        }
+                    },
                     onRunSpeedTest = openSpeedTest,
                     appLanguage = appLanguage
                 )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 5 Clean Aligned Key : Value Spec Rows
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SpecKeyValueRow(
-                        label = AppStrings.activeInterface(appLanguage),
-                        value = speedSample.connectionName,
-                        valueColor = theme.textPrimary
-                    )
-                    SpecKeyValueRow(
-                        label = AppStrings.download(appLanguage),
-                        value = speedSample.downloadFormatted,
-                        isMono = true
-                    )
-                    SpecKeyValueRow(
-                        label = AppStrings.upload(appLanguage),
-                        value = speedSample.uploadFormatted,
-                        isMono = true
-                    )
-                    SpecKeyValueRow(
-                        label = AppStrings.localIp(appLanguage),
-                        value = if (copiedIp) AppStrings.copiedShort(appLanguage) else speedSample.ipAddress,
-                        isMono = !copiedIp,
-                        valueColor = if (copiedIp) theme.statusSafe else theme.textPrimary,
-                        trailingIcon = Icons.Default.ContentCopy,
-                        onClick = {
-                            if (speedSample.ipAddress.isNotBlank() && speedSample.ipAddress != "Unknown") {
-                                haptics.performConfirm()
-                                clipboard.setText(AnnotatedString(speedSample.ipAddress))
-                                copiedIp = true
-                            }
-                        }
-                    )
-                    SpecKeyValueRow(
-                        label = AppStrings.connectionState(appLanguage),
-                        value = if (isOffline) AppStrings.disconnected(appLanguage)
-                        else (if (isArabic) "متصل · $pingText" else "Healthy · $pingText"),
-                        valueColor = if (isOffline) theme.statusDanger else theme.statusSafe
-                    )
-                }
             }
         }
-        }
 
-        // 2b. Compact Bento Upload & Peak Download Pair
+        // 3. Live Network Traffic Area Sparkline Card (Download, Peak, Upload & Interactive Graph)
         StaggeredLuxuryEntrance(index = 1) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = dimensions.screenPaddingHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            LuxuryCard(
-                modifier = Modifier.weight(1f),
-                cornerRadius = 20.dp,
-                contentPadding = PaddingValues(14.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LuxuryIconBadge(
-                        icon = Icons.Default.ArrowUpward,
-                        contentDescription = null,
-                        size = 26.dp,
-                        iconSize = 14.dp,
-                        tintColor = theme.chartSparkline,
-                        shape = CircleShape
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = AppStrings.upload(appLanguage),
-                        color = theme.textSecondary,
-                        fontFamily = HyperDisplayFontFamily,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                AnimatedMetricValue(
-                    text = speedSample.uploadFormatted,
-                    color = theme.textPrimary,
-                    fontFamily = HyperMonoFontFamily,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-
-            LuxuryCard(
-                modifier = Modifier.weight(1f),
-                cornerRadius = 20.dp,
-                contentPadding = PaddingValues(14.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LuxuryIconBadge(
-                        icon = Icons.Default.TrendingUp,
-                        contentDescription = null,
-                        size = 26.dp,
-                        iconSize = 14.dp,
-                        tintColor = theme.accentPrimary,
-                        shape = CircleShape
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = AppStrings.peak(appLanguage),
-                        color = theme.textSecondary,
-                        fontFamily = HyperDisplayFontFamily,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                AnimatedMetricValue(
-                    text = FormatUtils.formatSpeed(speedSample.peakDownloadBps),
-                    color = theme.textPrimary,
-                    fontFamily = HyperMonoFontFamily,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold
+            Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                LiveTrafficSparklineCard(
+                    cardTitle = if (isArabic) "مراقبة النطاق الترددي" else "Bandwidth Telemetry",
+                    trafficHeading = if (isArabic) "سرعة التنزيل المباشرة" else "Live Throughput",
+                    primarySpeed = speedSample.downloadFormatted,
+                    secondaryStat1Label = AppStrings.peak(appLanguage),
+                    secondaryStat1Value = FormatUtils.formatSpeed(speedSample.peakDownloadBps),
+                    secondaryStat2Label = AppStrings.upload(appLanguage),
+                    secondaryStat2Value = speedSample.uploadFormatted,
+                    samples = speedHistory,
+                    appLanguage = appLanguage
                 )
             }
         }
-        }
 
-        // 3. Live Network Traffic Area Sparkline Card (matching Screen 3 middle card)
+        // 4. Compact Peak Utilization Ratio Card
         StaggeredLuxuryEntrance(index = 2) {
-        Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
-            LiveTrafficSparklineCard(
-                cardTitle = if (isArabic) "مراقبة النطاق الترددي" else "Bandwidth Telemetry",
-                trafficHeading = if (isArabic) "حركة البيانات المباشرة" else "Network Traffic",
-                primarySpeed = speedSample.downloadFormatted,
-                secondaryStat1Label = AppStrings.peak(appLanguage),
-                secondaryStat1Value = FormatUtils.formatSpeed(speedSample.peakDownloadBps),
-                secondaryStat2Label = AppStrings.upload(appLanguage),
-                secondaryStat2Value = speedSample.uploadFormatted,
-                samples = speedHistory,
-                appLanguage = appLanguage
-            )
-        }
-        }
+            Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+                val peakBps = speedSample.peakDownloadBps.coerceAtLeast(1.0)
+                val utilization = (speedSample.downloadBps / peakBps).toFloat().coerceIn(0f, 1f)
+                val utilPct = (utilization * 100f).toInt()
 
-        // 4. Bottom Peak Utilization Bar Card
-        StaggeredLuxuryEntrance(index = 3) {
-        Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
-            val peakBps = speedSample.peakDownloadBps.coerceAtLeast(1.0)
-            val utilization = (speedSample.downloadBps / peakBps).toFloat().coerceIn(0f, 1f)
-            val utilPct = (utilization * 100f).toInt()
-
-            LuxuryCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 20.dp,
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
-            ) {
-                Row(
+                LuxuryCard(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)
                 ) {
-                    Text(
-                        text = "${FormatUtils.formatSpeed(speedSample.downloadBps)} / ${FormatUtils.formatSpeed(speedSample.peakDownloadBps)}",
-                        color = theme.textPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AnimatedMetricValue(
-                        text = "$utilPct%",
-                        color = theme.accentPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isArabic) "نسبة استغلال الذروة" else "Peak Utilization",
+                            color = theme.textSecondary,
+                            fontFamily = HyperDisplayFontFamily,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AnimatedMetricValue(
+                            text = "$utilPct%",
+                            color = theme.accentPrimary,
+                            fontFamily = HyperMonoFontFamily,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    BentoProgressTrack(
+                        fraction = utilization.coerceAtLeast(0.04f),
+                        fillColor = theme.accentPrimary,
+                        height = 6.dp
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                BentoProgressTrack(
-                    fraction = utilization.coerceAtLeast(0.04f),
-                    fillColor = theme.accentPrimary,
-                    height = 7.dp
-                )
             }
-        }
         }
     }
 }
 
 @Composable
-private fun NetworkModuleShowcaseBanner(
+private fun NetworkLinkHeroCard(
     connectionName: String,
     connectionType: NetworkType,
-    downloadFormatted: String,
+    connectionTypeLabel: String,
+    pingText: String,
+    ipAddress: String,
+    copiedIp: Boolean,
     isOffline: Boolean,
+    onCopyIp: () -> Unit,
     onRunSpeedTest: () -> Unit,
     appLanguage: AppLanguage
 ) {
@@ -383,6 +277,7 @@ private fun NetworkModuleShowcaseBanner(
         NetworkType.OFFLINE -> Icons.Default.NetworkCheck
         else -> Icons.Default.CellTower
     }
+    val statusGlow = if (isOffline) theme.statusDanger else theme.statusSafe
 
     val pinTransition = rememberInfiniteTransition(label = "hardware_pins_wave")
     val pinWavePhase by pinTransition.animateFloat(
@@ -395,87 +290,64 @@ private fun NetworkModuleShowcaseBanner(
         label = "pin_wave"
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(98.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0C1222), Color(0xFF172342))
-                )
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.22f), theme.accentBright.copy(alpha = 0.25f))
-                ),
-                shape = RoundedCornerShape(18.dp)
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+    LuxuryObsidianHeroCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 24.dp,
+        accentGlow = if (isOffline) theme.statusDanger else theme.accentBright,
+        contentPadding = PaddingValues(18.dp)
     ) {
-        // Decorative hardware-like signal pins with live traveling pulse wave when connected
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val pinW = 5.dp.toPx()
-            val pinH = 4.dp.toPx()
-            val count = 16
-            val gap = (size.width - count * pinW) / (count + 1)
-            for (i in 0 until count) {
-                val dist = kotlin.math.abs(i - pinWavePhase).coerceAtMost(kotlin.math.abs(i + count - pinWavePhase))
-                val pulseBoost = if (!isOffline && dist < 3f) (1f - dist / 3f) * 0.65f else 0f
-                drawRoundRect(
-                    color = theme.accentBright.copy(alpha = 0.22f + pulseBoost),
-                    topLeft = Offset(gap + i * (pinW + gap), size.height - pinH),
-                    size = Size(pinW, pinH),
-                    cornerRadius = CornerRadius(2.dp.toPx())
-                )
-            }
-        }
-
+        // Top Row: Interface Badge + Connection Name + Fast.com Speed Test CTA
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(46.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(
                             Brush.linearGradient(listOf(theme.accentPrimary, theme.accentBright))
                         )
-                        .border(0.75.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(14.dp)),
+                        .border(0.75.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = connectionName,
                         tint = Color.White,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    AnimatedMetricValue(
-                        text = downloadFormatted,
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isOffline) AppStrings.disconnected(appLanguage) else connectionName,
                         color = Color.White,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontFamily = HyperDisplayFontFamily,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LivePulseDot(
-                            color = if (isOffline) theme.statusDanger else Color(0xFF34D399),
+                            color = statusGlow,
                             isActive = !isOffline,
                             size = 6.dp
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isOffline) AppStrings.disconnected(appLanguage) else connectionName,
-                            color = Color(0xFFCBD5E1),
+                            text = if (isOffline) AppStrings.disconnected(appLanguage)
+                            else "$connectionTypeLabel · $pingText",
+                            color = Color.White.copy(alpha = 0.72f),
                             fontFamily = HyperDisplayFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -484,12 +356,14 @@ private fun NetworkModuleShowcaseBanner(
                 }
             }
 
+            Spacer(modifier = Modifier.width(10.dp))
+
             Box(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.12f))
-                    .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                    .border(0.75.dp, Color.White.copy(alpha = 0.24f), CircleShape)
                     .tactileSpringPress(onClick = onRunSpeedTest)
                     .padding(horizontal = 14.dp, vertical = 8.dp)
                     .testTag("fast_speedtest_button"),
@@ -513,72 +387,79 @@ private fun NetworkModuleShowcaseBanner(
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun SpecKeyValueRow(
-    label: String,
-    value: String,
-    isMono: Boolean = false,
-    valueColor: Color? = null,
-    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    onClick: (() -> Unit)? = null
-) {
-    val theme = LocalLuxuryTheme.current
-    val resolvedValueColor = valueColor ?: theme.textPrimary
+        Spacer(modifier = Modifier.height(14.dp))
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .defaultMinSize(minHeight = 36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .tactileSpringPress(onClick = onClick)
-                } else {
-                    Modifier
-                }
+        // Bottom Telemetry Pill Row: Local IP (tap to copy) + Health Status Pill
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                    .tactileSpringPress(onClick = onCopyIp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${AppStrings.localIp(appLanguage)}: ",
+                    color = Color.White.copy(alpha = 0.62f),
+                    fontFamily = HyperDisplayFontFamily,
+                    fontSize = 11.5.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = if (copiedIp) AppStrings.copiedShort(appLanguage) else ipAddress,
+                    color = if (copiedIp) theme.statusSafe else Color.White,
+                    fontFamily = if (copiedIp) HyperDisplayFontFamily else HyperMonoFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = AppStrings.localIp(appLanguage),
+                    tint = Color.White.copy(alpha = 0.68f),
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+
+            LuxuryBadgePill(
+                text = if (isOffline) AppStrings.disconnected(appLanguage)
+                else (if (isArabic) "مستقر" else "Healthy"),
+                containerColor = statusGlow.copy(alpha = 0.18f),
+                contentColor = statusGlow
             )
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            color = theme.accentPrimary,
-            fontFamily = HyperDisplayFontFamily,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.width(122.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = ":",
-            color = theme.textTertiary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-        Text(
-            text = value,
-            color = resolvedValueColor,
-            fontFamily = if (isMono) HyperMonoFontFamily else HyperDisplayFontFamily,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        if (trailingIcon != null) {
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = trailingIcon,
-                contentDescription = null,
-                tint = theme.accentPrimary,
-                modifier = Modifier.size(14.dp)
-            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Animated Hardware Signal Telemetry Pins
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+        ) {
+            val pinW = 5.dp.toPx()
+            val pinH = size.height
+            val count = 16
+            val gap = (size.width - count * pinW) / (count + 1)
+            for (i in 0 until count) {
+                val dist = kotlin.math.abs(i - pinWavePhase).coerceAtMost(kotlin.math.abs(i + count - pinWavePhase))
+                val pulseBoost = if (!isOffline && dist < 3f) (1f - dist / 3f) * 0.65f else 0f
+                drawRoundRect(
+                    color = theme.accentBright.copy(alpha = 0.22f + pulseBoost),
+                    topLeft = Offset(gap + i * (pinW + gap), 0f),
+                    size = Size(pinW, pinH),
+                    cornerRadius = CornerRadius(2.dp.toPx())
+                )
+            }
         }
     }
 }

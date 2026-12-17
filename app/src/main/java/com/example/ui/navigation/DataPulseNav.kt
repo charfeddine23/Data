@@ -221,8 +221,7 @@ fun DataPulseApp(
                             onOpenAppInfo = onOpenAppInfo,
                             onNavigateToForecast = { navigateTo(NavDestination.FORECAST) },
                             onNavigateToRank = { navigateTo(NavDestination.RANK) },
-                            onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) },
-                            onNavigateToSpeed = { navigateTo(NavDestination.SPEED) }
+                            onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) }
                         )
                         NavDestination.USAGE -> AnalyticsScreen(
                             viewModel = viewModel,
@@ -315,7 +314,7 @@ fun ObsidianFloatingDock(
         )
     }
 
-    val dockShape = RoundedCornerShape(32.dp)
+    val dockShape = RoundedCornerShape(28.dp)
     val selectedDockIndex = dockItems.indexOf(currentDestination)
     val rimBorderBrush = Brush.verticalGradient(
         colors = listOf(Color.White.copy(alpha = 0.28f), theme.dockBorder)
@@ -325,8 +324,8 @@ fun ObsidianFloatingDock(
     )
     val dockBreathTransition = rememberInfiniteTransition(label = "dock_breath")
     val dockBreathAlpha by dockBreathTransition.animateFloat(
-        initialValue = 0.20f,
-        targetValue = 0.34f,
+        initialValue = 0.18f,
+        targetValue = 0.30f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -338,7 +337,7 @@ fun ObsidianFloatingDock(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(
@@ -346,15 +345,15 @@ fun ObsidianFloatingDock(
                 .fillMaxWidth()
                 .widthIn(max = dimensions.bottomNavMaxWidth)
                 .shadow(
-                    elevation = 24.dp,
+                    elevation = 22.dp,
                     shape = dockShape,
                     ambientColor = Color(0x52090D1A),
                     spotColor = Color(0x6E090D1A)
                 )
                 .clip(dockShape)
                 .background(brush = dockSurfaceBrush)
-                .border(1.dp, rimBorderBrush, dockShape)
-                .padding(horizontal = 8.dp, vertical = 7.dp)
+                .border(0.75.dp, rimBorderBrush, dockShape)
+                .padding(horizontal = 8.dp, vertical = 5.dp)
         ) {
             val itemCount = dockItems.size.coerceAtLeast(1)
             val slotWidth = maxWidth / itemCount
@@ -378,22 +377,32 @@ fun ObsidianFloatingDock(
                     .width(slotWidth)
                     .height(48.dp)
                     .graphicsLayer { alpha = indicatorAlpha }
-                    .padding(horizontal = 3.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                    .clip(RoundedCornerShape(22.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
                                 theme.dockActiveTint.copy(alpha = dockBreathAlpha),
-                                theme.dockActiveTint.copy(alpha = 0.08f)
+                                theme.dockActiveTint.copy(alpha = 0.06f)
                             )
                         )
                     )
                     .border(
-                        width = 0.9.dp,
+                        width = 0.75.dp,
                         color = theme.dockActiveTint.copy(alpha = dockBreathAlpha + 0.16f),
-                        shape = RoundedCornerShape(24.dp)
-                    )
-            )
+                        shape = RoundedCornerShape(22.dp)
+                    ),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(bottom = 3.dp)
+                        .width(16.dp)
+                        .height(2.5.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(theme.dockActiveTint.copy(alpha = 0.92f))
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

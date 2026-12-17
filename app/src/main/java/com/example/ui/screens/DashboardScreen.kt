@@ -60,15 +60,16 @@ import com.example.ui.components.AppInspectorBottomSheet
 import com.example.ui.components.BentoProgressTrack
 import com.example.ui.components.ConcentricDottedRadialGauge
 import com.example.ui.components.DualSplitProgressTrack
-import com.example.ui.components.LivePulseDot
 import com.example.ui.components.LuxuryBadgePill
 import com.example.ui.components.LuxuryCard
 import com.example.ui.components.LuxuryCircleButton
 import com.example.ui.components.LuxuryDashboardHeader
+import com.example.ui.components.LuxuryEmptyState
 import com.example.ui.components.LuxuryHairlineDivider
 import com.example.ui.components.LuxuryIconBadge
 import com.example.ui.components.LuxuryObsidianHeroCard
 import com.example.ui.components.LuxuryPillCtaButton
+import com.example.ui.components.LuxuryShimmerAppListPlaceholder
 import com.example.ui.components.StaggeredLuxuryEntrance
 import com.example.ui.components.UnifiedPlanConfigSheet
 import com.example.ui.components.UsagePermissionCard
@@ -93,7 +94,6 @@ fun DashboardScreen(
     onNavigateToForecast: () -> Unit,
     onNavigateToRank: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
-    onNavigateToSpeed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val speedSample by viewModel.speedSample.collectAsStateWithLifecycle()
@@ -292,15 +292,8 @@ fun DashboardScreen(
                 }
             }
 
-            // 2. Live Speed Telemetry Pill + Hero Concentric Dotted Radial Ring Gauge + Electric Blue Pill CTA
+            // 2. Hero Concentric Dotted Radial Ring Gauge + Electric Blue Pill CTA
             item(key = "hero_radial_gauge") {
-                val isOnline = speedSample.connectionType != NetworkType.OFFLINE
-                val pingLabel = if (isOnline && speedSample.pingMs >= 0L) {
-                    " · ${speedSample.pingMs} ${AppStrings.ms(appLanguage)}"
-                } else {
-                    ""
-                }
-
                 StaggeredLuxuryEntrance(index = 0) {
                     Column(
                         modifier = Modifier
@@ -308,58 +301,7 @@ fun DashboardScreen(
                             .padding(horizontal = dimensions.screenPaddingHorizontal),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clip(CircleShape)
-                                .background(theme.cardBackground)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isOnline) theme.statusSafe.copy(alpha = 0.30f) else theme.borderColor,
-                                    shape = CircleShape
-                                )
-                                .tactileSpringPress(pressedScale = 0.96f) {
-                                    haptics.performSegmentSwitch()
-                                    onNavigateToSpeed()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                                .testTag("dashboard_live_speed_pill"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        LivePulseDot(
-                            color = if (isOnline) theme.statusSafe else theme.statusDanger,
-                            isActive = isOnline,
-                            size = 7.dp
-                        )
-                        AnimatedMetricValue(
-                            text = if (isOnline) speedSample.downloadFormatted else AppStrings.disconnected(appLanguage),
-                            color = theme.textPrimary,
-                            fontSize = 13.sp,
-                            fontFamily = if (isOnline) HyperMonoFontFamily else HyperDisplayFontFamily,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (pingLabel.isNotEmpty()) {
-                            Text(
-                                text = pingLabel,
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = AppStrings.navSpeed(appLanguage),
-                            tint = theme.textTertiary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    ConcentricDottedRadialGauge(
+                        ConcentricDottedRadialGauge(
                         progressFraction = healthFraction,
                         centerIcon = centerIcon,
                         heroValue = FormatUtils.formatPercent(healthPercent, 1),
@@ -660,13 +602,16 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             val previewApps = remember(topApps) { topApps.take(4) }
-                            if (previewApps.isEmpty()) {
-                                Text(
-                                    text = AppStrings.noAppTraffic(appLanguage),
-                                    color = theme.textSecondary,
-                                    fontFamily = HyperDisplayFontFamily,
-                                    fontSize = 12.5.sp,
-                                    modifier = Modifier.padding(vertical = 12.dp)
+                            if (isRefreshing && previewApps.isEmpty()) {
+                                LuxuryShimmerAppListPlaceholder(
+                                    rowCount = 4,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            } else if (previewApps.isEmpty()) {
+                                LuxuryEmptyState(
+                                    icon = Icons.Default.DataUsage,
+                                    title = AppStrings.noAppTraffic(appLanguage),
+                                    subtitle = if (isArabic) "اسحب للأسفل لتحديث إحصائيات الاستهلاك" else "Pull down to refresh app traffic stats"
                                 )
                             } else {
                                 val topMaxBytes = previewApps.first().totalBytes.coerceAtLeast(1L)
