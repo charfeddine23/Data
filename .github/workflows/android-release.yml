@@ -197,6 +197,7 @@ jobs:
               app/src/main/java/com/example/data/DataPlanPreferences.kt|\
               app/src/main/java/com/example/data/NetworkStatsRepository.kt|\
               app/src/main/java/com/example/data/ThemePreferences.kt|\
+              app/src/main/java/com/example/model/AppSettings.kt|\
               app/src/main/java/com/example/model/AppThemeMode.kt|\
               app/src/main/java/com/example/model/DataForecastModel.kt|\
               app/src/main/java/com/example/model/DataModels.kt|\
@@ -209,6 +210,16 @@ jobs:
               app/src/main/java/com/example/ui/components/LuxuryComponents.kt|\
               app/src/main/java/com/example/ui/components/PermissionDialogs.kt|\
               app/src/main/java/com/example/ui/components/UnifiedPlanConfigSheet.kt|\
+              app/src/main/java/com/example/ui/liquidglass/FloatingBottomBar.kt|\
+              app/src/main/java/com/example/ui/liquidglass/FrostedTopBar.kt|\
+              app/src/main/java/com/example/ui/liquidglass/GlassSelectionPill.kt|\
+              app/src/main/java/com/example/ui/liquidglass/Highlight.kt|\
+              app/src/main/java/com/example/ui/liquidglass/HighlightStyle.kt|\
+              app/src/main/java/com/example/ui/liquidglass/Lens.kt|\
+              app/src/main/java/com/example/ui/liquidglass/LiquidGlass.kt|\
+              app/src/main/java/com/example/ui/liquidglass/Shaders.kt|\
+              app/src/main/java/com/example/ui/liquidglass/Shadow.kt|\
+              app/src/main/java/com/example/ui/liquidglass/TopFadeBlur.kt|\
               app/src/main/java/com/example/ui/navigation/DataPulseNav.kt|\
               app/src/main/java/com/example/ui/screens/AnalyticsScreen.kt|\
               app/src/main/java/com/example/ui/screens/DashboardScreen.kt|\
