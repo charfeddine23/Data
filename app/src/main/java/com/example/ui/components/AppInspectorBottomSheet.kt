@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.SignalCellularAlt
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -185,95 +183,11 @@ fun AppInspectorBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Mobile vs Wi-Fi Split Box with Dual-Tone Split Ratio Track
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.wellBackground)
-                    .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.SignalCellularAlt,
-                                contentDescription = null,
-                                tint = theme.accentPrimary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = AppStrings.filterCellular(appLanguage),
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 11.5.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = FormatUtils.formatBytes(appItem.mobileBytes),
-                            color = theme.textPrimary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${(cellularRatio * 100f).roundToInt()}%",
-                            color = theme.accentPrimary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Wifi,
-                                contentDescription = null,
-                                tint = theme.chartSecondary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = AppStrings.filterWifi(appLanguage),
-                                color = theme.textSecondary,
-                                fontFamily = HyperDisplayFontFamily,
-                                fontSize = 11.5.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = FormatUtils.formatBytes(appItem.wifiBytes),
-                            color = theme.textPrimary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 15.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${((1f - cellularRatio) * 100f).roundToInt()}%",
-                            color = theme.chartSecondary,
-                            fontFamily = HyperMonoFontFamily,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                DualSplitProgressTrack(
-                    totalFraction = 1f,
-                    primaryShareOfTotal = cellularRatio,
-                    primaryColor = theme.accentPrimary,
-                    secondaryColor = theme.chartSecondary,
-                    height = 4.dp
-                )
-            }
+            AppTrafficSplitBox(
+                appItem = appItem,
+                cellularRatio = cellularRatio,
+                appLanguage = appLanguage
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 

@@ -203,12 +203,21 @@ jobs:
               app/src/main/java/com/example/model/DataModels.kt|\
               app/src/main/java/com/example/model/Localization.kt|\
               app/src/main/java/com/example/ui/MainViewModel.kt|\
+              app/src/main/java/com/example/ui/QuotaAlertCoordinator.kt|\
+              app/src/main/java/com/example/ui/SimPlanManager.kt|\
               app/src/main/java/com/example/ui/components/AppInspectorBottomSheet.kt|\
               app/src/main/java/com/example/ui/components/AppUpdateDialog.kt|\
+              app/src/main/java/com/example/ui/components/BottomSheetComponents.kt|\
+              app/src/main/java/com/example/ui/components/DualSeriesGridChartCard.kt|\
               app/src/main/java/com/example/ui/components/HapticFeedbackHelper.kt|\
-              app/src/main/java/com/example/ui/components/LuxuryCharts.kt|\
-              app/src/main/java/com/example/ui/components/LuxuryComponents.kt|\
+              app/src/main/java/com/example/ui/components/LiveTrafficSparklineCard.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryCards.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryChrome.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryInputs.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryRadialGauges.kt|\
+              app/src/main/java/com/example/ui/components/LuxuryStatesAndMetrics.kt|\
               app/src/main/java/com/example/ui/components/PermissionDialogs.kt|\
+              app/src/main/java/com/example/ui/components/SegmentedArchGauge.kt|\
               app/src/main/java/com/example/ui/components/UnifiedPlanConfigSheet.kt|\
               app/src/main/java/com/example/ui/liquidglass/FloatingBottomBar.kt|\
               app/src/main/java/com/example/ui/liquidglass/FrostedTopBar.kt|\
@@ -221,16 +230,25 @@ jobs:
               app/src/main/java/com/example/ui/liquidglass/Shadow.kt|\
               app/src/main/java/com/example/ui/liquidglass/TopFadeBlur.kt|\
               app/src/main/java/com/example/ui/navigation/DataPulseNav.kt|\
+              app/src/main/java/com/example/ui/screens/AnalyticsComponents.kt|\
               app/src/main/java/com/example/ui/screens/AnalyticsScreen.kt|\
               app/src/main/java/com/example/ui/screens/DashboardScreen.kt|\
+              app/src/main/java/com/example/ui/screens/DashboardSections.kt|\
+              app/src/main/java/com/example/ui/screens/DashboardTopAppsCard.kt|\
+              app/src/main/java/com/example/ui/screens/ForecastComponents.kt|\
+              app/src/main/java/com/example/ui/screens/RankComponents.kt|\
+              app/src/main/java/com/example/ui/screens/RankLeaderboardCard.kt|\
               app/src/main/java/com/example/ui/screens/RankScreen.kt|\
+              app/src/main/java/com/example/ui/screens/SettingsCards.kt|\
               app/src/main/java/com/example/ui/screens/SettingsScreen.kt|\
+              app/src/main/java/com/example/ui/screens/SettingsSecondaryCards.kt|\
               app/src/main/java/com/example/ui/screens/SmartForecastScreen.kt|\
               app/src/main/java/com/example/ui/screens/SpeedMeterScreen.kt|\
               app/src/main/java/com/example/ui/theme/AdaptiveDimensions.kt|\
               app/src/main/java/com/example/ui/theme/Color.kt|\
               app/src/main/java/com/example/ui/theme/Theme.kt|\
               app/src/main/java/com/example/ui/theme/Type.kt|\
+              app/src/main/java/com/example/update/AppUpdateController.kt|\
               app/src/main/java/com/example/update/AppUpdateManager.kt|\
               app/src/main/java/com/example/util/AppIconCache.kt|\
               app/src/main/java/com/example/util/LiveSpeedMonitor.kt|\

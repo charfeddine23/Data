@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -30,11 +27,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -51,13 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.AppLanguage
@@ -192,68 +185,14 @@ fun UnifiedPlanConfigSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Live Preview Box
-            val animatedBarFraction by animateFloatAsState(
-                targetValue = (previewPct / 100f).coerceIn(0f, 1f),
-                animationSpec = tween(240, easing = FastOutSlowInEasing),
-                label = "preview_bar_fraction"
+            PlanConfigLivePreviewBox(
+                quota = quota,
+                parsedCapGB = parsedCapGB,
+                previewPct = previewPct,
+                previewStatusColor = previewStatusColor,
+                liveForecastPreview = liveForecastPreview,
+                appLanguage = appLanguage
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(theme.wellBackground)
-                    .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = AppStrings.planConfigLivePreview(appLanguage),
-                        color = theme.textSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
-                    )
-                    LuxuryBadgePill(
-                        text = FormatUtils.formatPercent(previewPct, 1),
-                        containerColor = previewStatusColor.copy(alpha = 0.14f),
-                        contentColor = previewStatusColor
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        text = "${FormatUtils.formatBytes(quota.usedBytes)} / ${FormatUtils.formatGb(parsedCapGB)}",
-                        color = theme.textPrimary,
-                        fontFamily = HyperMonoFontFamily,
-                        fontSize = 14.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = AppStrings.forecastDays(liveForecastPreview.predictedDaysRemaining, appLanguage),
-                        color = theme.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                BentoProgressTrack(
-                    fraction = animatedBarFraction.coerceAtLeast(0.03f),
-                    fillColor = previewStatusColor,
-                    height = 7.dp
-                )
-            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -462,67 +401,5 @@ fun UnifiedPlanConfigSheet(
                     .height(12.dp)
             )
         }
-    }
-}
-
-@Composable
-private fun StepCircleChip(label: String, onClick: () -> Unit) {
-    val theme = LocalLuxuryTheme.current
-    val haptics = rememberAppHaptics()
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(theme.wellBackground)
-            .border(0.75.dp, theme.borderColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
-            .tactileSpringPress {
-                haptics.performSegmentSwitch()
-                onClick()
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = theme.accentPrimary,
-            fontFamily = HyperMonoFontFamily,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun AlertSwitchRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val theme = LocalLuxuryTheme.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-            Icon(
-                imageVector = Icons.Default.NotificationsActive,
-                contentDescription = null,
-                tint = theme.accentPrimary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = label,
-                color = theme.textPrimary,
-                fontFamily = HyperDisplayFontFamily,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        LuxurySwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

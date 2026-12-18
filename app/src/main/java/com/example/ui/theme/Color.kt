@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // =========================================================================
-// HYPERNET ULTRA-LUXURY PERIWINKLE CLOUD & OBSIDIAN DOCK PALETTE
+// HYPERNET ULTRA-LUXURY PERIWINKLE CLOUD & OBSIDIAN NIGHT PALETTE
 // =========================================================================
 
 // Light Mode (Signature Reference Aesthetic)
@@ -38,14 +38,6 @@ val EmeraldHealthy = Color(0xFF10B981)
 val AmberWarning = Color(0xFFF59E0B)
 val CoralCritical = Color(0xFFEF4444)
 val ChampagneGold = Color(0xFFE6B34F)
-
-// Dark Floating Capsule Navigation Bar
-val ObsidianDockLightBg = Color(0xFF13161F)
-val ObsidianDockLightTop = Color(0xFF1D2232)
-val ObsidianDockDarkBg = Color(0xFF171C2B)
-val ObsidianDockDarkTop = Color(0xFF232A3F)
-val ObsidianDockBorder = Color(0x28FFFFFF)
-val ObsidianDockInactive = Color(0xFF8C95AA)
 
 // Dark Mode (Obsidian Night)
 val NightCanvasTop = Color(0xFF0A0D15)

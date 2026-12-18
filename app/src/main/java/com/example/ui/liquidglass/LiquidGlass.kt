@@ -192,53 +192,47 @@ fun Modifier.liquidGlassSurface(
                 )
             }
 
+            val backdropLayer = backdropState.backdropLayer
             if (useDynamicGlass && w >= 2f && h >= 2f) {
-                val backdropLayer = backdropState.backdropLayer
-                if (backdropLayer != null) {
-                    val rootOffset = backdropState.rootOffsetProvider()
-                    val dx = -(myRootOffset.x - rootOffset.x)
-                    val dy = -(myRootOffset.y - rootOffset.y)
+                val rootOffset = backdropState.rootOffsetProvider()
+                val dx = -(myRootOffset.x - rootOffset.x)
+                val dy = -(myRootOffset.y - rootOffset.y)
 
-                    val scaledW = (w * resolutionScale).roundToInt().coerceAtLeast(1)
-                    val scaledH = (h * resolutionScale).roundToInt().coerceAtLeast(1)
-                    val scaledCorner = rPx * resolutionScale
+                val scaledW = (w * resolutionScale).roundToInt().coerceAtLeast(1)
+                val scaledH = (h * resolutionScale).roundToInt().coerceAtLeast(1)
+                val scaledCorner = rPx * resolutionScale
 
-                    val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        buildNativeGlassRenderEffect(
-                            blurPx = blurPx,
-                            saturation = LiquidGlass.SATURATION,
-                            scaledWidth = scaledW.toFloat(),
-                            scaledHeight = scaledH.toFloat(),
-                            scaledCornerRadius = scaledCorner,
-                            lens = if (useLens) lens else null,
-                            lensShader = if (useLens) lensShader else null,
-                            density = density,
-                            resolutionScale = resolutionScale
-                        )
-                    } else {
-                        null
-                    }
-
-                    glassLayer.renderEffect = effect
-                    glassLayer.alpha = glassPresence.coerceIn(0f, 1f)
-                    glassLayer.record(size = IntSize(scaledW, scaledH)) {
-                        scale(scaleX = resolutionScale, scaleY = resolutionScale, pivot = Offset.Zero) {
-                            translate(left = dx, top = dy) {
-                                drawLayer(backdropLayer)
-                            }
-                        }
-                    }
-
-                    clipPath(shapePath) {
-                        scale(scaleX = 1f / resolutionScale, scaleY = 1f / resolutionScale, pivot = Offset.Zero) {
-                            drawLayer(glassLayer)
-                        }
-                        drawRect(color = resolvedSurfaceColor)
-                    }
+                val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    buildNativeGlassRenderEffect(
+                        blurPx = blurPx,
+                        saturation = LiquidGlass.SATURATION,
+                        scaledWidth = scaledW.toFloat(),
+                        scaledHeight = scaledH.toFloat(),
+                        scaledCornerRadius = scaledCorner,
+                        lens = if (useLens) lens else null,
+                        lensShader = if (useLens) lensShader else null,
+                        density = density,
+                        resolutionScale = resolutionScale
+                    )
                 } else {
-                    clipPath(shapePath) {
-                        drawRect(color = resolvedSurfaceColor)
+                    null
+                }
+
+                glassLayer.renderEffect = effect
+                glassLayer.alpha = glassPresence.coerceIn(0f, 1f)
+                glassLayer.record(size = IntSize(scaledW, scaledH)) {
+                    scale(scaleX = resolutionScale, scaleY = resolutionScale, pivot = Offset.Zero) {
+                        translate(left = dx, top = dy) {
+                            drawLayer(backdropLayer)
+                        }
                     }
+                }
+
+                clipPath(shapePath) {
+                    scale(scaleX = 1f / resolutionScale, scaleY = 1f / resolutionScale, pivot = Offset.Zero) {
+                        drawLayer(glassLayer)
+                    }
+                    drawRect(color = resolvedSurfaceColor)
                 }
             } else {
                 clipPath(shapePath) {

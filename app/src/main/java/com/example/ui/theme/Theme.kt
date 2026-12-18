@@ -54,11 +54,6 @@ data class LuxuryThemeStyle(
     val statusSafe: Color,
     val statusWarning: Color,
     val statusDanger: Color,
-    val dockBackground: Color,
-    val dockTopHighlight: Color,
-    val dockBorder: Color,
-    val dockActiveTint: Color,
-    val dockInactiveTint: Color,
     val cardShadowColor: Color
 )
 
@@ -117,11 +112,6 @@ fun createLuxuryThemeStyle(
             statusSafe = EmeraldHealthy,
             statusWarning = AmberWarning,
             statusDanger = CoralCritical,
-            dockBackground = ObsidianDockLightBg,
-            dockTopHighlight = ObsidianDockLightTop,
-            dockBorder = ObsidianDockBorder,
-            dockActiveTint = PeriwinkleBlueBright,
-            dockInactiveTint = ObsidianDockInactive,
             cardShadowColor = Color(0x1C34498F)
         )
     } else {
@@ -151,11 +141,6 @@ fun createLuxuryThemeStyle(
             statusSafe = Color(0xFF34D399),
             statusWarning = Color(0xFFFBBF24),
             statusDanger = Color(0xFFF87171),
-            dockBackground = ObsidianDockDarkBg,
-            dockTopHighlight = ObsidianDockDarkTop,
-            dockBorder = Color(0x36FFFFFF),
-            dockActiveTint = NightPeriwinkle,
-            dockInactiveTint = NightTextSecondary,
             cardShadowColor = Color(0x55000000)
         )
     }

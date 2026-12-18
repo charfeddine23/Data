@@ -16,11 +16,8 @@ object AppStrings {
 
     // Rank / Competition
     fun rankTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الرتبة" else "Rank"
-    fun rankSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مسابقة أكبر تطبيق استهلاكاً للبيانات على مر التاريخ" else "All-Time Data Consumption Leaderboard"
     fun rankPodiumTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "منصة أبطال الاستهلاك" else "Champions Podium"
     fun rankFirst(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الرتبة الأولى" else "1st Place"
-    fun rankSecond(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الرتبة الثانية" else "2nd Place"
-    fun rankThird(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الرتبة الثالثة" else "3rd Place"
     fun rankRemaining(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "باقي التطبيقات" else "Other Applications"
     fun rankTotalCombined(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مجموع استهلاك البيانات والواي فاي" else "Combined Cellular & Wi-Fi Data"
     fun rankAllTimeBadge(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "على مر التاريخ" else "All-Time Record"
@@ -32,9 +29,7 @@ object AppStrings {
     fun ethernet(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إيثرنت" else "Ethernet"
     fun disconnected(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "غير متصل" else "Disconnected"
 
-    // Dashboard
-    fun liveSpeedTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مخطط سرعة الشبكة المباشر" else "Live Network Speed Graph"
-    fun download(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنزيل" else "Download"
+    // Dashboard & Speed Metrics
     fun upload(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "رفع" else "Upload"
     fun peak(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الذروة" else "Peak"
     fun ms(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مللي ثانية" else "ms"
@@ -42,7 +37,6 @@ object AppStrings {
     // Monthly Plan Quota
     fun monthlyPlanTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "باقة البيانات الشهرية" else "Monthly Data Plan"
     fun editCap(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعديل الحد" else "Edit Cap"
-    fun used(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مستهلك" else "Used"
     fun remaining(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "متبقي" else "Remaining"
     fun daysRemaining(days: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) {
         when (days) {
@@ -55,29 +49,12 @@ object AppStrings {
     } else {
         if (days == 1) "1 day remaining in cycle" else "$days days remaining in cycle"
     }
-    fun alert80Warning(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه: تم استهلاك 80% من باقة البيانات. يرجى مراقبة الاستهلاك." else "Warning: 80% of data plan consumed. Please monitor usage."
-    fun alert95Critical(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تحذير حرج: تم استهلاك 95% من الباقة! اقتربت من النفاد." else "Critical Alert: 95% of plan consumed! Approaching quota cap."
-    fun quotaExceeded(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم تجاوز سعة باقة البيانات المحددة!" else "Monthly data plan limit has been exceeded!"
 
-    // Data Breakdown
-    fun dataBreakdownTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تفاصيل استهلاك البيانات" else "DATA USAGE BREAKDOWN"
+    // Actions & Search
     fun refresh(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تحديث" else "Refresh"
-    fun todayCellular(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "بيانات الجوال اليوم" else "Today Cellular"
-    fun todayWifi(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "واي فاي اليوم" else "Today Wi-Fi"
-    fun monthlyCellular(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "بيانات الجوال شهرياً" else "Monthly Cellular"
-    fun monthlyWifi(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "واي فاي شهرياً" else "Monthly Wi-Fi"
-    fun viewAppAnalytics(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استهلاك التطبيقات بالتفصيل" else "App-by-App Analytics"
-    fun viewAppAnalyticsSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعرّف على التطبيقات الأكثر استهلاكاً لبياناتك" else "See which apps consume your data"
-    fun explore(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "عرض التفاصيل ←" else "Explore →"
-
-    // Analytics Screen
-    fun analyticsTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استهلاك التطبيقات" else "App-by-App Analytics"
-    fun analyticsSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تفاصيل استهلاك بيانات الجوال وشبكات واي فاي لكل تطبيق" else "Breakdown of cellular and Wi-Fi data per application"
     fun searchApps(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "البحث في التطبيقات المثبتة..." else "Search installed applications..."
-    fun analyzingNetwork(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "جاري تحليل إحصائيات الشبكة..." else "Analyzing network statistics..."
     fun noMatchingApps(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لم يتم العثور على تطبيقات مطابقة" else "No matching apps found"
     fun noAppTraffic(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لا يوجد استهلاك شبكة مسجل لهذه الفترة" else "No app network traffic recorded for this period"
-    fun ofTotal(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "من الإجمالي" else "of total"
 
     // Time ranges
     fun timeToday(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اليوم" else "Today"
@@ -89,56 +66,27 @@ object AppStrings {
     fun filterCellular(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "بيانات الجوال" else "Mobile Data"
     fun filterWifi(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "واي فاي" else "Wi-Fi"
 
-    // Speed Meter
-    fun speedMeterTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مقياس سرعة الاتصال المباشر" else "Live Speed Telemetry"
-    fun speedMeterSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مراقبة فورية لمعدل نقل البيانات وتشخيص الشبكة" else "Real-time bandwidth throughput and network diagnostics"
-    fun currentDownload(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "سرعة التنزيل الحالية" else "CURRENT DOWNLOAD"
-    fun currentUpload(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "سرعة الرفع الحالية" else "CURRENT UPLOAD"
-    fun continuousThroughput(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مخطط تدفق البيانات المستمر" else "CONTINUOUS THROUGHPUT GRAPH"
-    fun networkDiagnostics(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تشخيص الشبكة والاتصال" else "NETWORK DIAGNOSTICS"
-    fun activeInterface(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الواجهة النشطة" else "Active Interface"
+    // Diagnostics & Speed Meter
     fun localIp(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "عنوان IP المحلي" else "Local IP Address"
-    fun estimatedLatency(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "زمن الاستجابة التقديري" else "Estimated Latency"
-    fun connectionState(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حالة الاتصال" else "Connection State"
-    fun liveBandwidth(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "عرض النطاق الترددي" else "Live Bandwidth"
+    fun copiedShort(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم النسخ ✓" else "Copied ✓"
 
     // Settings
-    fun settingsTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الإعدادات والحصص" else "Quotas & Preferences"
-    fun settingsSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تخصيص اللغة والمظهر، وحدود باقة البيانات حتى 1000 غيغابايت، والتنبيهات" else "Customize language, theme, limits up to 1000GB, and smart alerts"
     fun appLanguageSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لغة التطبيق" else "APP LANGUAGE"
-    fun themeSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع الليلي والنهاري" else "DARK & LIGHT MODE"
-    fun multiThemeEngineSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محرك المظاهر المتعددة (Multi-Theme Engine)" else "Multi-Theme Engine"
-    fun multiThemeEngineSubtitle(lang: AppLanguage): String {
-        val count = AppThemeMode.values().size
-        return if (lang == AppLanguage.ARABIC) "$count أوضاع مظهر فاخرة (تلقائي، سحابي فاخر، وأوبسيديان ليلي)" else "$count Curated Modes (System, Cloud Luxury & Obsidian Night)"
-    }
     fun themeSystem(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تلقائي (الهاتف)" else "Auto"
-    fun themeSystemSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تلقائي" else "Follow System"
-    fun themeLight(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع النهاري" else "Light"
-    fun themeLightSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مريح للعين" else "Eye Comfort"
-    fun themeDark(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع الليلي" else "Dark"
-    fun themeDarkSub(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أوبسيديان ليلي" else "Obsidian Night"
-
     fun planLimitSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حد باقة البيانات الشهرية" else "MONTHLY DATA PLAN LIMIT"
-    fun planCapLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "سعة الباقة المحددة (حتى 1000 غيغابايت):" else "Plan Cap (up to 1000 GB):"
     fun customLimitLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الحد المخصص (غيغابايت)" else "Custom Limit (GB)"
-    fun set(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعيين" else "Set"
-
     fun billingCycleSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "يوم تجديد باقة البيانات" else "Billing Cycle Reset Day"
     fun billingCycleDay(day: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اليوم $day من كل شهر" else "Day $day of every month"
 
-    fun smartAlertsSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيهات الباقة الذكية" else "SMART QUOTA ALERTS"
     fun alert80Title(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه تحذيري عند 80%" else "Warning Alert at 80%"
     fun alert80Desc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إشعار عند استهلاك 80% من سعة باقة البيانات" else "Notifies when 80% of data plan is consumed"
     fun alert95Title(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه حرج عند 95%" else "Critical Alert at 95%"
     fun alert95Desc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تحذير عاجل قبل نفاد باقة البيانات تماماً" else "Urgent alert before hitting plan cap"
 
-    fun powerSavingSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "وضع توفير الطاقة والبطارية" else "POWER SAVING & BATTERY"
     fun powerSavingTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "وضع توفير الطاقة" else "Power Saving Mode"
     fun powerSavingActive(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الوضع الاقتصادي نشط: تم تقليل فحص الشبكة إلى 3 ثوانٍ لتوفير شحن البطارية" else "Eco Mode Active: Network polling reduced to 3s to save battery"
     fun powerSavingInactive(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "دقة عالية: فحص استهلاك الشبكة في الوقت الفعلي كل ثانية واحدة" else "High Accuracy: Real-time 1s network polling active"
 
-    fun permissionsSection(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أذونات النظام" else "SYSTEM PERMISSIONS"
     fun usageAccess(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إذن الوصول للاستخدام" else "Usage Access"
     fun permGranted(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ممنوح - التحليلات التاريخية الدقيقة مفعلة" else "Granted - Full historical analytics active"
     fun permNotGranted(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "غير ممنوح - يقتصر على جلسة الاستخدام الحالية" else "Not Granted - Real-time session only"
@@ -166,34 +114,18 @@ object AppStrings {
     fun developedBy(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تطوير: Charfeddine Ka" else "Developed by Charfeddine Ka"
     fun appVersionInfo(lang: AppLanguage): String {
         val v = com.example.BuildConfig.VERSION_NAME
-        return if (lang == AppLanguage.ARABIC) {
-            "الإصدار $v (v$v)"
-        } else {
-            "Version $v (v$v)"
-        }
+        return if (lang == AppLanguage.ARABIC) "الإصدار $v (v$v)" else "Version $v (v$v)"
     }
-    fun appDescription(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مصمم بنمط Cloud Luxury وObsidian Night للوضعين النهاري والليلي، مع واجهات Jetpack Compose الحديثة، وتتبع NetworkStatsManager، ودعم الشريحة المزدوجة Dual SIM. متوافق كلياً مع التثبيت فوق الإصدارات السابقة." else "Crafted with Cloud Luxury & Obsidian Night aesthetics for Light & Dark mode, modern Jetpack Compose UI, NetworkStatsManager tracking, Dual SIM readiness, and guaranteed seamless update installation."
 
-    // Per-App Customization Dialog
-    fun perAppDialogTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تخصيص حد الاستهلاك للتطبيق" else "App Quota & Alert Settings"
+    // Per-App Customization
     fun perAppDailyLimit(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الحد اليومي المخصص" else "Daily Data Limit"
     fun perAppAlertToggle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تفعيل التنبيه اليومي لهذا التطبيق" else "Enable Daily Alert for this App"
-    fun perAppAlertDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إرسال إشعار تحذيري فوري عندما يتجاوز هذا التطبيق حده اليومي" else "Send a warning alert when this specific app exceeds its daily threshold"
     fun perAppCurrentUsage(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الاستهلاك المسجل:" else "Recorded Traffic:"
     fun perAppSaveBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حفظ التخصيص" else "Save Settings"
-    fun perAppCancelBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إلغاء" else "Cancel"
-    fun perAppLongPressHint(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اضغط مطولاً لتخصيص الحد اليومي" else "Long-press to customize limit"
-    fun perAppDefaultIndicator(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الافتراضي: 3 غيغابايت" else "Default: 3.0 GB"
 
-    // Smart Data Forecasting / Analytics
-    fun navSmartAnalytics(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "التحليل الذكي" else "Smart Analytics"
-    fun smartForecastTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "التنبؤ الذكي باستهلاك البيانات" else "Smart Data Forecasting"
-    fun smartForecastSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تحليل تنبؤي لمعدل الحرق وموعد نفاد الباقة الشهرية" else "Predictive burn rate & data depletion analysis"
+    // Smart Data Forecasting & Analytics
     fun forecastBurnRate(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "معدل الحرق اليومي" else "Daily Burn Rate"
     fun forecastDaysToDeplete(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "النفاد المتوقع" else "Depletion In"
-    fun forecastEndOfCycle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "توقع نهاية الدورة" else "Cycle End Est."
-    fun forecastSurplus(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "فائض متوقع" else "Surplus"
-    fun forecastDeficit(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "عجز متوقع" else "Deficit"
     fun statusCritical(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حرج: وشيك النفاد" else "Critical Risk"
     fun statusEarlyWarning(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه: نفاد مبكر" else "Early Depletion"
     fun statusSustainable(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استهلاك متوازن" else "Sustainable Pace"
@@ -209,70 +141,39 @@ object AppStrings {
     } else {
         if (days == 1) "1 Day" else "$days Days"
     }
-    fun warningCriticalBanner(days: Int, planCapGB: Float, lang: AppLanguage) = if (lang == AppLanguage.ARABIC)
-        "⚠️ تحذير: بناءً على استهلاكك، ستنفد باقتك ($planCapGB غيغابايت) بالكامل خلال $days أيام فقط!"
-    else
-        "⚠️ Warning: Based on your usage, your ${planCapGB.toInt()} GB data cap will deplete in $days days!"
-    fun warningEarlyBanner(days: Int, cycleDays: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC)
-        "⚠️ تنبيه: بمعدل استهلاكك الحالي، ستنفد باقتك خلال $days يوماً (قبل $cycleDays يوماً من تجديد الدورة)."
-    else
-        "⚠️ Attention: At your current pace, your data will deplete in $days days ($cycleDays days left in cycle)."
-    fun safeBanner(surplusFormatted: String, daysLeft: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC)
-        "✨ استهلاكك متوازن وممتاز: ستكفيك الباقة طوال الـ $daysLeft يوماً المتبقية مع فائض متوقع قدره $surplusFormatted."
-    else
-        "✨ Sustainable Pace: At this rate, your data will comfortably last the remaining $daysLeft days with ~$surplusFormatted surplus."
     fun exhaustedBanner(lang: AppLanguage) = if (lang == AppLanguage.ARABIC)
         "🚨 تم استهلاك كامل سعة الباقة المحددة! يرجى شحن الرصيد أو تجديد الباقة."
     else
         "🚨 Data cap has been fully exhausted! Please recharge or extend your monthly plan."
 
-    // Smart Analytics Screen Additional Strings
     fun smartAnalyticsTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "التحليل الذكي" else "Smart Analytics"
-    fun smartAnalyticsSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "توقعات استهلاك الباقة ومعدل الحرق ومدرج البيانات" else "Predictive consumption runway, burn rate & depletion timeline"
     fun safeRunwayBudget(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الميزانية اليومية الآمنة" else "Safe Daily Runway"
     fun safeRunwayDesc(days: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "لإنهاء الـ $days يوماً المتبقية بأمان" else "To safely complete remaining $days days"
-    fun burnVelocity(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "سرعة الاستهلاك" else "Consumption Velocity"
     fun burnVelocityFast(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أسرع من المخطط" else "Above safe pace"
     fun burnVelocityOptimal(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ضمن الميزانية الآمنة" else "Optimal safe pace"
     fun cycleProgress(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "مسار دورة الفاتورة" else "Billing Cycle Timeline"
     fun cycleDaysElapsed(elapsed: Int, total: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اليوم $elapsed من إجمالي $total يوماً" else "Day $elapsed of $total in cycle"
-    fun recommendationsTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "توصيات ذكية لإطالة عمر الباقة" else "Smart Data Runway Tips"
     fun recCritical(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "خطر النفاد وشيك: قلل دقة تشغيل الفيديو عبر بيانات الجوال وأوقف التحديثات التلقائية في الخلفية." else "Critical risk: Lower streaming video quality and pause background auto-updates on cellular."
     fun recWarning(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تنبيه: سرعة الحرق الحالية ستؤدي لنفاد الباقة مبكراً، قم بتنزيل الملفات الكبيرة عبر شبكات Wi-Fi." else "Warning: Your current burn rate will deplete your cap early. Offload large downloads to Wi-Fi."
     fun recSafe(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ممتاز! استهلاكك منضبط وضمن المسار الآمن حتى موعد التجديد القادم." else "Optimal! Your mobile consumption is comfortably on track to finish with data to spare."
-    fun openSettingsMenu(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الإعدادات العامة" else "Open Settings"
     fun backToPrevious(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "رجوع" else "Back"
 
-    // Unified Plan Config & Dashboard Enhancements
+    // Unified Plan Config & Dashboard
     fun planConfigSheetTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ضبط الباقة والدورة الذكية" else "Plan & Cycle Config"
     fun planConfigLivePreview(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "معاينة فورية" else "LIVE PREVIEW"
     fun billingCycleDayShort(day: Int, lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "يوم التجديد: $day من الشهر" else "Resets day $day monthly"
     fun saveConfigBtn(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حفظ الإعدادات" else "Save Plan Config"
-    fun topAppsTodayTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أبرز التطبيقات اليوم" else "TOP APPS TODAY"
     fun viewAll(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الكل" else "View All"
 
-    // App Inspector Sheet & Usage Analytics
-    fun appInspectorTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تفاصيل وحدود التطبيق" else "App Inspector & Limits"
+    // App Inspector Sheet
     fun unitMB(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "م.ب MB" else "MB"
     fun unitGB(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "غ.ب GB" else "GB"
     fun removeCustomLimit(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إزالة الحد المخصص" else "Remove Custom Limit"
-    fun quickFilterAll(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الكل" else "All"
-    fun quickFilterMobileHeavy(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ثقيلة الجوال" else "Mobile Heavy"
-    fun quickFilterLimited(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "بحد مخصص" else "Limited"
-    fun stackedDistributionTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "توزيع الحصة لأعلى التطبيقات" else "Top Apps Share Distribution"
-    fun othersLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "أخرى" else "Others"
 
-    // Speed Meter & Diagnostics
-    fun copiedShort(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تم النسخ ✓" else "Copied ✓"
-    fun tapToCopyHint(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "اضغط لنسخ العنوان" else "Tap to copy"
-
-    // Forecast What-If Simulator & Appearance Studio
+    // Forecast What-If Simulator
     fun whatIfTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "محاكي السيناريو (ماذا لو؟)" else "What-If Runway Simulator"
     fun whatIfSubtitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "حرّك المؤشر لاختبار عمر الباقة بمعدل استهلاك مختلف" else "Adjust daily budget to simulate remaining runway"
     fun whatIfTargetBudget(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "المعدل اليومي المفترض" else "Hypothetical Daily Pace"
-    fun appearanceStudioTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استوديو المظهر والزجاج السائل" else "Appearance & Liquid Glass Studio"
-    fun quotasAlertsGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الباقة والدورة والتنبيهات" else "PLAN, CYCLE & ALERTS"
-    fun systemBatteryGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "البطارية والأذونات" else "BATTERY & PERMISSIONS"
     fun closeLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إغلاق" else "Close"
 
     // LiquidGlass Settings
@@ -288,5 +189,3 @@ object AppStrings {
     fun reduceAnimationTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تقليل الحركة والفيزياء" else "Reduce Animation"
     fun reduceAnimationDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعطيل فيزياء النابض والتحول الفوري للكبسولة" else "Disable spring physics & squash/stretch for instant transitions"
 }
-
-

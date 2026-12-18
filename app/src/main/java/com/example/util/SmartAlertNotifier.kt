@@ -18,7 +18,7 @@ import com.example.model.FormatUtils
 import com.example.model.QuotaStatus
 
 /**
- * Robust System Push & Floating Heads-up Notification Engine for 'Data Pulse'.
+ * Robust System Push & Floating Heads-up Notification Engine for HyperNet.
  * Configured with IMPORTANCE_HIGH to display instant floating alert banners
  * outside the application when critical quota, forecast depletion, or app limits trigger.
  */
