@@ -60,12 +60,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +88,11 @@ import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.LivingLuxuryBackdrop
 import com.example.ui.components.rememberAppHaptics
 import com.example.ui.components.tactileSpringPress
+import com.example.ui.liquidglass.FloatingBarTabItem
+import com.example.ui.liquidglass.FloatingBottomBar
+import com.example.ui.liquidglass.LiquidBackdropState
+import com.example.ui.liquidglass.LocalLiquidBackdropState
+import com.example.ui.liquidglass.TopProgressiveBlurOverlay
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.RankScreen
@@ -135,6 +146,7 @@ fun DataPulseApp(
     val currentDestination = backStack.lastOrNull() ?: NavDestination.DASHBOARD
     var showUsageTipPopup by remember { mutableStateOf(false) }
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
     val targetNavDestination by viewModel.targetNavDestination.collectAsStateWithLifecycle()
     val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
     val density = LocalDensity.current
@@ -195,72 +207,124 @@ fun DataPulseApp(
         PaddingValues(top = 0.dp, bottom = bottomPaddingDp + 16.dp)
     }
 
+    val backdropLayer = rememberGraphicsLayer()
+    var backdropRootOffset by remember { mutableStateOf(Offset.Zero) }
+    val liquidBackdropState = remember(backdropLayer) {
+        LiquidBackdropState(
+            backdropLayer = backdropLayer,
+            rootOffsetProvider = { backdropRootOffset }
+        )
+    }
+
+    val dockItems = remember(appLanguage) {
+        listOf(
+            NavDestination.DASHBOARD,
+            NavDestination.USAGE,
+            NavDestination.SPEED,
+            NavDestination.SETTINGS
+        ).map { dest ->
+            FloatingBarTabItem(
+                id = dest,
+                icon = dest.icon,
+                label = dest.getDockLabel(appLanguage),
+                testTag = dest.tag
+            )
+        }
+    }
+
     CompositionLocalProvider(
-        LocalFloatingChromePadding provides floatingChromePadding
+        LocalFloatingChromePadding provides floatingChromePadding,
+        LocalLiquidBackdropState provides liquidBackdropState
     ) {
         Box(modifier = modifier.fillMaxSize()) {
-            LivingLuxuryBackdrop(
-                modifier = Modifier.fillMaxSize(),
-                moodAccent = animatedMoodAccent
-            )
-            AdaptiveScreenContainer(modifier = Modifier.fillMaxSize()) { _ ->
-                AnimatedContent(
-                    targetState = currentDestination,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(240)) +
-                            scaleIn(initialScale = 0.985f, animationSpec = tween(240)) +
-                            slideInVertically(animationSpec = tween(240)) { it / 32 }) togetherWith
-                            fadeOut(animationSpec = tween(150))
-                    },
-                    label = "screen_animated_transition"
-                ) { dest ->
-                    when (dest) {
-                        NavDestination.DASHBOARD -> DashboardScreen(
-                            viewModel = viewModel,
-                            onRequestUsagePermission = onRequestUsagePermission,
-                            onOpenAppInfo = onOpenAppInfo,
-                            onNavigateToForecast = { navigateTo(NavDestination.FORECAST) },
-                            onNavigateToRank = { navigateTo(NavDestination.RANK) },
-                            onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) }
-                        )
-                        NavDestination.USAGE -> AnalyticsScreen(
-                            viewModel = viewModel,
-                            onRequestUsagePermission = onRequestUsagePermission,
-                            onOpenAppInfo = onOpenAppInfo,
-                            onNavigateBack = { navigateBack() },
-                            onShowUsageTip = { showUsageTipPopup = true }
-                        )
-                        NavDestination.SPEED -> SpeedMeterScreen(
-                            viewModel = viewModel,
-                            onNavigateBack = { navigateBack() },
-                            onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) }
-                        )
-                        NavDestination.FORECAST -> SmartForecastScreen(
-                            viewModel = viewModel,
-                            onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) },
-                            onNavigateBack = { navigateBack() }
-                        )
-                        NavDestination.SETTINGS -> SettingsScreen(
-                            viewModel = viewModel,
-                            onRequestUsagePermission = onRequestUsagePermission,
-                            onOpenAppInfo = onOpenAppInfo,
-                            onNavigateBack = { navigateBack() }
-                        )
-                        NavDestination.RANK -> RankScreen(
-                            viewModel = viewModel,
-                            onRequestUsagePermission = onRequestUsagePermission,
-                            onOpenAppInfo = onOpenAppInfo,
-                            onNavigateBack = { navigateBack() }
-                        )
+            // Recorded live backdrop + screen content layer sampled by LiquidGlass & TopFadeBlur
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { coords ->
+                        backdropRootOffset = coords.positionInRoot()
+                    }
+                    .drawWithContent {
+                        backdropLayer.record {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(backdropLayer)
+                    }
+            ) {
+                LivingLuxuryBackdrop(
+                    modifier = Modifier.fillMaxSize(),
+                    moodAccent = animatedMoodAccent
+                )
+                AdaptiveScreenContainer(modifier = Modifier.fillMaxSize()) { _ ->
+                    AnimatedContent(
+                        targetState = currentDestination,
+                        transitionSpec = {
+                            if (appSettings.reduceAnimation) {
+                                fadeIn(animationSpec = tween(0)) togetherWith fadeOut(animationSpec = tween(0))
+                            } else {
+                                (fadeIn(animationSpec = tween(240)) +
+                                    scaleIn(initialScale = 0.985f, animationSpec = tween(240)) +
+                                    slideInVertically(animationSpec = tween(240)) { it / 32 }) togetherWith
+                                    fadeOut(animationSpec = tween(150))
+                            }
+                        },
+                        label = "screen_animated_transition"
+                    ) { dest ->
+                        when (dest) {
+                            NavDestination.DASHBOARD -> DashboardScreen(
+                                viewModel = viewModel,
+                                onRequestUsagePermission = onRequestUsagePermission,
+                                onOpenAppInfo = onOpenAppInfo,
+                                onNavigateToForecast = { navigateTo(NavDestination.FORECAST) },
+                                onNavigateToRank = { navigateTo(NavDestination.RANK) },
+                                onNavigateToAnalytics = { navigateTo(NavDestination.USAGE) }
+                            )
+                            NavDestination.USAGE -> AnalyticsScreen(
+                                viewModel = viewModel,
+                                onRequestUsagePermission = onRequestUsagePermission,
+                                onOpenAppInfo = onOpenAppInfo,
+                                onNavigateBack = { navigateBack() },
+                                onShowUsageTip = { showUsageTipPopup = true }
+                            )
+                            NavDestination.SPEED -> SpeedMeterScreen(
+                                viewModel = viewModel,
+                                onNavigateBack = { navigateBack() },
+                                onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) }
+                            )
+                            NavDestination.FORECAST -> SmartForecastScreen(
+                                viewModel = viewModel,
+                                onNavigateToSettings = { navigateTo(NavDestination.SETTINGS) },
+                                onNavigateBack = { navigateBack() }
+                            )
+                            NavDestination.SETTINGS -> SettingsScreen(
+                                viewModel = viewModel,
+                                onRequestUsagePermission = onRequestUsagePermission,
+                                onOpenAppInfo = onOpenAppInfo,
+                                onNavigateBack = { navigateBack() }
+                            )
+                            NavDestination.RANK -> RankScreen(
+                                viewModel = viewModel,
+                                onRequestUsagePermission = onRequestUsagePermission,
+                                onOpenAppInfo = onOpenAppInfo,
+                                onNavigateBack = { navigateBack() }
+                            )
+                        }
                     }
                 }
             }
 
-            // Signature Floating Dark Obsidian Pill Dock matching the reference mockup
-            ObsidianFloatingDock(
-                currentDestination = currentDestination,
-                appLanguage = appLanguage,
-                onSelectDestination = { navigateTo(it) },
+            // Progressive Blur Overlay across top status/header zone when progressiveBlur is enabled
+            TopProgressiveBlurOverlay(
+                appSettings = appSettings,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+
+            // LiquidGlass Floating Bottom Bar with spring physics & lifted refractive selection pill
+            FloatingBottomBar(
+                items = dockItems,
+                selectedItem = currentDestination,
+                appSettings = appSettings,
+                onSelect = { navigateTo(it) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { size ->

@@ -25,13 +25,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Animation
+import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Gradient
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,6 +99,7 @@ fun SettingsScreen(
     val appThemeMode by viewModel.appThemeMode.collectAsStateWithLifecycle()
     val powerSavingMode by viewModel.powerSavingMode.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
     val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
 
     val theme = LocalLuxuryTheme.current
@@ -368,8 +374,157 @@ fun SettingsScreen(
         }
         }
 
-        // 2. Plan Quota & Smart Alerts Card
+        // 1.5 LiquidGlass Bottom & Top Bar Settings Card
         StaggeredLuxuryEntrance(index = 2) {
+        Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
+            LuxuryCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LuxuryIconBadge(
+                            icon = Icons.Default.WaterDrop,
+                            contentDescription = null,
+                            size = 34.dp,
+                            iconSize = 17.dp,
+                            tintColor = theme.accentBright
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = AppStrings.liquidGlassSettingsTitle(appLanguage),
+                                color = theme.textPrimary,
+                                fontFamily = HyperDisplayFontFamily,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            val capText = when {
+                                com.example.model.AppSettings.isLensShaderSupported ->
+                                    if (isArabic) "AGSL + RenderEffect (API 33+)" else "AGSL Lens + Blur Ready"
+                                com.example.model.AppSettings.isBlurSupported ->
+                                    if (isArabic) "RenderEffect Blur (API 31+)" else "RenderEffect Blur Ready"
+                                else ->
+                                    if (isArabic) "وضع السطح الصلب (Android < 12)" else "Solid Fallback (Android < 12)"
+                            }
+                            Text(
+                                text = capText,
+                                color = theme.textSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    LuxuryBadgePill(
+                        text = if (appSettings.liquidGlass) {
+                            if (isArabic) "مفعّل" else "Active"
+                        } else {
+                            if (isArabic) "قياسي" else "Off"
+                        },
+                        containerColor = if (appSettings.liquidGlass) theme.accentPrimary.copy(alpha = 0.16f) else theme.wellBackground,
+                        contentColor = if (appSettings.liquidGlass) theme.accentPrimary else theme.textSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                LuxuryHairlineDivider()
+                Spacer(modifier = Modifier.height(10.dp))
+
+                SettingsToggleRow(
+                    icon = Icons.Default.WaterDrop,
+                    iconTint = theme.accentPrimary,
+                    title = AppStrings.liquidGlassMainTitle(appLanguage),
+                    subtitle = AppStrings.liquidGlassMainDesc(appLanguage),
+                    checked = appSettings.liquidGlass,
+                    onCheckedChange = {
+                        haptics.performSegmentSwitch()
+                        viewModel.setLiquidGlass(it)
+                    },
+                    testTagName = "settings_liquid_glass_switch"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+                LuxuryHairlineDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SettingsToggleRow(
+                    icon = Icons.Default.Speed,
+                    iconTint = theme.statusSafe,
+                    title = AppStrings.glassPerformanceTitle(appLanguage),
+                    subtitle = AppStrings.glassPerformanceDesc(appLanguage),
+                    checked = appSettings.glassPerformance,
+                    onCheckedChange = {
+                        haptics.performSegmentSwitch()
+                        viewModel.setGlassPerformance(it)
+                    },
+                    testTagName = "settings_glass_performance_switch"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+                LuxuryHairlineDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SettingsToggleRow(
+                    icon = Icons.Default.Gradient,
+                    iconTint = theme.chartSparkline,
+                    title = AppStrings.progressiveBlurTitle(appLanguage),
+                    subtitle = AppStrings.progressiveBlurDesc(appLanguage),
+                    checked = appSettings.progressiveBlur,
+                    onCheckedChange = {
+                        haptics.performSegmentSwitch()
+                        viewModel.setProgressiveBlur(it)
+                    },
+                    testTagName = "settings_progressive_blur_switch"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+                LuxuryHairlineDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SettingsToggleRow(
+                    icon = Icons.Default.BlurOn,
+                    iconTint = theme.statusWarning,
+                    title = AppStrings.reduceDynamicBlurTitle(appLanguage),
+                    subtitle = AppStrings.reduceDynamicBlurDesc(appLanguage),
+                    checked = appSettings.reduceDynamicBlur,
+                    onCheckedChange = {
+                        haptics.performSegmentSwitch()
+                        viewModel.setReduceDynamicBlur(it)
+                    },
+                    testTagName = "settings_reduce_dynamic_blur_switch"
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+                LuxuryHairlineDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SettingsToggleRow(
+                    icon = Icons.Default.Animation,
+                    iconTint = theme.textSecondary,
+                    title = AppStrings.reduceAnimationTitle(appLanguage),
+                    subtitle = AppStrings.reduceAnimationDesc(appLanguage),
+                    checked = appSettings.reduceAnimation,
+                    onCheckedChange = {
+                        haptics.performSegmentSwitch()
+                        viewModel.setReduceAnimation(it)
+                    },
+                    testTagName = "settings_reduce_animation_switch"
+                )
+            }
+        }
+        }
+
+        // 2. Plan Quota & Smart Alerts Card
+        StaggeredLuxuryEntrance(index = 3) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LuxuryCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -465,7 +620,7 @@ fun SettingsScreen(
         }
 
         // 3. Power Saving, Permissions & Updates Card
-        StaggeredLuxuryEntrance(index = 3) {
+        StaggeredLuxuryEntrance(index = 4) {
         Box(modifier = Modifier.padding(horizontal = dimensions.screenPaddingHorizontal)) {
             LuxuryCard(
                 modifier = Modifier.fillMaxWidth(),

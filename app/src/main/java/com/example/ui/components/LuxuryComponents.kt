@@ -367,6 +367,8 @@ fun LuxuryCircleButton(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .tactileSpringPress(pressedScale = 0.90f, onClick = onClick)
             .then(if (testTagName != null) Modifier.testTag(testTagName) else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -381,8 +383,7 @@ fun LuxuryCircleButton(
                 )
                 .clip(CircleShape)
                 .background(brush = bgBrush)
-                .border(1.dp, rimBrush, CircleShape)
-                .tactileSpringPress(pressedScale = 0.90f, onClick = onClick),
+                .border(1.dp, rimBrush, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -408,8 +409,9 @@ fun LuxuryDashboardHeader(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .defaultMinSize(minHeight = com.example.ui.liquidglass.FrostedTopBar.TopBarContentHeight)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(com.example.ui.liquidglass.FrostedTopBar.TopBarContentGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -494,7 +496,8 @@ fun LuxuryDashboardHeader(
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(end = com.example.ui.liquidglass.FrostedTopBar.ACTION_EDGE_INSET),
+            horizontalArrangement = Arrangement.spacedBy(com.example.ui.liquidglass.FrostedTopBar.ACTION_GAP),
             verticalAlignment = Alignment.CenterVertically,
             content = trailingActions
         )
@@ -516,14 +519,16 @@ fun LuxurySubscreenHeader(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
+            .defaultMinSize(minHeight = com.example.ui.liquidglass.FrostedTopBar.TopBarContentHeight)
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(com.example.ui.liquidglass.FrostedTopBar.TopBarContentGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         LuxuryCircleButton(
             icon = leftIcon,
             contentDescription = leftContentDescription,
             onClick = onLeftClick,
+            size = com.example.ui.liquidglass.FrostedTopBar.TOP_CONTROL_SIZE,
             testTagName = leftTestTag
         )
         Text(
@@ -540,7 +545,10 @@ fun LuxurySubscreenHeader(
                 .weight(1f)
                 .padding(horizontal = 8.dp)
         )
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.padding(end = com.example.ui.liquidglass.FrostedTopBar.ACTION_EDGE_INSET),
+            contentAlignment = Alignment.Center
+        ) {
             rightAction()
         }
     }

@@ -121,6 +121,56 @@ class DataPulseUnitTest {
         org.junit.Assert.assertTrue(forecast.totalCycleDays in 28..31)
         org.junit.Assert.assertTrue(forecast.daysElapsedInCycle in 1..31)
     }
+
+    @Test
+    fun testLiquidGlassDefaultAppSettingsAndSpecs() {
+        val defaults = com.example.model.AppSettings.Default
+        org.junit.Assert.assertFalse(defaults.liquidGlass)
+        org.junit.Assert.assertFalse(defaults.glassPerformance)
+        org.junit.Assert.assertFalse(defaults.progressiveBlur)
+        org.junit.Assert.assertFalse(defaults.reduceDynamicBlur)
+        org.junit.Assert.assertFalse(defaults.reduceAnimation)
+
+        // Colors & Saturation
+        assertEquals(1.5f, com.example.ui.liquidglass.LiquidGlass.SATURATION, 0.0001f)
+        assertEquals(0.40f, com.example.ui.liquidglass.LiquidGlass.SURFACE_OPACITY, 0.0001f)
+        assertEquals(0.14f, com.example.ui.liquidglass.LiquidGlass.DARK_INDICATOR_OPACITY, 0.0001f)
+        assertEquals(0.50f, com.example.ui.liquidglass.LiquidGlass.LIGHT_INDICATOR_OPACITY, 0.0001f)
+
+        // Blur & Resolution Scale
+        assertEquals(0.33f, com.example.ui.liquidglass.LiquidGlass.GLASS_RESOLUTION_SCALE, 0.0001f)
+        assertEquals(0.25f, com.example.ui.liquidglass.LiquidGlass.FROST_RESOLUTION_SCALE, 0.0001f)
+        assertEquals(8f, com.example.ui.liquidglass.LiquidGlass.BLUR_RADIUS_DP.value, 0.0001f)
+        assertEquals(16f, com.example.ui.liquidglass.LiquidGlass.FROST_BLUR_RADIUS_DP.value, 0.0001f)
+
+        // Lens & Highlight & Shadow
+        assertEquals(24f, com.example.ui.liquidglass.Lens.Default.refractionHeight.value, 0.0001f)
+        assertEquals(24f, com.example.ui.liquidglass.Lens.Default.refractionAmount.value, 0.0001f)
+        org.junit.Assert.assertTrue(com.example.ui.liquidglass.Lens.Default.depthEffect)
+        org.junit.Assert.assertTrue(com.example.ui.liquidglass.Lens.Default.chromaticAberration)
+        assertEquals(0.5f, com.example.ui.liquidglass.Highlight.Default.width.value, 0.0001f)
+        assertEquals(0.25f, com.example.ui.liquidglass.Highlight.Default.blurRadius.value, 0.0001f)
+        assertEquals(24f, com.example.ui.liquidglass.GlassShadow.Default.radius.value, 0.0001f)
+
+        // FloatingBottomBar & Pill
+        assertEquals(19f, com.example.ui.liquidglass.FloatingBottomBarSpec.NAV_BAR_GUTTER.value, 0.0001f)
+        assertEquals(6f, com.example.ui.liquidglass.FloatingBottomBarSpec.NAV_BAR_LIFT.value, 0.0001f)
+        assertEquals(15f, com.example.ui.liquidglass.FloatingBottomBarSpec.GESTURE_BAR_FLOOR.value, 0.0001f)
+        assertEquals(4f, com.example.ui.liquidglass.FloatingBottomBarSpec.PILL_INSET.value, 0.0001f)
+        assertEquals(6.5f, com.example.ui.liquidglass.FloatingBottomBarSpec.TAB_VERTICAL_PADDING.value, 0.0001f)
+        assertEquals(28f, com.example.ui.liquidglass.FloatingBottomBarSpec.TAB_ICON_SIZE.value, 0.0001f)
+        assertEquals(9f, com.example.ui.liquidglass.GlassSelectionPill.PILL_GROW_HEIGHT.value, 0.0001f)
+        assertEquals(0.12f, com.example.ui.liquidglass.GlassSelectionPill.MAX_DEFORMATION, 0.0001f)
+
+        // TopFadeBlur & FrostedTopBar
+        val stops = com.example.ui.liquidglass.TopFadeBlur.buildFootFadeStops()
+        assertEquals(9, stops.size) // 0.0f + 8 EaseInOut stops from 0.60f to 1.0f
+        assertEquals(0.60f, stops[1].first, 0.0001f)
+        assertEquals(1.0f, stops.last().first, 0.0001f)
+        org.junit.Assert.assertTrue(com.example.ui.liquidglass.TopFadeBlur.TINTS.isEmpty())
+        assertEquals(52f, com.example.ui.liquidglass.FrostedTopBar.TopBarContentHeight.value, 0.0001f)
+        assertEquals(44f, com.example.ui.liquidglass.FrostedTopBar.TOP_CONTROL_SIZE.value, 0.0001f)
+    }
 }
 
 

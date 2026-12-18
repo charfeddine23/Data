@@ -147,6 +147,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val appLanguage: StateFlow<com.example.model.AppLanguage> = _appLanguage.asStateFlow()
 
+    private val _appSettings = MutableStateFlow(preferences.appSettings)
+    val appSettings: StateFlow<com.example.model.AppSettings> = _appSettings.asStateFlow()
+
     // Top apps list (sorted by total consumption) for quick dashboard preview
     val topConsumingApps: StateFlow<List<AppUsageItem>> = combine(_rawAppUsageList) { arr ->
         arr[0].sortedByDescending { it.totalBytes }.take(5)
@@ -689,6 +692,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         preferences.appLanguage = lang.code
         _appLanguage.value = lang
     }
+
+    fun updateAppSettings(transform: (com.example.model.AppSettings) -> com.example.model.AppSettings) {
+        val next = transform(_appSettings.value)
+        preferences.appSettings = next
+        _appSettings.value = next
+    }
+
+    fun setLiquidGlass(enabled: Boolean) = updateAppSettings { it.copy(liquidGlass = enabled) }
+    fun setGlassPerformance(enabled: Boolean) = updateAppSettings { it.copy(glassPerformance = enabled) }
+    fun setProgressiveBlur(enabled: Boolean) = updateAppSettings { it.copy(progressiveBlur = enabled) }
+    fun setReduceDynamicBlur(enabled: Boolean) = updateAppSettings { it.copy(reduceDynamicBlur = enabled) }
+    fun setReduceAnimation(enabled: Boolean) = updateAppSettings { it.copy(reduceAnimation = enabled) }
 
     fun setForegroundMonitoringActive(active: Boolean) {
         speedMonitor.setForegroundActive(active)

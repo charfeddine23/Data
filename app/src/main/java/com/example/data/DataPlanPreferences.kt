@@ -118,6 +118,24 @@ class DataPlanPreferences(context: Context) {
         }
         set(value) = prefs.edit().putString(KEY_SAVED_TIME_RANGE, value.name).apply()
 
+    var appSettings: com.example.model.AppSettings
+        get() = com.example.model.AppSettings(
+            liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, false),
+            glassPerformance = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false),
+            progressiveBlur = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false),
+            reduceDynamicBlur = prefs.getBoolean(KEY_REDUCE_DYNAMIC_BLUR, false),
+            reduceAnimation = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        )
+        set(value) {
+            prefs.edit()
+                .putBoolean(KEY_LIQUID_GLASS, value.liquidGlass)
+                .putBoolean(KEY_GLASS_PERFORMANCE, value.glassPerformance)
+                .putBoolean(KEY_PROGRESSIVE_BLUR, value.progressiveBlur)
+                .putBoolean(KEY_REDUCE_DYNAMIC_BLUR, value.reduceDynamicBlur)
+                .putBoolean(KEY_REDUCE_ANIMATION, value.reduceAnimation)
+                .apply()
+        }
+
     companion object {
         private const val KEY_PLAN_LIMIT_GB = "plan_limit_gb"
         private const val KEY_BILLING_CYCLE_DAY = "billing_cycle_day"
@@ -131,5 +149,10 @@ class DataPlanPreferences(context: Context) {
         private const val KEY_DAILY_APP_QUOTA_GB = "daily_app_quota_gb"
         private const val KEY_DAILY_APP_ALERT_ENABLED = "daily_app_alert_enabled"
         private const val KEY_SAVED_TIME_RANGE = "saved_time_range_filter"
+        private const val KEY_LIQUID_GLASS = "liquid_glass_enabled"
+        private const val KEY_GLASS_PERFORMANCE = "liquid_glass_performance"
+        private const val KEY_PROGRESSIVE_BLUR = "liquid_glass_progressive_blur"
+        private const val KEY_REDUCE_DYNAMIC_BLUR = "liquid_glass_reduce_dynamic_blur"
+        private const val KEY_REDUCE_ANIMATION = "liquid_glass_reduce_animation"
     }
 }

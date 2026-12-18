@@ -274,6 +274,19 @@ object AppStrings {
     fun quotasAlertsGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الباقة والدورة والتنبيهات" else "PLAN, CYCLE & ALERTS"
     fun systemBatteryGroupTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "البطارية والأذونات" else "BATTERY & PERMISSIONS"
     fun closeLabel(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إغلاق" else "Close"
+
+    // LiquidGlass Settings
+    fun liquidGlassSettingsTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "إعدادات الزجاج السائل" else "LiquidGlass Settings"
+    fun liquidGlassMainTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تفعيل الزجاج السائل" else "Liquid Glass"
+    fun liquidGlassMainDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "التفعيل الرئيسي لتأثير الزجاج والانكسار للشريط السفلي" else "Enable live refractive Liquid Glass on the bottom bar"
+    fun glassPerformanceTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "وضع الأداء للزجاج" else "Glass Performance Mode"
+    fun glassPerformanceDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "استبدال العدسة بتضبيب صقيعي مضاعف لتوفير الموارد" else "Replace lens refraction with frosted blur (0.25x)"
+    fun progressiveBlurTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "الضبابية المتدرجة العلوية" else "Progressive Top Blur"
+    fun progressiveBlurDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "ضبابية متدرجة ناعمة للشريط العلوي أثناء التمرير" else "Smooth EaseInOut progressive blur fade for the top bar"
+    fun reduceDynamicBlurTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تقليل الضبابية الديناميكية" else "Reduce Dynamic Blur"
+    fun reduceDynamicBlurDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعطيل الضبابية الديناميكية والاعتماد على لون صلب" else "Disable dynamic blur and fall back to solid surface"
+    fun reduceAnimationTitle(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تقليل الحركة والفيزياء" else "Reduce Animation"
+    fun reduceAnimationDesc(lang: AppLanguage) = if (lang == AppLanguage.ARABIC) "تعطيل فيزياء النابض والتحول الفوري للكبسولة" else "Disable spring physics & squash/stretch for instant transitions"
 }
 
 
